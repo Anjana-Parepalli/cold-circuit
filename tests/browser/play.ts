@@ -96,6 +96,9 @@ async function localMatch(page: Page, mode: "Solo" | "Local multiplayer", seed: 
 
 /** Keyboard play, repeated input, skipping, an unreachable server and an expired match. */
 async function controls(page: Page) {
+  // Counts the sound sources the page starts, since a test cannot listen.
+  await page.addInitScript(() => { const w = window as unknown as { started: number }; w.started = 0; for (const c of [OscillatorNode, AudioBufferSourceNode]) { const start = c.prototype.start; c.prototype.start = function (this: AudioScheduledSourceNode, ...a: []) { w.started++; return start.apply(this, a); }; } });
+  const sounds = () => page.evaluate(() => (window as unknown as { started: number }).started), button = page.getByRole("button", { name: "Sound", exact: true });
   await page.goto(url);
   await page.locator("#seed").fill("4242");
   await page.getByRole("button", { name: "Start match" }).click();
@@ -109,6 +112,7 @@ async function controls(page: Page) {
   await walk(raider.pos, move.to); await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Skip" }).waitFor();
   check(await count() === 1 && JSON.stringify((await local(page)).actions[0]) === JSON.stringify(move), "keyboard play moves the Raider");
+  check(await sounds() > 0, "a move can be heard");
   // Input while rivals play is ignored, and Skip ends the animation at once.
   await page.getByRole("button", { name: "Pass this turn" }).click({ force: true });
   check(await count() === 1, "input during rival turns is ignored");
@@ -116,6 +120,13 @@ async function controls(page: Page) {
   const took = Date.now() - t; check(took < 1000, `Skip ends all rival turns at once, took ${took} ms`); // unskipped, they take over 2 seconds
   await page.getByRole("button", { name: "Pass this turn" }).dblclick();
   check(await count() === 2, "a double click passes once");
+  // Sound can be turned off, stays off after a reload, and comes back.
+  await ready(page); check(await button.getAttribute("aria-pressed") === "true", "sound is on at first"); await button.click();
+  await page.waitForTimeout(100); const quiet = await sounds(), advanced = page.locator(".info").getByRole("button", { name: /^Ballistics II(?!I)/ });
+  await advanced.click({ force: true }); await page.locator(".hint.alert").waitFor(); check(await sounds() === quiet, "nothing sounds when it is off");
+  await page.reload(); await page.getByRole("button", { name: /Continue your match on/ }).click(); await ready(page);
+  check(await button.getAttribute("aria-pressed") === "false" && await sounds() === 0, "it stays off after a reload");
+  await button.click(); await page.waitForTimeout(150); const back = await sounds(); await advanced.click({ force: true }); await page.waitForTimeout(100); check(back > 0 && await sounds() > back, "it comes back");
   // Looking at rivals: by turn order, by clicking a structure, and back.
   await ready(page);
   const info = page.locator(".info"), foe = s.sites.find((x) => x.owner !== me)!;
@@ -150,7 +161,7 @@ async function controls(page: Page) {
   await page.evaluate(() => localStorage.setItem("cold-circuit/online", JSON.stringify({ id: "A".repeat(22), token: "x" })));
   await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click();
   await page.getByText(/no longer exists/).waitFor();
-  return "controls: keyboard, repeated input, skip, rival panes, locked technology, restart, save, abandon, unreachable server, expired match";
+  return "controls: keyboard, sound, repeated input, skip, rival panes, locked technology, restart, save, abandon, unreachable server, expired match";
 }
 
 /** A match between AI factions: speed, pause, single turns, looking at factions, and that it leaves a person's saved match alone. */

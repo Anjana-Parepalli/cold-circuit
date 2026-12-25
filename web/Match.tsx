@@ -15,6 +15,8 @@ import { Result } from "./Result.tsx";
 import { Rules } from "./Rules.tsx";
 import { saveLocal, saveSpeed, savedSpeed } from "./saved.ts";
 import { Sky } from "./Sky.tsx";
+import { cuesOf, play as sound } from "./sound.ts";
+import { SoundButton } from "./SoundButton.tsx";
 import { Speed } from "./Speed.tsx";
 import { TechTree } from "./TechTree.tsx";
 import { FACTIONS, ROLE, SEATS, WEATHER, describe } from "./text.ts";
@@ -45,6 +47,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
     const add = frames.flatMap((fr) => fr.events.flatMap((e): Line[] => { const text = describe(e, cfg); return text ? [{ key: lines.current++, f: "f" in e ? e.f : -1, text, mark: e.k === "round" || e.k === "eliminated" || e.k === "result" }] : []; }));
     setLog((old) => [...old, ...add]);
   };
+  const person = (f: number) => setup.seats[f] === "human", refuse = (why: string) => { setNote(why); sound([{ sound: "no", gain: 1, wait: 0 }]); };
   /** Waits for one turn's time. The speed, pausing and skipping all take effect at once, also in the middle of a turn. */
   const beat = (id: number) => new Promise<void>((done) => {
     let spent = 0, before = performance.now();
@@ -69,13 +72,18 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
       setShown({ view: fr.view, frame: fr });
       write([fr]);
       if (begins) setCard(begins);
+      sound(cuesOf(fr.events, person, paceNow.current < 0.15));
       await beat(id);
       if (run.current !== id) return;
     }
     const rest = frames.slice(i), begins = quick ? null : roundIn(rest);
     write(rest);
     if (begins) setCard(begins);
+    // Turns shown at once: a person still hears their own action, then only what matters.
+    if (!quick) sound([...(i === 0 && rest[0] && person(rest[0].f) ? cuesOf(rest[0].events, person) : []), ...cuesOf(rest.slice(i === 0 ? 1 : 0).flatMap((fr) => fr.events), person, true)]);
     const now = session.now(), next = active(now.view);
+    // The way back to a person after rivals have played is worth a sign, unless it was immediate.
+    if (!quick && !watching && !now.over && i > 1) sound([{ sound: "turn", gain: 1, wait: 0.05 }]);
     setShown({ view: now.view, frame: null });
     setBusy(null);
     if (now.over) { setEnded(true); return; }
@@ -96,9 +104,9 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
   const act = async (a: Action) => {
     if (lock.current) return;
     // Lessons build on each other, so each accepts only its own action.
-    if (lesson && !(lesson.want && sameAction(a, lesson.want))) { setNote(lesson.want ? "The tutorial asks for something else first. Follow the pink arrow or frame." : lesson.look ? "First click a rival." : "First press Next in the tutorial."); return; }
+    if (lesson && !(lesson.want && sameAction(a, lesson.want))) { refuse(lesson.want ? "The tutorial asks for something else first. Follow the pink arrow or frame." : lesson.look ? "First click a rival." : "First press Next in the tutorial."); return; }
     const why = validate({ ...session.now().view, map }, cfg, a);
-    if (why) { setNote(`${why}.`); return; }
+    if (why) { refuse(`${why}.`); return; }
     lock.current = true;
     setBusy("sending"); setNote(null); setRetry(null);
     try {
@@ -187,6 +195,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
         <div className="when"><b>Round {state.round} of {cfg.maxRounds}</b><span className="cycles" role="img" aria-label={`Cycle ${state.cycle + 1} of ${cfg.cyclesPerRound}`}>{Array.from({ length: cfg.cyclesPerRound }, (_, i) => <i key={i} className={i < state.cycle ? "past" : i === state.cycle ? "now" : ""} />)}</span><span>{isNight(state) ? "Night" : "Day"}</span></div>
         <div className="tools">
           <Speed value={pace} onChange={(v) => { setPace(v); saveSpeed(v); }} />
+          <SoundButton />
           <Rules cfg={cfg} f={subject} />
           {watching || tutorial ? <><button type="button" onClick={tutorial ? () => onExit("restart") : again}>Start over</button><button type="button" onClick={() => onExit("forget")}>Leave</button></>
             : session.now().over ? <button type="button" onClick={() => onExit("forget")}>New match</button> : <Leave online={session.kind === "online"} onExit={onExit} />}
