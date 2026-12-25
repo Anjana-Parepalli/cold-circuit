@@ -53,7 +53,7 @@ export type Action =
   | { t: "research"; tech: TechId }
   | { t: "pass" };
 
-export const active = (s: PublicState): number => s.order[s.slot];
+export const active = (s: Pick<PublicState, "order" | "slot">): number => s.order[s.slot];
 export const isNight = (s: PublicState): boolean => s.round % 2 === 0;
 export const hqOf = (s: PublicState, f: number): Site | undefined => s.sites.find((x) => x.owner === f && x.kind === "hq");
 export const robotAt = (s: PublicState, pos: number): Robot | undefined => s.robots.find((r) => r.pos === pos);
@@ -65,12 +65,16 @@ export const liveDeposit = (s: PublicState, pos: number): number => s.map.deposi
 export const pending = (s: PublicState, f: number): number => s.sites.filter((x) => x.owner === f && x.order).length;
 export const fleetSize = (s: PublicState, f: number): number => s.robots.reduce((n, r) => n + (r.owner === f ? 1 : 0), 0);
 
-export function upkeep(s: PublicState, cfg: Config, f: number): number {
+/** What a faction owes at the end of a cycle, item by item. The total is never below the minimum. */
+export function upkeepParts(s: PublicState, cfg: Config, f: number) {
   const u = cfg.upkeep;
-  const raw = u.hq + u.perRobot * fleetSize(s, f) + u.escalationPer2Rounds * Math.floor((s.round - 1) / 2)
-    + (isNight(s) ? u.night : 0) + (s.event === "coldsnap" ? cfg.coldsnapUpkeep : 0) - (has(s, f, "burners") ? 1 : 0);
-  return Math.max(u.min, raw);
+  return {
+    hq: u.hq, robots: u.perRobot * fleetSize(s, f), time: u.escalationPer2Rounds * Math.floor((s.round - 1) / 2),
+    night: isNight(s) ? u.night : 0, coldsnap: s.event === "coldsnap" ? cfg.coldsnapUpkeep : 0, burners: has(s, f, "burners") ? -1 : 0,
+  };
 }
+export const upkeep = (s: PublicState, cfg: Config, f: number): number =>
+  Math.max(cfg.upkeep.min, Object.values(upkeepParts(s, cfg, f)).reduce((a, b) => a + b, 0));
 
 export function extractionFor(s: PublicState, cfg: Config, robot: Robot): number {
   if (!cfg.robots[robot.type].extracts) return 0;
