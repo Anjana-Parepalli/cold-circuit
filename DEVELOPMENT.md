@@ -21,10 +21,28 @@ Implementation handoff and decision record.
 | M2 economy, environment, AI, experiments | Done and reviewed |
 | M3a revised architecture and methodology plan | Approved with amendments |
 | **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
-| **M4 playtest fixes** | **Two rounds of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
+| **M4 playtest fixes** | **Three rounds of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
 | M5 final validation, article, submission | Not authorized |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented in two rounds, as requested; nothing else of M4 is authorized.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented in three rounds, as requested; nothing else of M4 is authorized.
+
+## M4, third round: the owner's playtest feedback
+
+| Request | Done |
+|---|---|
+| Tutorial for new players | A guided practice match, the form the owner chose: 14 lessons, about three minutes, started from the start screen |
+| "Hot seat" becomes "Local multiplayer" | In the game, tests and documents. `CLAUDE.md` still uses the old name, because only the owner edits it. |
+| Black boundaries between panes | Yes |
+| Map a bit bigger, text a little smaller | Map tiles are about 10% larger at 1440 × 900; text is about 8% smaller |
+| "Your turn" and the player at the top of the map | A large bar: gold on a person's own turn, in the rival's colour otherwise |
+
+**No rule, number or AI weight changed.** The rules stay `cc-4`, so matches in progress and the public records continue. No new experiment was run. The tutorial's seed (577) was picked by a search over 1,500 seeds per map for an opening that shows every topic; it says nothing about balance.
+
+**Choices made during implementation, for the owner to check:** during a lesson every other action is refused with a reason; the practice match is not saved; Skip and Pause moved into the new bar with the hints; the weather bar shows names and percentages inside its colours, which makes room for the map.
+
+**Checks:** 87 of 87 tests; on this laptop, whole matches through clicks in Chrome (solo, local multiplayer, online, spectator, controls), Firefox (solo, spectator, controls) and WebKit (local multiplayer, spectator, controls); the tutorial in all three browsers, at laptop and phone sizes. **Not tested:** Safari itself, a physical phone, and whether a new player really understands the game after the tutorial.
+
+**Deployed** on 25 December from commit `0c1072c` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** tutorial in Chrome, Firefox and WebKit, solo in Chrome, local multiplayer and spectator in WebKit, controls in Firefox.
 
 ## M4, second round: the owner's playtest feedback
 
@@ -77,7 +95,7 @@ Implementation handoff and decision record.
 |---|---|---|
 | Replaceable randomness | `engine/rng.ts`, `cloud/keyed.ts` | Seeded for local play and experiments, HMAC with a 256-bit key online, weather drawn separately per round |
 | Shared match session | `match/session.ts` | `open`, `step`, `rebuild`, `audit`; one `MatchSession` boundary for local and online |
-| Local play | `match/local.ts` | Solo, hot seat and spectator, 3 or 4 factions, any mix of people and rivals |
+| Local play | `match/local.ts` | Solo, local multiplayer and spectator, 3 or 4 factions, any mix of people and rivals |
 | Online play | `cloud/` | Start, act, resume, expire; retries and races are safe; audit before recording |
 | Strict actions (D4) | `match/action.ts` | Exact fields only, rebuilt in a fixed order |
 | Statistics without a score (S3) | `match/report.ts` | Outcome kept apart from descriptive figures |
@@ -107,16 +125,16 @@ Implementation handoff and decision record.
 
 ### Choices I made within the design, for your review
 
-- **When the last person is out, the match ends.** Rivals still alive are shown as "still standing". This holds for solo, hot seat and online.
+- **When the last person is out, the match ends.** Rivals still alive are shown as "still standing". This holds for solo, local multiplayer and online.
 - **Online always has four factions:** you, in a random seat, and one rival of each style. Only the map can be chosen.
-- **Hot seat asks to pass the device** before every change of person, although nothing on the board is secret.
+- **Local multiplayer asks to pass the device** before every change of person, although nothing on the board is secret.
 - **Rivals' styles are shown by name.** Online matches expire 48 hours after the last action.
 - **Records list the ten latest matches and totals.** They hold no names.
 - **Callsigns are gone**, because there is no leaderboard to show them on.
 
 ### Playtest guide
 
-Suggested order, about 30 minutes: one solo match on The Basin, one online match, a few turns of hot seat. "AI speed" in the top bar changes the pace.
+Suggested order, about 30 minutes: the tutorial, one solo match on The Basin, one online match, a few turns of local multiplayer. "AI speed" in the top bar changes the pace.
 
 | Please judge | Why |
 |---|---|

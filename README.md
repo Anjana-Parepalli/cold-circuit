@@ -19,9 +19,11 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 | Mode | Who | Where the match runs |
 |---|---|---|
 | **Solo** | You against two or three rivals | In your browser. Enter a seed to play the same match again. |
-| **Hot seat** | Several people taking turns at one device; rivals can fill the other seats | In your browser |
+| **Local multiplayer** | Several people taking turns at one device; rivals can fill the other seats | In your browser |
 | **Online** | You against three rivals | On AWS. Nobody can look ahead, and the result joins the public records. |
 | **Spectator** | Nobody: AI factions fight each other while you watch, pause or step through | In your browser |
+
+**New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with an arrow or a frame around what to click. You can skip it at any time and play the match on.
 
 You can reload or come back later in every mode you play yourself: the start screen offers to continue.
 
@@ -126,7 +128,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 85 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 87 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it
@@ -157,7 +159,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 
 ## Testing and experiments
 
-**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, hot-seat and online matches and watched AI matches in Chrome, Firefox and WebKit, using every kind of action.
+**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, local multiplayer and online matches, watched AI matches and completed the tutorial in Chrome, Firefox and WebKit, using every kind of action.
 
 | Finding (AI against AI) | Evidence |
 |---|---|

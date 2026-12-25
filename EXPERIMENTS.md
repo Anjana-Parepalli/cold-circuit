@@ -558,3 +558,7 @@ Run once at commit `6011f71`: 6,400 matches in 72 seconds. Files: `x9-bundle-202
 - **The style shift comes from the new technologies together with the rivals' new wishes.** The run cannot separate the two.
 - **To watch:** on The Basin the Turtle rose from 27% to 33% (6.7 [0.8, 12.4]). It is one of many comparisons by map, so it may be chance.
 - Nothing was retuned.
+
+## Third round of playtest changes: no new experiment
+
+The tutorial, the turn bar, the layout and the new mode name change no rule, number or AI weight, so nothing was measured. The rules stay `cc-4`, and X9 remains the latest result.

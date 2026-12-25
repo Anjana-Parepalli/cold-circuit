@@ -1,6 +1,6 @@
 /**
  * Plays whole matches in real browsers, only through clicks and keys: `node tests/browser/play.ts <url> [browser...]`.
- * `ONLY=solo,hotseat,online,controls,watch` limits it. A finished online match enters the statistics of the server it was played on.
+ * `ONLY=solo,multiplayer,online,controls,watch,tutorial` limits it. A finished online match enters the statistics of the server it was played on.
  * The choices come from an AI player that sees what the page shows. Exits with an error on any page error or wrong ending.
  */
 import { type Browser, type Page, chromium, firefox, webkit } from "playwright-core";
@@ -11,6 +11,7 @@ import { legalActions } from "../../engine/rules.ts";
 import { type Action, type GameState, active } from "../../engine/state.ts";
 import { aiAction } from "../../match/match.ts";
 import { parseReplay } from "../../match/replay.ts";
+import { LESSONS } from "../../web/tutorial.ts";
 import { CURRENT, type TurnView, isOver, rebuild } from "../../match/session.ts";
 
 const [url = "http://localhost:5173/", ...names] = process.argv.slice(2), only = process.env.ONLY?.split(","), LAUNCH = {
@@ -51,7 +52,7 @@ function decide(s: GameState, used: Set<string>, n: number): Action {
   return rare ?? recycle ?? aiAction(s, RELEASE, seeded(n), "engineer");
 }
 
-async function localMatch(page: Page, mode: "Solo" | "Hot seat", seed: string, factions: number) {
+async function localMatch(page: Page, mode: "Solo" | "Local multiplayer", seed: string, factions: number) {
   await page.goto(url);
   await page.getByRole("radio", { name: mode }).check();
   await page.getByRole("radio", { name: String(factions), exact: true }).check();
@@ -86,7 +87,7 @@ async function localMatch(page: Page, mode: "Solo" | "Hot seat", seed: string, f
   const end = await local(page), title = await page.locator(".result h2").textContent();
   check(isOver(end.table) && reloaded, "the match is over");
   check(api === 0, "a match on this device never calls the server");
-  check((mode === "Hot seat") === (handoffs > 0), "people are asked to pass the device only in hot seat");
+  check((mode === "Local multiplayer") === (handoffs > 0), "people are asked to pass the device only in local multiplayer");
   await page.getByRole("button", { name: "Watch the match again" }).click(); await page.locator(".result").waitFor({ timeout: 20000 });
   await page.locator(".result").getByRole("button", { name: "New match" }).click();
   check(await page.getByRole("button", { name: /Continue your match on/ }).count() === 0, "a finished match is not offered again");
@@ -183,6 +184,45 @@ async function watchMatch(page: Page) {
   return `spectator: speed, pause, single turns, skip, replay, "${title}"`;
 }
 
+/** The tutorial, done by following the arrow and the frames. `shots` keeps a picture of every lesson. */
+async function tutorial(page: Page) {
+  const shots = process.env.SHOTS;
+  await page.goto(url);
+  // A match in progress must survive the tutorial.
+  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await speed(page, "0"); await ready(page); await page.locator(".pass").click(); await ready(page);
+  const saved = () => page.evaluate(() => localStorage.getItem("cold-circuit/local")), mine = await saved();
+  await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name: /^Save and leave/ }).click();
+  await page.getByRole("button", { name: "Play the tutorial" }).click(); await page.locator(".coach").waitFor();
+  const follow = async () => { const target = page.locator(".board .guide rect"); let box = (await target.boundingBox())!;
+    // The page may still be scrolling to the arrow. Then the tile itself must be on top, not hidden behind a bar.
+    for (let still = 0; still < 3; ) { await page.waitForTimeout(60); const now = (await target.boundingBox())!; still = Math.abs(now.y - box.y) + Math.abs(now.x - box.x) < 0.5 ? still + 1 : 0; box = now; }
+    check(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".board") !== null, [box.x + box.width / 2, box.y + box.height / 2]), "the arrow's tile can be clicked");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
+  for (let i = 0; i < LESSONS.length - 1; i++) {
+    const lesson = LESSONS[i];
+    await page.locator(".coach h2", { hasText: lesson.title }).waitFor({ timeout: 8000 });
+    if (shots) { await page.waitForTimeout(700); await page.screenshot({ path: `${shots}${String(i + 1).padStart(2, "0")}.png` }); }
+    if (i === 0 || i === 4) {
+      // Anything but the lesson is refused with a reason and changes nothing.
+      await page.locator(".pass").click(); await page.locator(".hint.alert", { hasText: i ? "asks for something else" : "press Next" }).waitFor();
+      check(await page.locator(".coach h2").textContent() === lesson.title, "a wrong action does not advance the tutorial");
+    }
+    if (!lesson.want && !lesson.look) await page.locator(".coach").getByRole("button", { name: "Next", exact: true }).click();
+    else if (lesson.look) { check(await page.locator(".turnbar.yours").count() === 1, "still the player's turn"); await page.locator(".factions tbody tr", { hasText: "Moss" }).click(); }
+    else if (lesson.want!.t === "move" || lesson.want!.t === "attack") { await follow(); await page.locator(".robotpanel").waitFor(); await follow(); }
+    else await page.locator(".info button.guide").click();
+  }
+  await page.locator(".coach h2", { hasText: LESSONS.at(-1)!.title }).waitFor(); if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}${LESSONS.length}.png` }); }
+  check(await page.locator(".visiting").count() === 0, "back at the player's own pane");
+  await page.getByRole("button", { name: "Keep playing this match" }).click(); check(await page.locator(".coach, .guide").count() === 0, "the tutorial is over");
+  await speed(page, "0.4"); await page.locator(".pass").click(); await page.locator(".turnbar.rival", { hasText: /Moss's turn|Cobalt's turn/ }).waitFor(); await page.locator(".turnbar.yours", { hasText: "Your turn" }).waitFor({ timeout: 10000 }); await speed(page, "0");
+  await page.getByRole("button", { name: "Start over" }).click(); await page.locator(".coach h2", { hasText: LESSONS[0].title }).waitFor();
+  await page.getByRole("button", { name: "Skip tutorial" }).click(); await page.locator(".pass").click(); await ready(page);
+  await page.getByRole("button", { name: "Leave", exact: true }).click(); await page.getByRole("button", { name: /Continue your match on/ }).waitFor();
+  check(await saved() === mine, "the tutorial leaves the saved match alone");
+  return `tutorial: ${LESSONS.length} lessons, wrong actions refused, played on, started over, skipped`;
+}
+
 async function onlineMatch(page: Page) {
   const times: number[] = []; let map: GameMap | undefined, view: TurnView | undefined, drop = 0;
   page.on("response", async (r) => {
@@ -223,12 +263,12 @@ if (import.meta.main) {
   await Promise.all((names.length ? names : ["chrome"]).map(async (name, i) => {
     const browser = await LAUNCH[name](), errors: string[] = [];
     const run = async (job: (p: Page) => Promise<string>) => {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
+      const context = await browser.newContext({ viewport: { width: Number(process.env.W ?? 1440), height: Number(process.env.H ?? 900) } }), page = await context.newPage();
       page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
       try { console.log(`${name}: ${await job(page)}`); } catch (e) { bad = true; console.log(`${name}: FAILED ${e instanceof Error ? e.message : e}`); await page.screenshot({ path: `.playwright-mcp/failed-${name}.png` }).catch(() => {}); }
       await context.close();
     };
-    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), hotseat: (p) => localMatch(p, "Hot seat", String(777 + i), 3), online: onlineMatch, controls, watch: watchMatch };
+    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), multiplayer: (p) => localMatch(p, "Local multiplayer", String(777 + i), 3), online: onlineMatch, controls, watch: watchMatch, tutorial };
     await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, job]) => run(job)));
     if (errors.length) { bad = true; console.log(`${name}: page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`); }
     await browser.close();

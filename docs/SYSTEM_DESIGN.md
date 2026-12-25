@@ -683,7 +683,7 @@ flowchart TB
 | `rebuild(setup, actions, chance)` | Plays a whole action list again. Used to resume a local match and to repeat a lost reply. |
 | `audit(table, chance)` | Rebuilds a finished match, compares the final state, returns the report |
 
-**Several humans.** `step` stops at every seat marked `human`, whichever it is. A match with people is over when it has a result or when no human is left in it. A match without people runs to its result as soon as it is opened, and the page then plays the frames back. So a hot-seat match continues after one person falls.
+**Several humans.** `step` stops at every seat marked `human`, whichever it is. A match with people is over when it has a result or when no human is left in it. A match without people runs to its result as soon as it is opened, and the page then plays the frames back. So a local multiplayer match continues after one person falls.
 
 ### 10.2 Types
 
@@ -799,6 +799,7 @@ flowchart TB
   PANEL["Panels in Match.tsx<br/>reserves, robot, production, turn order, log"]:::live
   TREE["TechTree.tsx, tree.ts<br/>starters above, advanced below"]:::live
   SPEED["Speed.tsx<br/>seconds per AI turn"]:::live
+  COACH["Coach.tsx, tutorial.ts<br/>guided practice match"]:::live
   ODDS["Odds.tsx<br/>chances for the next round"]:::live
   SKY["Sky.tsx<br/>snow and frost over the map"]:::live
   RES["Result.tsx<br/>outcome and statistics"]:::live
@@ -816,6 +817,7 @@ flowchart TB
   MATCH --> TREE
   MATCH --> ODDS
   MATCH --> SPEED
+  MATCH --> COACH
   MATCH --> SKY
   MATCH --> RES
   MATCH --> RULES
@@ -837,9 +839,11 @@ flowchart TB
 4. **Playback only shows the past.** Skipping jumps to the current state.
 5. **One set of controls.** `Production` serves the headquarters and factories alike.
 
-**Layout.** Turn order and events on the left, information in the middle, map on the right, and a large weather bar across the top. On narrow screens they stack, with the map first so that it stays in view.
+**Layout.** Turn order and events on the left, information in the middle, map on the right, a large weather bar across the top, and black lines between the panes. On narrow screens they stack, with the map first so that it stays in view.
 
-**Whose turn it is.** The tiles of the faction that acts pulse. A person's own turn glows gold and is announced beside the map; a rival's turn glows faintly in its colour. With reduced motion the glow stands still.
+**Whose turn it is.** One bar across the top of the map names the faction that acts, in large type. A person's own turn is gold ("Your turn, you are Rust"); a rival's turn takes the rival's colour. The tiles of the acting faction pulse in the same way. The bar also carries hints, reasons for refused choices, and the skip and pause buttons. With reduced motion everything stands still.
+
+**Tutorial.** `web/tutorial.ts` holds a normal match with a fixed seed and 14 lessons. Seven lessons ask for one exact action, one asks to look at a rival, the others only explain. While a lesson is open, `act` refuses every other action, so the match always unfolds the same way and the texts can refer to what really happens: a rival Harvester is destroyed in the fifth turn and a blizzard follows. The rivals are the normal AI. No rule is changed or suspended. A test plays the script under the current rules and fails if a rule change breaks a lesson. The practice match is not saved and leaves a saved match alone.
 
 **AI speed.** A slider and a box set 0 to 5 seconds per AI turn; the browser remembers it. The wait reads the setting continuously, so a change, a pause or a skip works in the middle of a turn. At 0 a player's rivals move at once, while a spectator still sees every turn for a moment.
 
@@ -857,6 +861,7 @@ stateDiagram-v2
   Setup --> Playback: match started
   Setup --> YourTurn: match continued
   Setup --> Watching: spectator
+  Setup --> YourTurn: tutorial, lesson by lesson
   Watching --> Paused: pause
   Paused --> Paused: next turn
   Paused --> Watching: continue
@@ -867,7 +872,7 @@ stateDiagram-v2
   Sending --> YourTurn: refused, or out of date
   Sending --> NotConfirmed: no answer after 3 tries
   NotConfirmed --> Sending: send again
-  Playback --> Handoff: hot seat, another person is next
+  Playback --> Handoff: local multiplayer, another person is next
   Handoff --> YourTurn: start turn
   Playback --> YourTurn: last frame shown or skipped
   Playback --> Result: match over
@@ -882,7 +887,7 @@ stateDiagram-v2
 | AI speed | 0.7 s per turn to begin with; 0 to 5 s by slider or box; skip | Pace |
 | Colour | Every faction has a shape as well; every robot has a letter | Readability |
 | Light | The page turns to night when the match does | Mood, contrast |
-| Hot seat | "Pass the device" before every change of person | Whether it is too much |
+| Local multiplayer | "Pass the device" before every change of person | Whether it is too much |
 | Keyboard | Arrow keys, Enter, Escape on the map; normal tab order elsewhere | |
 
 **Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.

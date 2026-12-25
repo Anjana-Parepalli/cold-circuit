@@ -4,11 +4,11 @@ import type { Faction } from "../engine/state.ts";
 import { TECH_EFFECT } from "./text.ts";
 import { placeTechs } from "./tree.ts";
 
-interface Props { cfg: Config; me: Faction; own: boolean; onResearch: (t: TechId) => void }
+interface Props { cfg: Config; me: Faction; own: boolean; /** The one the tutorial points at. */ guide?: string | null; onResearch: (t: TechId) => void }
 
 const WIDE = 0.305;
 
-export function TechTree({ cfg, me, own, onResearch }: Props) {
+export function TechTree({ cfg, me, own, guide = null, onResearch }: Props) {
   const box = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 440, em: 16 }), places = useMemo(() => placeTechs(cfg), [cfg]);
   useLayoutEffect(() => {
     const read = () => setSize({ w: box.current!.clientWidth, em: parseFloat(getComputedStyle(document.documentElement).fontSize) });
@@ -28,7 +28,7 @@ export function TechTree({ cfg, me, own, onResearch }: Props) {
         const d = cfg.techs[t]!, missing = needs.filter((n) => !known(n)), state = known(t) ? "known" : missing.length ? "locked" : me.scrap < d.cost ? "poor" : "open";
         const requires = needs.length ? `Needs ${needs.map((n) => cfg.techs[n]!.name).join(" and ")}. ` : "";
         const inside = <><b>{d.name}</b><small>{TECH_EFFECT[t]}</small><span className="status">{known(t) ? "Known" : `${d.cost} scrap`}{missing.length > 0 && !known(t) && <span className="sr">, locked</span>}</span></>;
-        const props = { className: `tech ${state}`, title: `${requires}${d.blurb}`, style: { left: `${(x - WIDE / 2) * 100}%`, width: `${WIDE * 100}%`, top: top(line), height: tall } };
+        const props = { className: `tech ${state}${t === guide ? " guide" : ""}`, title: `${requires}${d.blurb}`, style: { left: `${(x - WIDE / 2) * 100}%`, width: `${WIDE * 100}%`, top: top(line), height: tall } };
         return own && !known(t) ? <button key={t} type="button" {...props} aria-disabled={state !== "open"} onClick={() => onResearch(t)}>{inside}</button> : <div key={t} {...props}>{inside}</div>;
       })}
     </div>

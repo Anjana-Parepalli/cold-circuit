@@ -326,7 +326,7 @@ flowchart LR
   classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-The core already handles several humans, because hot seat needs it. Still missing: a token per seat, messages pushed to waiting players, turn timers, and rules for absent players.
+The core already handles several humans, because local multiplayer needs it. Still missing: a token per seat, messages pushed to waiting players, turn timers, and rules for absent players.
 
 ---
 
