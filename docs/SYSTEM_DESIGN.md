@@ -1,8 +1,8 @@
 # Cold Circuit: High-Level System Design
 
-How each part works inside. Sections 1 to 9 and 14 describe the code as it stands after milestone M2. Sections 10 to 13 are the M3a proposal, awaiting approval. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+How each part works inside, as built at the end of milestone M3b. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md). The design before M3b is in Git at commit `4857376`.
 
-**Colours:** blue is built and tested, green is running on AWS, dashed yellow is proposed and not written.
+**Colours:** blue is built and tested, green also runs on AWS.
 
 **Numbers:** values are for `cc-2`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
 
@@ -17,10 +17,10 @@ How each part works inside. Sections 1 to 9 and 14 describe the code as it stand
 | [7](#7-map-generation-and-fairness-checks) | Map generation and fairness |
 | [8](#8-ai-architecture) | AI: features, formulas, weights, cost |
 | [9](#9-headless-experiments) | Headless experiments |
-| [10](#10-proposed-match-sessions-m3a) | **Proposed** match sessions: functions, types, API, storage, access |
-| [11](#11-proposed-m3b-frontend) | **Proposed** M3b frontend |
-| [12](#12-sequence-one-action-including-a-lost-reply), [13](#13-sequence-start-finish-and-resume) | **Proposed** sequences |
-| [14](#14-live-today-verifying-a-submitted-match) | Live today: verifying a submitted match |
+| [10](#10-match-sessions) | Match sessions: functions, types, API, storage, access |
+| [11](#11-browser-game) | Browser game |
+| [12](#12-sequence-one-online-action-including-a-lost-reply), [13](#13-sequence-start-finish-and-resume) | Sequences: an online action, start, finish, resume |
+| [14](#14-replays-and-reports) | Replays and reports |
 
 ---
 
@@ -29,19 +29,21 @@ How each part works inside. Sections 1 to 9 and 14 describe the code as it stand
 ```mermaid
 flowchart BT
   subgraph engine["engine/"]
-    config["config.ts<br/>all numbers"]:::built
-    rng["rng.ts<br/>seeded randomness"]:::built
-    grid["grid.ts<br/>tiles, distance, BFS"]:::built
-    maps["maps.ts<br/>generate and check maps"]:::built
-    state["state.ts<br/>state types, new match, public view"]:::built
-    rules["rules.ts<br/>legality and transitions"]:::built
+    config["config.ts<br/>all numbers"]:::live
+    rng["rng.ts<br/>where random numbers come from"]:::live
+    grid["grid.ts<br/>tiles, distance, BFS"]:::live
+    maps["maps.ts<br/>generate and check maps"]:::live
+    state["state.ts<br/>state types, new match, forecast"]:::live
+    rules["rules.ts<br/>legality and transitions"]:::live
   end
-  policy["ai/policy.ts<br/>choose an action"]:::built
-  drive["match/match.ts<br/>AI turns, whole matches"]:::built
-  replay["match/replay.ts<br/>record format, verification, score"]:::built
-  cloud["cloud/handler.ts, store.ts"]:::live
-  exp["experiments/run.ts, plans.ts, perf.ts"]:::built
-  web["web/"]:::proposed
+  policy["ai/policy.ts<br/>choose an action"]:::live
+  drive["match/match.ts<br/>one AI turn, whole AI matches"]:::live
+  session["match/session.ts<br/>open, step, rebuild, audit"]:::live
+  small["match/action.ts, report.ts<br/>strict parser, statistics"]:::live
+  local["match/local.ts, replay.ts<br/>matches on this device"]:::live
+  cloud["cloud/<br/>handler, store, keyed randomness"]:::live
+  exp["experiments/<br/>run, metrics, analyse"]:::built
+  web["web/<br/>browser game"]:::live
 
   maps --> grid
   maps --> rng
@@ -49,28 +51,34 @@ flowchart BT
   rules --> state
   policy --> rules
   drive --> policy
-  replay --> drive
-  cloud --> replay
+  session --> drive
+  session --> small
+  local --> session
+  cloud --> session
   exp --> drive
-  web -.->|"read-only helpers"| rules
+  web --> local
+  web -->|"read-only helpers"| rules
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-**Arrows** mean "imports from", drawn upwards from the foundation. For readability, only the nearest dependency is drawn. For example, `rules.ts` also imports `grid.ts`, and nearly every file imports `config.ts`. The proposed `match/session.ts` is shown in [section 10](#101-components).
+**Arrows** mean "imports from", drawn upwards from the foundation. For readability, only the nearest dependency is drawn. The green files under `engine/`, `ai/` and `match/` run in two places: in Lambda for online matches and in the browser for local ones.
 
 | Module | Responsibility | Main exports |
 |---|---|---|
 | `config.ts` | Types and values of every tunable number | `Config`, `BASELINE`, `RELEASE` |
-| `rng.ts` | Repeatable random numbers, split into independent streams | `stream`, `unit`, `nextWord`, `randFrom`, `shuffle` |
+| `rng.ts` | The `Chance` interface and its seeded version | `Chance`, `seeded`, `shuffle` |
 | `grid.ts` | Tile geometry and breadth-first search (BFS) | `GameMap`, `neighbours`, `manhattan`, `distances`, `pathTo` |
 | `maps.ts` | Four kinds of irregular map, plus validity checks | `generateMap`, `checkMap` |
-| `state.ts` | What a match is, and questions about it | `GameState`, `PublicState`, `Action`, `newMatch`, `observe`, `upkeep`, `forecast` |
+| `state.ts` | What a match is, and questions about it | `GameState`, `Action`, `newMatch`, `upkeepParts`, `forecast` |
 | `rules.ts` | What is allowed and what happens | `validate`, `legalActions`, `apply`, `reachable`, `damageTo`, `GameEvent` |
 | `policy.ts` | AI play | `POLICIES`, `STYLES`, `RIVALS` |
-| `match.ts` | Runs AI turns and complete matches | `aiAction`, `autoplay` |
-| `replay.ts` | Turns a match into a small record, and back | `Replay`, `parseReplay`, `verify`, `scoreOf`, `RULESETS` |
+| `match.ts` | One AI turn, and complete AI matches | `aiAction`, `autoplay` |
+| `action.ts` | Turns untrusted input into a clean action | `parseAction`, `sameAction` |
+| `session.ts` | A match with human seats | `open`, `step`, `rebuild`, `audit`, `MatchSession` |
+| `report.ts` | Outcome and statistics per faction; no score | `report`, `Report` |
+| `replay.ts`, `local.ts` | Seed-based record of a local match, and playing one | `parseReplay`, `verify`, `localSession` |
+| `keyed.ts` (in `cloud/`) | Secret randomness for online matches | `keyed` |
 
 There are no classes for robots or factions, no event bus and no plug-in system. The engine is plain data plus functions.
 
@@ -111,21 +119,26 @@ flowchart TB
 
 **Design rules the code follows**
 
-- **One authority for each question.** `validate` alone decides legality, and `reachable` alone decides where a robot can go. The AI uses the same functions, and the interface must too.
+- **One authority for each question.** `validate` alone decides legality, and `reachable` alone decides where a robot can go. The AI uses the same functions, and so does the interface.
 - **The input is never changed.** `apply` validates first, then copies the changing parts. The static map is shared, not copied.
 - **Two outputs.** The new state is the truth. The event list says what happened, for the log and animations, and is never needed to rebuild state.
-- **Config is always passed in.** The state does not contain the rules version or the match seed, so whoever stores a match must store both beside it. `Replay` does.
+- **Config is always passed in.** The state does not contain the rules version or the match seed, so whoever stores a match must store both beside it. `Replay` and `Session` do.
 
-**Randomness** ([`engine/rng.ts`](../engine/rng.ts)). A match seed is split into named streams, so using more random numbers in one place never shifts another:
+**Randomness.** The engine never makes random numbers itself. It asks a `Chance` object ([`engine/rng.ts`](../engine/rng.ts)) and names what the number is for, so using more of them in one place never shifts another:
 
-| Stream | Decides | Drawn |
+| Label | Decides | Drawn |
 |---|---|---|
 | `map`, name, size, factions, attempt | Terrain, HQs, deposits | Before the match |
 | `order` | Turn order | Before the match |
-| `events` | Weather | Once at the start of every round after the first. Its current word is `GameState.rng`. |
+| weather, round | Weather of that round | When the round starts |
 | `ai`, turn, seat | Small variation in one AI decision | During that decision |
 
-These streams keep experiments repeatable. They do **not** keep secrets: all of them come from one 32-bit seed, which can be worked out from the public map ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-state-secrets-and-trust)). Section 10 proposes a secret source for public matches.
+| Source | Used for | Property |
+|---|---|---|
+| `seeded(seed)` | Local matches, tests, experiments | Repeatable from a 32-bit seed. **Keeps no secrets**: the seed can be worked out from the public map. Weather reproduces the old single stream exactly, so stored experiments still match. |
+| `keyed(key)`, in [`cloud/keyed.ts`](../cloud/keyed.ts) | Online matches | HMAC-SHA-256 with a 256-bit key per match. Labels are encoded as JSON, so two different labels can never look alike. Each round's weather is a separate draw. |
+
+The state holds no random number at all, so a view of it cannot leak one.
 
 ---
 
@@ -151,7 +164,6 @@ erDiagram
     int cycle "0 to 4"
     int turn "actions so far"
     string event "weather this round"
-    int rng "hidden random word"
     int nextId "next entity id"
   }
   GameMap {
@@ -201,7 +213,7 @@ erDiagram
 
 **Lines** are relationships, and the symbols at each end show how many. Source: [`engine/state.ts`](../engine/state.ts) and [`engine/grid.ts`](../engine/grid.ts).
 
-**Representation.** The whole state is plain JSON of 3.3 KB (median). A tile is a single number, `y × size + x`. Robots and sites are flat lists that point to their owner by seat number. Deposits never change; the shrinking amounts are kept separately in `remaining`, so the map can be shared between states.
+**Representation.** The whole state is plain JSON of about 3.3 KB. A tile is a single number, `y × size + x`. Robots and sites are flat lists that point to their owner by seat number. Deposits never change; the shrinking amounts are kept separately in `remaining`, so the map can be shared between states.
 
 **Occupancy.** There is no occupancy grid that could fall out of step. A tile is occupied when some robot or site has that `pos` (`occupied`, `robotAt`, `siteAt`). With at most 32 robots on the board (8 for each of 4 factions), scanning the lists is cheap.
 
@@ -210,7 +222,7 @@ erDiagram
 | Set | Meaning | Differences |
 |---|---|---|
 | `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
-| `RELEASE` (`cc-2`) | Next experimental configuration (D1), live on the backend; not final balance | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `RELEASE` (`cc-2`) | Current experimental configuration (D1), used by the game; not final balance | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
 
 **Invariants.** None is asserted while playing. Each holds because of how the code is written, and tests check it.
 
@@ -224,7 +236,7 @@ erDiagram
 | Eliminated factions own nothing | `eliminate` | Invariant test* |
 | One order per site | `validate` (build) | Production tests |
 | Illegal actions change nothing | `apply` validates before copying | "invalid actions throw and change nothing" |
-| Weather randomness moves only at a round start | `drawEvent` is the only place that advances it | Event and replay tests |
+| The state carries no source of randomness | Random numbers come from `Chance`, passed to `apply` | "the state carries no source of randomness", leak test |
 
 \* "invariants hold through random and skilled play" in [`tests/match.test.ts`](../tests/match.test.ts) checks after every action, on all four maps, with 3 and 4 factions.
 
@@ -299,7 +311,7 @@ Technologies: Ballistics 30, Ice Treads 30, Deep Drills 30, Heavy Rounds 35, Pla
 
 ```mermaid
 flowchart TD
-  A["apply(state, config, action)"]:::built --> M{"Match over?"}:::built
+  A["apply(state, config, action, chance)"]:::built --> M{"Match over?"}:::built
   M -->|yes| X["Throw IllegalAction<br/>nothing changed"]:::bad
   M -->|no| T{"Which action?"}:::built
   T -->|"move, attack,<br/>boost, recycle"| V1["Own robot, fuel,<br/>reach or range"]:::built
@@ -368,7 +380,7 @@ flowchart TD
 **Arrows** show what happens next. Functions: `advance`, `endCycle`, `checkVictory`, `drawEvent`.
 
 - **Turn:** one action by one faction. **Cycle:** one turn for each survivor. **Round:** five cycles.
-- **Turn order** is shuffled once from the seed and then fixed.
+- **Turn order** is shuffled once before the match and then fixed.
 - **Odd rounds are day, even rounds are night.** Round 1 always has clear weather.
 - **Weather odds:** Blizzard 15% and Cold Snap 10% by day; 30% and 25% at night.
 - **A two-cycle robot ordered this cycle appears at the end of the next one**, because the ordering cycle counts.
@@ -456,7 +468,7 @@ flowchart TD
 
 **Arrows** show information flowing towards the decision. The whole diagram runs inside `chooser`, once per AI turn.
 
-**Fair play.** The AI receives `observe(state)`, the same view a human will get, and must return an action that `validate` accepts. It has no hidden bonuses, and it does not single out the human.
+**Fair play.** The AI receives the same state a human player sees, and must return an action that `validate` accepts. It has no hidden bonuses, and it does not single out the human.
 
 ### 8.1 What it measures first (`Situation`)
 
@@ -535,7 +547,7 @@ So plans may be hopeful about traffic, but the moves themselves are always legal
 
 ### 8.5 Ties, randomness and cost
 
-- **Ties:** the first action listed wins, but the random 0 to 0.4 added to every positive score makes exact ties very unlikely. That number comes from the seed, turn and seat, so the server gets the same one.
+- **Ties:** the first action listed wins, but the random 0 to 0.4 added to every positive score makes exact ties very unlikely. That number depends only on the match's random source, the turn and the seat, so a replay gets the same one.
 - **List order:** pass, then each robot (moves by tile number, attacks, recycle, boost, construct), then sites, then research.
 - **Cost per decision** is roughly O((h·D + g·F + K)·T + A·F), for h Harvesters, D deposits (15), g kinds of attack range (at most 2), F rival robots, K rival HQs, T tiles (225) and A legal actions. It grows in proportion to the number of tiles.
 - **Measured:** 0.31 to 0.37 ms median, 7.9 ms worst (E11).
@@ -557,29 +569,32 @@ These limit what the experiments can tell us.
 
 ```mermaid
 flowchart LR
-  H["Hypothesis written first<br/>EXPERIMENTS.md"]:::io --> PL["plans.ts<br/>cells: config change, seats, seeds"]:::built
-  PL --> JOB["run.ts, main thread<br/>one job per cell, seed and rotation"]:::built
-  JOB --> W["8 worker threads"]:::built
-  W --> PLAY["play<br/>autoplay with a watcher"]:::built
-  PLAY --> ENG["Engine and AI"]:::built
-  PLAY -->|"one row per match"| JOB
-  JOB --> SUM["summarise<br/>length, causes, win rates, action mix"]:::built
-  SUM --> F[("New JSON file<br/>rows, configs, git revision")]:::built
-  F --> I["Interpretation<br/>EXPERIMENTS.md"]:::io
+  H["Question, measures and<br/>stopping rule, committed first<br/>EXPERIMENTS.md"]:::io --> G{"provenance<br/>everything committed?"}:::built
+  G -->|no| STOP["Refuse to run"]:::bad
+  G -->|yes| JOB["run.ts<br/>one job per cell, map, seed, rotation"]:::built
+  JOB --> W["8 worker threads<br/>play, in metrics.ts"]:::built
+  W -->|"one row per match"| COV{"assertCoverage<br/>every job exactly once?<br/>every worker finished?"}:::built
+  COV -->|no| STOP
+  COV -->|yes| F[("New JSON file: rows, configs,<br/>commit, lockfile, machine")]:::built
+  F --> AN["analyse.ts<br/>differences, resampling whole seeds"]:::built
+  AN --> I["Interpretation<br/>EXPERIMENTS.md"]:::io
   I -->|"next question"| H
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef io fill:#f3f4f6,stroke:#374151,color:#111827
+  classDef bad fill:#fee2e2,stroke:#b91c1c,color:#450a0a
 ```
 
-**Arrows** show the flow of work and data. Sources: [`experiments/run.ts`](../experiments/run.ts), [`plans.ts`](../experiments/plans.ts), [`perf.ts`](../experiments/perf.ts), [`cloud-smoke.ts`](../experiments/cloud-smoke.ts).
+**Arrows** show the flow of work and data. Sources: [`run.ts`](../experiments/run.ts), [`metrics.ts`](../experiments/metrics.ts), [`plans.ts`](../experiments/plans.ts), [`analyse.ts`](../experiments/analyse.ts), [`reproduce.ts`](../experiments/reproduce.ts), [`perf.ts`](../experiments/perf.ts), [`live-check.ts`](../experiments/live-check.ts).
 
-- **Paired comparison:** cells in a plan use the same seeds, and each seed is played with the policies rotated through every seat.
-- **Separate seeds:** 1000 to 1999 for tuning, 5000 and up for confirmation.
-- **Known weaknesses of the runner** and the plan to fix them are in [EXPERIMENTS.md](../EXPERIMENTS.md#methodology-remediation-plan-proposed).
+- **Paired comparison:** cells in a plan play the same seeds, maps and seat rotations. `difference` refuses arms that do not match.
+- **Every seed on every map** for new plans. X1 to X4 took the map from the seed, and those plans still do, so that they can be replayed.
+- **No data is not zero.** A share without a denominator is `null`, for example the HQ share when nobody was eliminated.
+- **Two win rates:** of decided matches, and of all matches.
+- **Uncertainty:** whole seeds are resampled, because matches that share a seed are related.
 - **No overwriting:** files carry a timestamp, and writing fails if the name exists.
 - **`play` only watches.** It reads events and states from `autoplay` and cannot affect the match.
 
-**Can the results be reproduced?** For this review, a sample of stored matches was replayed with the committed code:
+**Can the results be reproduced?** Stored matches were replayed with committed code. X3 and X4 were checked again with the M3b engine and still match:
 
 | Experiment | Sampled matches that came out the same |
 |---|---:|
@@ -592,127 +607,123 @@ X1 and X2 ran with an earlier version of the AI that was never committed. Their 
 
 ---
 
-## 10. Proposed match sessions (M3a)
+## 10. Match sessions
 
-**Nothing in sections 10 to 13 is built.** They are the design to approve before M3b starts. The reasons for running the match on the server are in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-the-decision-who-runs-the-match).
+A session is a match with at least one human seat. The same four functions run it on this device and on the server. Why there are two places is explained in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-the-decision-two-ways-to-run-a-match).
 
 ### 10.1 Components
 
 ```mermaid
 flowchart TB
-  subgraph web["web/"]
-    UI["Match screen"]:::proposed
-    REM["RemoteSession"]:::proposed
+  UI["Match screen<br/>web/Match.tsx"]:::live
+  subgraph browser["In the browser"]
+    LOC["localSession<br/>match/local.ts"]:::live
+    ONL["Online session<br/>web/online.ts"]:::live
   end
-  subgraph cloud["cloud/"]
-    H["handler.ts<br/>checks, routes, replies"]:::proposed
-    ST["store.ts<br/>create, load, save, finish"]:::proposed
-    KEY["keyed(key)<br/>secret random source"]:::proposed
+  subgraph cloud["In Lambda, cloud/"]
+    H["handler.ts<br/>checks, routes, replies"]:::live
+    PA["parseAction"]:::live
+    KEY["keyed(key)"]:::live
+    ST["store.ts<br/>create, load, save, finish"]:::live
   end
-  subgraph match["match/"]
-    PA["parseAction"]:::proposed
-    OP["open"]:::proposed
-    SP["step"]:::proposed
-    AU["audit"]:::proposed
-    AI["aiAction"]:::built
+  subgraph core["match/session.ts, pure functions"]
+    OP["open"]:::live
+    SP["step"]:::live
+    AU["audit"]:::live
   end
-  R["rules.ts<br/>validate, apply"]:::built
+  AI["aiAction"]:::live
+  R["rules.ts: apply"]:::live
   DB[("DynamoDB")]:::live
 
-  UI --> REM -->|"HTTPS"| H
+  UI -->|"MatchSession"| LOC
+  UI -->|"MatchSession"| ONL
+  ONL -->|"HTTPS"| H
+  LOC --> core
+  H --> core
   H --> PA
-  H --> OP
-  H --> SP
-  H --> AU
-  H --> ST --> DB
   H --> KEY
+  H --> ST --> DB
   OP --> AI
   SP --> AI
   SP --> R
-  AU --> SP
+  AU -->|"plays it all again"| SP
   AI --> R
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-**Arrows** are calls. `open`, `step` and `audit` are pure functions: no network, no storage, no clock. The handler does all input and output around them.
+**Arrows** are calls. The core has no network, storage or clock; the handler and the browser do all input and output around it.
 
 | Function | Does |
 |---|---|
-| `open(setup, chance)` | Creates the match and plays any rivals who come before the human |
-| `step(table, action, chance)` | Applies one human action, then rivals until the human's next turn or the end. Throws `IllegalAction` with the reason. |
-| `audit(table, chance)` | Replays the whole action list through `open` and `step`, compares the final state, returns the scored summary |
+| `open(setup, chance)` | Creates the match and plays any rivals who come before the first human |
+| `step(table, action, chance)` | Applies one human action, then rivals until the next human turn or the end. Throws `IllegalAction` with the reason. |
+| `rebuild(setup, actions, chance)` | Plays a whole action list again. Used to resume a local match and to repeat a lost reply. |
+| `audit(table, chance)` | Rebuilds a finished match, compares the final state, returns the report |
+
+**Several humans.** `step` stops at every seat marked `human`, whichever it is. A match is over when it has a result or when no human is left in it. So a hot-seat match continues after one person falls.
 
 ### 10.2 Types
 
 ```ts
-/** Where random words come from. */
-interface Chance { word(...labels: (string | number)[]): number }
-// seeded(seed): today's stream(), for tests and experiments. Results stay identical.
-// keyed(key):   HMAC-SHA-256 with a 256-bit key. Exists only in cloud/.
+interface Setup { v: string; map: MapName; seats: Seat[] }              // Seat = "human" or a rival style; 3 or 4 seats
+interface Table { setup: Setup; state: GameState; actions: Action[] }   // human choices only
+type TurnView = Omit<GameState, "map">;                                 // the map is sent once
+interface Frame { f: number; action: Action; events: GameEvent[]; view: TurnView } // one turn, ready to show
+interface Snapshot { rev: number; view: TurnView; over: boolean; report: Report | null }
 
-/** Everything about a match. Contains the weather word, so it never leaves the server. */
-interface Table { v: string; map: MapName; seat: number; rivals: RivalName[]; state: GameState; actions: Action[] }
-
-type TurnView = Omit<PublicState, "map">;                          // about 2 KB; the map is sent once
-interface Frame { f: number; events: GameEvent[]; view: TurnView } // one faction's turn, ready to animate
-
-/** The only thing the interface knows about where a match runs (D11). */
-interface MatchSession {
-  readonly info: { v: string; map: GameMap; seat: number; rivals: RivalName[] };
-  readonly rev: number;                 // human actions accepted so far
-  readonly view: TurnView;
-  readonly summary: Verified | null;    // set when the match is over
-  act(action: Action): Promise<Frame[]>; // rejects with Refused, OutOfDate or Offline
+interface MatchSession {              // all the interface knows about where a match runs (D11)
+  kind: "local" | "online"; setup: Setup; map: GameMap;
+  opening: Frame[]; start: TurnView | null;
+  now(): Snapshot;
+  act(action: Action): Promise<Frame[]>;   // or a SessionError: refused, stale, offline, gone
 }
 ```
 
-The revision is simply the number of human actions, so there is no separate counter to keep in step.
+The revision `rev` is simply the number of human actions, so there is no separate counter to keep in step.
 
 ### 10.3 API
 
-All calls are JSON through CloudFront. After creation, every call carries the match token in the `x-match-token` header.
+JSON through CloudFront. After creation, every call carries the match token in the `x-match-token` header.
 
 | Call | Request | Success |
 |---|---|---|
-| `POST /api/sessions` | `{ map, callsign: [n, n] }` | 201 `{ id, token, v, map, seat, rivals, rev, status, view, frames }` |
-| `GET /api/sessions/{id}` | | 200, the same without `token` and `frames`, plus `summary` if finished |
-| `POST /api/sessions/{id}/actions` | `{ rev, action }` | 200 `{ rev, status, frames, summary? }` |
-| `GET /api/records` | | Unchanged |
+| `POST /api/sessions` | `{ map }` | 201: `id`, `token`, `map`, `seats`, `rev`, `status`, `view`, `frames` |
+| `GET /api/sessions/{id}` | | 200: the same without `token` and `frames`, plus `report` when finished |
+| `POST /api/sessions/{id}/actions` | `{ rev, action }` | 200: `rev`, `status`, `frames`, `report`, `verified` |
+| `GET /api/records` | | 200: `totals` of verified matches and the 10 most recent |
 
-The server picks the seat and gives the player one rival of each style, the same line-up as in the recorded test matches.
+The server picks the seat at random and adds one rival of each style. Online matches always have four factions.
 
-| Status | Meaning | Browser should |
+| Status | Meaning | The page |
 |---|---|---|
-| 400 | Malformed request, unknown action or unexpected field | Treat as a bug |
-| 404 | No such match, wrong token, or expired (deliberately not told apart) | Offer a new match |
-| 409 | Out of date. The body holds the current revision, status and view. | Show the current view |
-| 413 | Body too large (limit 1 KB) | Treat as a bug |
-| 422 | Not allowed by the rules, with the reason. Nothing changed. | Show the reason |
-| 429, 5xx, no answer | Busy or unreachable | Send the same request again |
+| 400 | Malformed request, unknown action or unexpected field | Shows the reason; not expected in play |
+| 404 | No such match, wrong token, or expired (deliberately not told apart) | Offers a new match |
+| 409 | Out of date. The body holds the current revision and view. | Shows the current view |
+| 413 | Body over 1 KB | Not expected in play |
+| 422 | Not allowed by the rules, with the reason. Nothing changed. | Shows the reason |
+| 429, 5xx, no answer | Busy or unreachable | Sends the same request up to 3 times, then offers "Send again" |
 
 ### 10.4 Identity and access
 
 - **Id:** 128 random bits, used in the address and in logs.
-- **Token:** 256 random bits, returned once at creation. The server stores only its SHA-256 hash and compares in constant time.
-- **No accounts.** Whoever holds the token controls that one match. A leaked token exposes no personal data.
-- **Storage in the browser:** id and token in local storage, so a reload can resume. The content security policy allows only our own scripts, and no player text is ever displayed.
+- **Token:** 256 random bits, returned once. The server stores only its SHA-256 hash and compares in constant time.
+- **Checked on every request:** token and expiry, before anything else about the match is revealed.
+- **No accounts.** Whoever holds the token controls that one match. The browser keeps id and token in local storage, so a reload can resume.
 
 ### 10.5 Stored items
 
 | Partition key | Sort key | Holds | Kept |
 |---|---|---|---|
-| `SESSION#<id>` | `SESSION` | Status, **secret key**, token hash, rules version, map name, seat, rivals, callsign, revision, actions, **full state**, expiry time | 48 hours after the last action |
-| `MATCH#<id>` | `MATCH` | Rules version, secret key, setup, actions, summary, callsign, time | Kept, never served |
-| `BOARD#<version>` | `<score>#<id>` | Leaderboard row | Kept, public |
-| `STATS#<version>` | `STATS` | Totals | Kept, public |
+| `SESSION#<id>` | `SESSION` | Status, **secret key**, token hash, setup, revision, actions, full state, report, expiry | 48 hours after the last action |
+| `MATCH#<id>` | `MATCH` | Secret key, setup, actions, report, time | Kept, never served |
+| `RECENT#<version>` | `<time>#<id>` | Map, outcome, cause, rounds, HQs destroyed | Kept, public |
+| `STATS#<version>` | `SESSIONS` | Totals: outcomes, rounds, HQs, robots, factories, technologies, extraction | Kept, public |
 
-- **Every save is conditional:** revision unchanged and status still active. Two requests can never both apply.
-- **Expiry:** DynamoDB deletes expired items late, sometimes by days, so the handler also checks the time itself.
-- **Why keep the full state as well as the actions?** With the state, an action needs about 1 ms of computing instead of replaying the match so far. The final audit then compares two independent records of the same match.
+- **Every save is conditional:** the revision must be one behind and the status active. Two requests can never both apply.
+- **Expiry:** DynamoDB deletes expired items late, so the handler also checks the time itself.
+- **From the score era:** the earlier design used `BOARD#` items and a `STATS` sort key. They are no longer read or written, and none were stored when the change was made.
 
-### 10.6 Life of a session
+### 10.6 Life of an online session
 
 ```mermaid
 stateDiagram-v2
@@ -729,11 +740,11 @@ stateDiagram-v2
   end note
 ```
 
-**Arrows** are the only allowed changes. As in the current `verify`, a match ends for the player when they are eliminated, even if rivals are still fighting.
+**Arrows** are the only allowed changes.
 
 ### 10.7 Action checking (D4)
 
-`parseAction` replaces the cast in [`match/replay.ts`](../match/replay.ts), for sessions and for seed-based replays alike.
+[`parseAction`](../match/action.ts) reads every action that comes from outside, online and in stored replays.
 
 | Action | Exact fields |
 |---|---|
@@ -747,100 +758,97 @@ stateDiagram-v2
 | `pass` | none |
 
 - Ids and tiles must be whole numbers in range, and robot and technology names must be known.
-- **Unexpected fields are refused**, so arbitrary text can never be stored.
-- The action is rebuilt with a fixed field order before it is stored, compared or hashed.
-
-**Tests planned with it:** reordered fields, extra fields, wrong types and ranges, illegal actions, replays that are too short or too long, repeated and simultaneous submissions, and totals that count each match once.
-
-### 10.8 Factories in M3 (D5)
-
-A new rules version, `cc-3`, would be `cc-2` with `factory.cap: 0`. `validate` then refuses `construct` for everyone and `legalActions` stops offering it, so human and AI follow the same rule with no change to code or AI weights.
-
-**Expected effect:** small. AI factions built factories in 11 of the 1,160 matches in X4. The real effect must be measured, because the AI also spends random numbers on factory options it does not choose. That is run X5 in the [remediation plan](../EXPERIMENTS.md#methodology-remediation-plan-proposed).
+- **Missing or extra fields are refused**, so arbitrary text can never be stored.
+- The action is rebuilt with a fixed field order, so two spellings of one action are the same action.
 
 ---
 
-## 11. Proposed M3b frontend
+## 11. Browser game
 
-React and SVG, as approved in D6. The change from the earlier proposal is that the interface no longer holds the match.
+React and SVG ([`web/`](../web)). It works with the public view and knows nothing about where the match runs.
 
 ```mermaid
 flowchart TB
-  subgraph Web["web/ (proposed)"]
-    SETUP["Setup screen<br/>map, callsign"]:::proposed
-    CTRL["Match controller<br/>selection, waiting, playback"]:::proposed
-    BOARD["Board, SVG"]:::proposed
-    PANEL["Panels<br/>unit, economy, production, research"]:::proposed
-    LOG["Turn order and event log"]:::proposed
-    RES["Result and leaderboard"]:::proposed
-  end
-  SES["MatchSession<br/>RemoteSession in the published page"]:::proposed
-  ENG["Engine, read-only<br/>reachable, inRange, validate, forecast"]:::built
+  APP["App.tsx<br/>which screen, saved matches"]:::live
+  SETUP["Setup.tsx<br/>mode, map, seats, seed, records"]:::live
+  MATCH["Match.tsx<br/>selection, waiting, playback"]:::live
+  BOARD["Board.tsx<br/>map, pieces, marks, effects"]:::live
+  PANEL["Panels in Match.tsx<br/>reserves, robot, production, research, log"]:::live
+  RES["Result.tsx<br/>outcome and statistics"]:::live
+  RULES["Rules.tsx<br/>how to play, from the config"]:::live
+  SES["MatchSession<br/>local or online"]:::live
+  ENG["Engine, read-only<br/>reachable, validate, damageTo, forecast"]:::live
+  SAVE[("Browser storage<br/>local replay, online id and token")]:::live
 
-  SETUP -->|"start or resume"| CTRL
-  BOARD -->|"click"| CTRL
-  PANEL -->|"choice"| CTRL
-  CTRL -->|"act"| SES
-  SES -->|"frames"| CTRL
-  CTRL -->|"view being shown"| BOARD
-  CTRL -->|"view being shown"| PANEL
-  CTRL -->|"events"| LOG
-  CTRL -->|"summary"| RES
-  BOARD --> ENG
-  PANEL --> ENG
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+  APP --> SETUP
+  APP --> MATCH
+  APP <--> SAVE
+  SETUP -->|"start or continue"| APP
+  MATCH --> BOARD
+  MATCH --> PANEL
+  MATCH --> RES
+  MATCH --> RULES
+  MATCH -->|"act"| SES
+  SES -->|"frames"| MATCH
+  BOARD -->|"tile chosen"| MATCH
+  PANEL -->|"action chosen"| MATCH
+  MATCH --> ENG
+  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
 ```
 
-**Arrows** show who sends what to whom.
+**Arrows** show who uses or tells whom.
 
-**Rules for the frontend**
+**Rules for the interface**
 
-1. **No game rules in the interface.** Highlights come from `reachable` and `inRange`, disabled buttons show the text from `validate`, and the fuel outlook comes from `forecast`.
-2. **The server's view always wins.** The interface never predicts a result. It shows the frames it received.
-3. **One action at a time.** Input is locked while a request is open, so a double click cannot send two.
-4. **Animation only replays the past.** Skipping jumps to the last frame.
+1. **No game rules in it.** Marked tiles come from `reachable`, targets and their damage from `validate` and `damageTo`, the reason on an unavailable button from `validate`, the fuel outlook from `forecast` and `upkeepParts`.
+2. **It never predicts.** It shows the frames the session returned.
+3. **One action at a time.** A lock is taken before the request, so a double click acts once.
+4. **Playback only shows the past.** Skipping jumps to the current state.
+5. **One set of controls.** `Production` serves the headquarters and factories alike.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Setup
-  Setup --> Playback: match created
-  Setup --> YourTurn: match resumed
-  YourTurn --> YourTurn: select, preview
-  YourTurn --> Sending: confirm action
+  Setup --> Playback: match started
+  Setup --> YourTurn: match continued
+  YourTurn --> YourTurn: select, preview, impossible choice explained
+  YourTurn --> Sending: action chosen
   Sending --> Playback: accepted
   Sending --> YourTurn: refused, or out of date
-  Sending --> NotConnected: no answer after 3 tries
-  NotConnected --> Sending: retry
+  Sending --> NotConfirmed: no answer after 3 tries
+  NotConfirmed --> Sending: send again
+  Playback --> Handoff: hot seat, another person is next
+  Handoff --> YourTurn: start turn
   Playback --> YourTurn: last frame shown or skipped
   Playback --> Result: match over
-  Result --> Setup: play again
+  Result --> Playback: watch again
+  Result --> Setup: new match
 ```
 
-| Choice | Proposal | Reason |
+| Choice | Now | To judge in the playtest |
 |---|---|---|
-| Rival playback | About 0.6 s each, with a skip button | A guess, to be judged by playing |
-| Colour | Every faction also has a shape or letter | Readable without relying on colour |
-| Rival styles | Shown by name | All other information is public, and it helps players learn |
-| Actions in M3 | Move, attack, boost, build at HQ, research, recycle, pass | D5 |
-| State library | None; React's own reducer | One owner, few events |
+| Rival turns | 0.65 s each, longer for attacks and new rounds; also fast, instant and skip | Pace |
+| Colour | Every faction has a shape as well; every robot has a letter | Readability |
+| Light | The page turns to night when the match does | Mood, contrast |
+| Hot seat | "Pass the device" before every change of person | Whether it is too much |
+| Keyboard | Arrow keys, Enter, Escape on the map; normal tab order elsewhere | |
 
-**M3b is done when** a person can finish a match against three rivals in a real browser, can see why any action is unavailable, gets a clear result, can reload without losing the match, and the match is recorded once. A public URL also needs an approved deployment.
+**Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. After continuing online, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
 
 ---
 
-## 12. Sequence: one action, including a lost reply
+## 12. Sequence: one online action, including a lost reply
 
 ```mermaid
 sequenceDiagram
   actor H as Human
   participant W as Match screen
-  participant R as RemoteSession
+  participant R as Online session
   participant L as handler.ts
   participant S as session.ts
   participant D as DynamoDB
 
-  H->>W: Click a highlighted tile
+  H->>W: Click a marked tile
   W->>R: act(move)
   R->>L: rev 12, move, token
   L->>L: parseAction
@@ -871,9 +879,9 @@ sequenceDiagram
 | One behind | A different action | 409 with the current view |
 | Anything else | | 409 with the current view |
 
-If two requests race, one conditional save fails. That request loads the session again and follows the same table.
+If two requests race, one conditional save or transaction fails. That request loads the session again and follows the same table, up to three times.
 
-Rebuilding frames costs up to one full replay (56 ms at the median on Lambda). It happens only on retries, so nothing extra has to be stored.
+**On this device** the sequence is shorter: the screen calls `act`, `step` runs in the page, and the replay is saved to browser storage.
 
 ---
 
@@ -881,13 +889,13 @@ Rebuilding frames costs up to one full replay (56 ms at the median on Lambda). I
 
 ```mermaid
 sequenceDiagram
-  participant R as RemoteSession
+  participant R as Online session
   participant L as handler.ts
   participant S as session.ts
   participant D as DynamoDB
 
-  R->>L: POST /api/sessions: map, callsign
-  L->>L: New id, token and 256-bit key
+  R->>L: POST /api/sessions: map
+  L->>L: New id, token, 256-bit key, seat
   L->>S: open(setup, keyed(key))
   S-->>L: Table, and frames of rivals who go first
   L->>D: Create SESSION item
@@ -899,9 +907,9 @@ sequenceDiagram
   L->>S: step
   S-->>L: Match over
   L->>S: audit(table, keyed(key))
-  S-->>L: Same final state, summary with score
-  L->>D: One transaction: close SESSION if rev unchanged,<br/>add MATCH, add BOARD row, add to STATS
-  L-->>R: Frames and summary
+  S-->>L: Same final state, report
+  L->>D: One transaction: close SESSION if rev unchanged,<br/>add MATCH, add RECENT row, add to STATS
+  L-->>R: Frames, report, verified
 
   Note over R,D: After a reload at any point
   R->>L: GET /api/sessions/{id} with token
@@ -909,65 +917,33 @@ sequenceDiagram
   L-->>R: Map, current view, revision, status
 ```
 
-- **A repeated last action** finds the session finished and gets the same frames and summary. Totals cannot count twice, because the transaction needs an active session.
-- **If the audit disagrees,** the session closes without a record, the reply says so, and an error is logged with the id only.
+- **A repeated last action** finds the session finished and gets the same reply. Totals cannot count twice, because the transaction needs an active session.
+- **If the audit disagrees,** the session closes without a record, the page says so, and an error is logged with the id only.
 - **A lost reply to "create"** leaves an unused session, which expires.
 
 ---
 
-## 14. Live today: verifying a submitted match
+## 14. Replays and reports
 
-This route runs on AWS now. The M3a proposal removes it from the public API, because the sender knows the match seed. The function `verify` stays for tests and experiments.
+**A replay** is a local match in about 1.4 KB: rules version, seed, map, seats and the human choices ([`match/replay.ts`](../match/replay.ts)).
 
-```mermaid
-sequenceDiagram
-  participant B as Sender (test script)
-  participant G as CloudFront and API Gateway
-  participant H as handler.ts
-  participant V as replay.ts
-  participant E as Engine and AI
-  participant D as DynamoDB
+| Use | How |
+|---|---|
+| Continue after a reload | `localSession` rebuilds the match |
+| Watch a match again | The page keeps the frames and plays them back |
+| Tests and experiments | `verify` replays a finished match and returns its report |
+| Online matches | `audit` does the same from the secret key before anything is recorded |
 
-  B->>G: POST /api/matches<br/>callsign and replay
-  G->>H: Invoke, with the secret header
-  H->>H: Check header, size, JSON, callsign
-  H->>V: parseReplay(input)
-  V-->>H: Clean replay, or a reason (400)
-  H->>V: verify(replay)
-  V->>E: newMatch(config, seed, map)
-  loop Until the match ends or the human is out
-    alt Human's turn
-      V->>E: validate the recorded action
-      Note over V,E: Illegal or missing: 422
-    else Rival's turn
-      V->>E: aiAction recomputes the move
-    end
-    V->>E: apply
-    E-->>V: State and events, tallied for the score
-  end
-  V-->>H: Outcome, rounds, score
-  H->>H: Record id = hash of the replay
-  H->>D: One transaction, three items
-  alt New match
-    D-->>H: Stored
-    H-->>B: 201, summary
-  else Already there
-    D-->>H: Condition failed
-    H-->>B: 200, fresh false, summary
-  end
-```
+- **Older replays:** format 1, with one human seat, is still read and converted. Rules version `cc-2` is the only one accepted.
+- **Limits:** a replay proves that the stored choices lead to the stored end under these rules. It does not prove that the rules are right. Whoever holds a seed knows the match's future, so seed-based replays are never accepted online.
 
-**Solid arrows** are calls, **dashed arrows** are replies. Everything here is live. No page has ever called it; for E12a a script was the sender.
+**A report** ([`match/report.ts`](../match/report.ts)) is computed from the events of the match. There is no score.
 
-**Score** (`scoreOf`), which the server computes and which is **my provisional formula, not an approved rule**:
-
-- Victory: 1000 + 40 × rounds left. Stalemate: 400. Defeat: 0.
-- Plus 30 per round survived, 150 per HQ destroyed and 10 per robot or factory destroyed.
-
-**Storage layout** ([`cloud/store.ts`](../cloud/store.ts))
-
-| Partition key | Sort key | Holds |
-|---|---|---|
-| `MATCH#<id>` | `MATCH` | Replay, summary, callsign, time |
-| `BOARD#<version>` | `<score, 6 digits>#<id>` | One leaderboard row; the top 15 are read |
-| `STATS#<version>` | `STATS` | Matches, victories, defeats, stalemates, starved |
+| Part | Content |
+|---|---|
+| Outcome per faction | Victory, defeat, stalemate, or "undecided" for rivals still standing when the last human fell |
+| How it ended | HQ destroyed and by whom, or out of fuel, and in which round |
+| Combat | HQs, robots and factories destroyed, robots lost, damage |
+| Economy | Fuel and scrap extracted and looted, missed payments |
+| Building | Robots built and recycled, factories built and dismantled, technologies |
+| Course | Fuel, scrap and robots of every faction at the start of each round |

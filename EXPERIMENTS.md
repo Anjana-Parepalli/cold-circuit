@@ -364,6 +364,43 @@ Status: **preregistered before the run.** The rows below "Results" were added af
 
 **Stopping rule:** one run. **Decision rule:** none. The result is descriptive and changes no rule without the owner's approval. With about 20 measures on 5 map groupings and 2 tables, some intervals will miss 0 by chance; single cases are not findings.
 
+### Results of X5 (added after the run)
+
+Run once at commit `ab2c9ee` from a clean tree: 3,200 matches, every one returned exactly once, 35 seconds on 8 workers. Files: `x5-factories-20261225T110804Z.json` and its `-analysis.json`. Square brackets are 95% intervals over 50 seeds.
+
+| All maps | Mixed: on | off | Difference | One turtle: on | off | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Matches that ended differently | | | 16 of 800 (2.0%) | | | 26 of 800 (3.3%) |
+| Matches with a factory | 0.9% | 0 | | 2.0% | 0 | |
+| Median length, rounds | 10 | 10 | 0 [0, 0] | 11 | 11 | 0 [0, 0] |
+| Mean length, rounds | 9.64 | 9.65 | 0.01 [0, 0.02] | 10.31 | 10.31 | 0 [−0.02, 0.02] |
+| Eliminations by HQ | 23.0% | 23.1% | 0.1 [−0.1, 0.2] | 21.7% | 21.6% | 0 [−0.3, 0.2] |
+| Stalemates | 2.5% | 2.6% | 0.1 [0, 0.4] | 3.1% | 3.1% | 0 [−0.4, 0.4] |
+| Units extracted per match | 876.9 | 877.3 | 0.5 [−0.3, 1.5] | 932.0 | 932.1 | 0.1 [−1.4, 1.5] |
+| Robots built per match | 15.56 | 15.58 | 0.01 [0, 0.03] | 14.68 | 14.67 | −0.01 [−0.02, 0] |
+
+| Wins per seat played | Of decided matches: on | off | Difference | Of all matches: on | off | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Mixed: Engineer | 29.9% | 30.0% | 0 [−0.2, 0.2] | 29.2% | 29.2% | 0 [−0.2, 0.2] |
+| Mixed: Tycoon | 23.5% | 23.5% | 0 [0, 0.1] | 22.9% | 22.9% | 0 [0, 0] |
+| Mixed: Warlord | 16.7% | 16.6% | −0.1 [−0.5, 0.3] | 16.3% | 16.1% | −0.1 [−0.5, 0.3] |
+| Turtle table: Turtle | 21.3% | 21.3% | 0 [−0.4, 0.4] | 20.6% | 20.6% | 0 [−0.4, 0.4] |
+| Turtle table: Engineer | 35.0% | 35.2% | 0.3 [−0.2, 0.8] | 33.9% | 34.1% | 0.3 [−0.1, 0.8] |
+| Turtle table: Tycoon | 25.6% | 25.4% | −0.1 [−0.7, 0.4] | 24.8% | 24.6% | −0.1 [−0.8, 0.4] |
+| Turtle table: Warlord | 18.2% | 18.1% | −0.1 [−0.5, 0.2] | 17.6% | 17.5% | −0.1 [−0.6, 0.3] |
+
+- **By map:** no difference in wins exceeds 0.9 points, and every interval includes 0. On Basin and Crossing, wins in the mixed table did not change at all.
+- **Behaviour:** the mix of actions is the same to within 0.03 points. The AI built 23 factories in 1,600 matches and one was destroyed.
+- **All three hypotheses hold.**
+
+**What it means:** with these AI players, the factory rule makes almost no difference, because they almost never use it. This says **nothing about what a factory is worth to a person**, who may use it far more. It gives no reason to remove factories, and none is proposed.
+
+**Also seen in these runs (exploratory):**
+
+- **Staying at home** wins 32.5% [24.7, 39.9] of decided matches on Caldera, 25.9% on Basin, 22.8% on Shards and 3.7% [1.1, 6.8] on Crossing. The advantage on Caldera points the same way as X4 but is not certain here; the one on Basin did not repeat. Crossing punishes it in both.
+- **Seats:** one seat won 31.0% [28.1, 34.5] in the mixed table, but 25.8% on the same maps in the turtle table and 23.3% in K1. No seat is ahead consistently.
+- **Turn order:** the first faction to act won 28.0%, 28.7%, 24.9% and 27.3% in the four sets with factories, the last 23.7%, 22.6%, 24.7% and 23.7%. Acting first may help a little. X4 did not show it. Worth a proper test later.
+
 ## K1. Does the new secret randomness play the same game?
 
 Status: **preregistered before the run.** Separate from balance: the rules and players are identical, only the source of random numbers changes.
@@ -373,3 +410,56 @@ Status: **preregistered before the run.** Separate from balance: the rules and p
 **Hypotheses:** H1: median length differs by at most 1 round. H2: the intervals of the difference for stalemates, HQ share and wins per style include 0.
 
 **Design:** plan `k1-keyed`. Seeds 7000 to 7049, every seed on every map, four rotations, 800 matches per arm. The arms share labels, not random numbers, so they play *different* maps and matches; pairing gives no extra precision here. **Stopping rule:** one run. That weather keeps its published odds is a unit test (`tests/session.test.ts`).
+
+### Results of K1 (added after the run)
+
+Run once at commit `ab2c9ee`: 1,600 matches in 22 seconds. Files: `k1-keyed-20261225T110826Z.json` and `-analysis.json`.
+
+| | Seeded | Keyed | Difference |
+|---|---:|---:|---:|
+| Median length, rounds | 10 | 10 | 0 [0, 0] |
+| Mean length, rounds | 9.72 | 9.61 | −0.12 [−0.34, 0.10] |
+| Stalemates | 3.8% | 2.9% | −0.9 [−2.9, 1.0] |
+| Eliminations by HQ | 22.0% | 22.8% | 0.8 [−1.6, 3.1] |
+| Engineer, wins of decided | 30.6% | 30.2% | −0.4 [−3.1, 2.2] |
+| Tycoon, wins of decided | 22.7% | 21.9% | −0.9 [−4.9, 3.2] |
+| Warlord, wins of decided | 16.1% | 17.8% | 1.7 [−3.1, 5.7] |
+| Unpaid cycles per match | 15.64 | 15.04 | −0.60 [−1.16, −0.06] |
+
+**Both hypotheses hold.** Of 24 measures, one interval misses 0: unpaid cycles are 4% lower. With this many measures, one miss is expected by chance. There is no sign that online matches play differently.
+
+## Browser tests
+
+Not a balance experiment. `tests/browser/play.ts` plays whole matches through real clicks and keys. An AI chooses from what the page shows, and rare actions are taken as soon as they are possible, so that every control is used.
+
+| Where | Result |
+|---|---|
+| This laptop, Chrome, Firefox and WebKit (Safari's engine) | 9 complete matches: solo, hot seat with 3 factions, online. All nine kinds of action were used. No page errors. |
+| Live site, all three browsers | Keyboard play, double click, input during rival turns, skipping, unreachable server, expired match: all pass |
+| Online, with two answers deliberately lost per match | Recovered every time, no action applied twice |
+| Reload in the middle of a match | Continues, local and online |
+
+**Not tested:** Safari itself, a phone in the hand, screen readers, and **people**.
+
+## E12b. The deployed session backend
+
+`experiments/live-check.ts` against https://dk8lykm3b87vq.cloudfront.net, from the owner's laptop. Four matches in parallel, 11 actions each, left unfinished so that they do not enter the public records. The closing transaction was tested on the real database under a rules name that no page reads.
+
+| Run | Checks passed | What it showed |
+|---|---|---|
+| First | Stopped early | DynamoDB reports a conflict when one match is closed five times at once. The script also ran into the API's rate limit. Its partial output was not saved as a file; the finding is recorded here. |
+| Second (`…112416Z.json`) | 37 of 38 | Conflict fixed. Bursts of 28 requests got 503, because only 10 function copies could run at once. |
+| **Third** (the later file) | **38 of 38** | Limit raised to 40 |
+
+| Request, third run | Count | Median | 95% within | Slowest |
+|---|---:|---:|---:|---:|
+| Start a match | 4 | 561 ms | 826 ms | 871 ms |
+| Action, with all rival turns | 40 | 100 ms | 137 ms | 144 ms |
+| Same action again | 16 | 117 ms | 152 ms | 164 ms |
+| Resume | 8 | 73 ms | 192 ms | 237 ms |
+| Five equal actions at once | 20 | 104 ms | 180 ms | 453 ms |
+| Refused request | 34 | 50 ms | 101 ms | 103 ms |
+
+**Read with care:** few samples, one place, one time of day. This is not a load test. "Start" was measured mostly on cold functions.
+
+**In the public records:** one match by the browser test (The Basin, defeat in round 6).

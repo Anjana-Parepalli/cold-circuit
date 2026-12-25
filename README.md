@@ -1,33 +1,34 @@
 # Cold Circuit
 
-A turn-based strategy game about robots, scarcity and a very cold place. Four factions share a frozen wasteland with a limited amount of fuel and scrap. You command one of them. The last faction standing wins.
+A turn-based strategy game about robots, scarcity and a very cold place. Three or four factions share a frozen coast with a limited amount of fuel and scrap. You command one of them. The last faction standing wins.
 
-> **Status, 25 December 2026: in development, not playable yet.** The rules engine, the AI rivals and a first backend work. The browser game has not been built, and the [public address](https://dk8lykm3b87vq.cloudfront.net) shows only a placeholder page. A revised design, in which AWS runs each match, is awaiting approval.
+**Play it: https://dk8lykm3b87vq.cloudfront.net** (no account needed)
+
+> **Status, 25 December 2026: playable, waiting for its first human playtest.** Milestone M3b is built and deployed. All balance evidence so far comes from AI players.
 
 | Document | What it covers |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, what is trusted, and why AWS should run each match |
-| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | How the engine, maps, AI and experiments work, and how sessions and the interface are planned |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, what is trusted, and why there are two ways to run a match |
+| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | How the engine, maps, AI, sessions, interface and experiments work |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Progress, decisions, known problems, next steps |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses, methods and measured results |
 | [CLAUDE.md](CLAUDE.md) | The specification |
 
-## Vision
+## Three ways to play
 
-Cold Circuit should be fun first. Along the way, players practise real skills: allocating scarce resources, using space well, and weighing growth now against survival later. The project is also an exercise in careful engineering, with every balance decision backed by a recorded experiment.
+| Mode | Who | Where the match runs |
+|---|---|---|
+| **Solo** | You against two or three rivals | In your browser. Enter a seed to play the same match again. |
+| **Hot seat** | Several people taking turns at one device; rivals can fill the other seats | In your browser |
+| **Online** | You against three rivals | On AWS. Nobody can look ahead, and the result joins the public records. |
 
-**Objectives**
-
-- A complete match in the browser against at least two AI factions, with a clear result.
-- Human and AI factions under exactly the same rules.
-- Matches that can be reproduced exactly, without the player ever knowing the hidden randomness.
-- An economy in which hiding at home eventually fails.
+You can reload or come back later in every mode: the start screen offers to continue.
 
 ## How the game works
 
-**Goal.** Destroy the rival headquarters (HQs), or outlast everyone. A faction is out when its HQ falls or when it cannot pay for fuel for too long.
+**Goal.** Destroy the rival headquarters (HQs), or outlast everyone. A faction is out when its HQ falls or when it has missed five fuel payments. If several are left after round 15, nobody wins.
 
-**Your turn.** Each faction takes **one action per turn**: move a robot, attack, order a robot, research, and so on. When every surviving faction has acted, a *cycle* ends. Five cycles make a *round*, and rounds alternate between day and night.
+**Your turn.** Each faction takes **one action per turn**: move a robot, attack, order a robot, research, boost a Harvester, build or dismantle a factory, recycle a robot, or pass. When every surviving faction has acted, a *cycle* ends. Five cycles make a *round*, and rounds alternate between day and night.
 
 **At the end of each cycle**
 
@@ -35,8 +36,6 @@ Cold Circuit should be fun first. Along the way, players practise real skills: a
 2. You pay fuel upkeep, which grows with your fleet, with time, at night and in a cold snap.
 3. Robots under construction get closer to completion.
 4. Factions that have missed too many payments are eliminated.
-
-**Robots**
 
 | Robot | Role |
 |---|---|
@@ -49,58 +48,61 @@ Cold Circuit should be fun first. Along the way, players practise real skills: a
 
 **Running out of fuel** is dangerous but not the end. Robots can still crawl one tile, income continues, and each paid cycle repairs one missed payment.
 
+"How to play" in the game lists every number.
+
+**There is no score.** A match ends in victory, defeat or stalemate. Statistics such as robots built or fuel extracted are shown beside the outcome, never mixed into it.
+
 ### What is settled and what is not
 
 | Status | Items |
 |---|---|
-| **Confirmed requirements** | Square tiles, four-directional movement, one entity per tile, one action per turn, five-cycle rounds with day and night, finite deposits, timed production, deterministic damage, elimination by HQ loss or starvation, a round limit |
-| **Approved as a baseline to test** | Robot statistics, prices, upkeep, technologies, weather odds, a cap of 8 robots, 15 rounds, a 15×15 storage grid |
-| **Approved for the next experiments** | Rule set `cc-2` (more contested fuel, less home fuel, weaker HQs), the "recycle" action |
-| **Not approved yet** | The scoring formula, technology prerequisites, any further tuning |
-
-All numbers are provisional and live in [`engine/config.ts`](engine/config.ts).
+| **Confirmed** | The rules above, factories, research, recycling, three or more factions, last faction standing as the only way to win |
+| **Current experiment, not final balance** | Rule set `cc-2`: all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
+| **Open** | Technology prerequisites, share of HQ kills, any tuning after the playtest |
 
 ## Computational foundations
 
+A match is a sequential decision problem with several competing agents, a fixed horizon and chance events.
+
 | Idea | Where it is used |
 |---|---|
-| **State machine with pure transitions** | `apply(state, config, action)` returns a new state and never changes the old one |
+| **State machine with pure transitions** | `apply(state, config, action, chance)` returns a new state and never changes the old one |
 | **Breadth-first search** | Movement range, AI routes, map connectivity |
-| **Utility-based decisions** | Each rival scores every legal action (about 63 per turn) and takes the best |
-| **Seeded random streams** | Maps, turn order, weather and AI variation are independent and repeatable |
+| **Utility-based decisions** | Each rival scores every legal action (about 63 per turn) and takes the best. No learning, no language model, no search through future turns. |
 | **Procedural generation with checks** | Maps come from smooth noise and are accepted only if they pass connectivity and fairness tests |
-| **Deterministic replay** | A match can be rebuilt from its random source and the human's actions, about 1.4 KB |
-| **Paired experiments** | Rule variants are compared on the same seeds with rotated seats |
+| **Deterministic replay** | A match can be rebuilt from its random source and the human choices. This resumes local matches and audits online ones. |
+| **Keyed randomness** | Online, every random value is an HMAC-SHA-256 of a secret key and a label, so seeing one reveals nothing about another |
+| **Paired experiments** | Rule variants play the same seeds, maps and seats; uncertainty is estimated over whole seeds |
 
 ## Architecture in brief
 
-**Proposed, awaiting approval.** AWS runs every public match and keeps its randomness secret. The browser shows the match and sends one action at a time.
-
 ```mermaid
 flowchart LR
-  P["Browser game<br/>public view only"]:::proposed -->|"one action"| CF["CloudFront"]:::live
+  subgraph B["Browser"]
+    UI["Interface"]:::live
+    LOC["Local match<br/>rules and AI"]:::live
+    UI <--> LOC
+  end
+  UI -->|"page, online actions"| CF["CloudFront"]:::live
   CF --> S3[("S3: page files")]:::live
-  CF --> API["API Gateway and Lambda<br/>runs the match"]:::proposed
-  API <--> DB[("DynamoDB<br/>sessions, records")]:::proposed
-  E["One TypeScript rules engine"]:::built -.->|"decides in"| API
-  E -.->|"highlights in"| P
-  E -.->|"used by"| X["Tests and experiments"]:::built
+  CF --> API["API Gateway and Lambda<br/>the same rules and AI,<br/>secret randomness"]:::live
+  API <--> DB[("DynamoDB<br/>sessions, records")]:::live
+  LAB["Tests and experiments<br/>the same rules and AI"]:::built
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-Blue is built, green is running on AWS, dashed yellow is not built. API Gateway, Lambda and DynamoDB are live today, but with an earlier job: checking finished matches. Details and trade-offs are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+One set of TypeScript files holds the rules and the AI. It runs in the browser for local matches, in Lambda for online ones, and in Node.js for experiments. The interface talks to both kinds of match through one boundary, `MatchSession`, and does not know which one it has.
 
-**Inside the code**, dependencies point one way: `engine` ← `ai` ← `match` ← `cloud`, `experiments` and the future `web`. The engine depends on nothing. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+**Online**, the browser sends one action at a time. Lambda checks it, plays the rivals, and saves the new state only if nobody else changed it in between. A finished match is replayed before it enters the records.
 
 ## Technology
 
 | Area | Choice |
 |---|---|
-| Language | TypeScript 7, run directly by Node.js 24 without a build step |
-| Tests | Node's built-in test runner |
-| Interface (planned) | React 19 and Vite 8, installed but not used yet |
+| Language | TypeScript 7, run directly by Node.js 24 |
+| Interface | React 19, SVG, Vite 8 |
+| Tests | Node's built-in test runner; Playwright for the browser |
 | AWS | CloudFront, S3, API Gateway HTTP API, Lambda, DynamoDB, CloudWatch Logs |
 | Infrastructure | One CloudFormation template, with the Lambda bundled by esbuild |
 
@@ -108,15 +110,15 @@ Blue is built, green is running on AWS, dashed yellow is not built. API Gateway,
 
 | Path | Contents |
 |---|---|
-| `engine/` | Rules, state, maps, seeded randomness, all game numbers |
+| `engine/` | Rules, state, maps, randomness interface, all game numbers |
 | `ai/` | Rival styles and experiment controls |
-| `match/` | Running a match, replay format, verification, scoring, callsigns |
-| `cloud/` | Lambda handler, DynamoDB access, template, deploy script |
-| `experiments/` | Experiment plans and runners |
-| `benchmarks/` | The first workload estimate, and all raw results |
-| `tests/` | 42 automated tests |
+| `match/` | Sessions, action parser, replays, reports |
+| `web/` | The browser game |
+| `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
+| `experiments/` | Plans, runner, metrics, analysis, live check |
+| `benchmarks/` | All raw results, and archived one-off scripts |
+| `tests/` | 75 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
-| `web/` | Planned interface; not in the repository yet |
 
 ## Run it
 
@@ -126,66 +128,50 @@ You need Node.js 24 or later.
 git clone https://github.com/Anjana-Parepalli/cold-circuit.git
 cd cold-circuit
 npm ci
-npm test
-npm run typecheck
+npm run dev          # the game, at http://localhost:5173
+npm run api          # in a second terminal, only for online matches; keeps them in memory
 ```
-
-There is nothing to play yet. `npm run dev`, `npm run build` and `cloud/deploy.sh site` are prepared for the interface and fail until it exists.
-
-To run an experiment, pass the name of a plan from [`experiments/plans.ts`](experiments/plans.ts):
 
 ```bash
-node experiments/run.ts x4-confirm   # 1,160 AI matches, about 15 seconds on 8 cores
-node experiments/perf.ts             # speed of the engine
+npm test                                              # rules, sessions, API, metrics
+npm run typecheck
+npm run test:browser -- http://localhost:5173 chrome  # plays whole matches; also firefox, webkit
 ```
 
-Each run writes a new file to `benchmarks/results/` and never replaces an old one.
+Experiments refuse to run on uncommitted code, and never overwrite a result:
+
+```bash
+node experiments/run.ts x5-factories   # 3,200 AI matches, about 35 seconds on 8 cores
+```
+
+To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deploy.sh all`. The script expects the artifact bucket that AWS SAM creates in an account.
 
 ## Testing and experiments
 
-**Tests** cover legal and illegal actions, blocking, range, damage, conservation of resources, production timing, caps, starvation and recovery, elimination, stalemates, map validity, replay and the API handler. All 42 pass. Nothing has been tested in a browser.
+**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, hot-seat and online matches in Chrome, Firefox and WebKit, using every kind of action.
 
-**Experiments** follow fixed steps: write the hypothesis, choose the measures, run on paired seeds, record the result even when it contradicts the hypothesis. Tuning and confirmation use separate seeds.
-
-| Finding | Evidence |
+| Finding (AI against AI) | Evidence |
 |---|---|
-| A typical match lasts 10 rounds, about 50 human actions | X4 |
-| Moving fuel from home to contested ground cut the share of decided matches won by a stay-at-home AI from about 43% to 22% in one comparison, and to 25% on fresh seeds, where 25% is a fair share | X3, X4 |
-| That average hides differences between maps: staying at home won 34% to 37% on two maps and 5% on another | X4, second look |
-| With identical AIs, no seat or turn position strays more than 2.4 points from a fair 25% | X4 |
-| Only 17% to 23% of eliminations come from destroying an HQ; the target was 40% | X4 |
-| An AI turn takes about a third of a millisecond | E11 |
+| A typical match lasts 10 rounds, about 50 human actions | X4, X5 |
+| Moving fuel from home to contested ground cut the share of decided matches won by staying at home from 43% to 22% | X3 |
+| That average hides the map: staying at home does best on Caldera and almost never wins on The Crossing | X4, X5 |
+| Switching factories off changes 2% to 3% of matches, because the AI almost never builds one. Their value to people is unknown. | X5 |
+| The secret randomness plays like the seeded one | K1 |
+| Only about 22% of eliminations come from destroying an HQ; the original target was 40% | X4, X5 |
 
-These describe AI against AI. **No human has played a match**, so they are not proof of balance.
+## Limitations
 
-## AWS
-
-**Live now:** the CloudFormation stack in Mumbai (`ap-south-1`) serves the site and verifies finished matches. `POST /api/matches` replays a finished match and stores it. `GET /api/records` returns the leaderboard and totals. In a check with 12 recorded matches, verification took 56 ms at the median and 195 ms at worst.
-
-**The deployment is not complete.** The backend works, but the page is a placeholder, there has been no load test, and a known flaw lets an altered copy of a match be stored twice (see [DEVELOPMENT.md](DEVELOPMENT.md)).
-
-To deploy to your own account, sign in with the AWS CLI and run `cloud/deploy.sh stack`. The script expects the artifact bucket that AWS SAM creates in an account.
-
-## Status and limitations
-
-| Milestone | State |
-|---|---|
-| M0 Requirements, estimates, design | Done |
-| M1 Rules engine | Done |
-| M2 Economy, AI, experiments | Done |
-| M3a Revised architecture | Design awaiting approval |
-| M3b Server-run matches and browser game | Not started |
-| M4 Factories, technology, polish | Rules exist, no interface |
-| M5 Deployment, validation, article | Backend only |
-
-- The AI looks one action ahead. It rarely builds factories or Bulwarks, so their value is unknown.
-- The proposed design needs a working connection. If the API is down, the game cannot be played.
-- Public matches can hide the weather, but the AI code is open and mostly predictable.
+- **No person has played a full match yet.** Nothing here proves that the game is balanced or fun.
+- Online play needs a connection for every action. Local play needs one only to load the page.
+- Local matches keep no secrets: whoever controls the device can look ahead. They never enter the records.
+- The AI looks one action ahead. It rarely builds factories or Bulwarks. Its code is public and mostly predictable.
+- No load test, no alarms, no per-visitor rate limit.
+- Not tested in Safari itself (only its engine), on a physical phone or with a screen reader.
 
 ## Roadmap
 
-- **For this release:** the browser game, a human playtest, final checks on the live site, a technical article.
-- **Later:** fog of war, online multiplayer, robot customisation, stronger AI, larger simulations.
+- **Next, once authorized:** fixes from the playtest, balance proposals, final checks, a technical article.
+- **Later:** online multiplayer, fog of war, robot customisation, stronger AI.
 
 ## Hackathon
 

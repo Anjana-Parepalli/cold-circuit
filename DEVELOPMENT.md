@@ -5,45 +5,99 @@ Implementation handoff and decision record.
 | Document | Content |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Specification and approved direction |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, who is trusted, the proposed server-run design, what is live |
-| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, proposed sessions, API and frontend |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, who is trusted, why there are two ways to run a match |
+| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, sessions, API and interface |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses and measured results |
 | [README.md](README.md) | Overview and instructions |
 
-## Status (2026-12-25, 16:10 IST)
+## Status (2026-12-25, 17:00 IST)
+
+**Play: https://dk8lykm3b87vq.cloudfront.net**
 
 | Milestone | State |
 |---|---|
 | M0 requirements, estimates, architecture, design | Done |
 | M1 headless rules engine | Done |
-| M2 economy, environment, AI, experiments | Done and reviewed. PR #1 is open, not merged. |
-| **M3a revised architecture and methodology plan** | **Design finished, awaiting owner review.** No code written. |
-| M3b session service and browser game | Not started, not authorized |
-| M4 factories, balance, polish | Not authorized. Rules exist in the engine. |
-| M5 deployment, validation, article | Not authorized. Backend was deployed earlier; the page is a placeholder. |
+| M2 economy, environment, AI, experiments | Done and reviewed |
+| M3a revised architecture and methodology plan | Approved with amendments |
+| **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
+| M4 playtest fixes, AI and balance proposals, polish | Not authorized |
+| M5 final validation, article, submission | Not authorized |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 is open and not merged.
 
-### M3a in short
+## M3b: what was built
 
-- **Recommendation:** AWS runs the match. The browser sends one action at a time and receives only what a player may see ([ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-the-decision-who-runs-the-match)).
-- **The hybrid** (browser runs the rules, server deals random numbers) needs the same stored session and the same number of requests. It saves about 1.2 ms of server time per action and is harder to get right.
-- **Holding back today's seed is not enough.** It also produces the public map. In a test, one match's seed was recovered from the map and turn order in 6 minutes, and all its weather was then predicted. The proposal uses a 256-bit key per match and derives every random word separately ([§6](docs/ARCHITECTURE.md#6-state-secrets-and-trust)).
-- **No new AWS service.** Same function and table, three new routes, about $3 per 10,000 matches (derived).
-- **Main cost:** the game cannot be played while the API is unreachable.
-
-### Decisions needed before M3b
-
-| # | Question | Recommendation |
+| Part | Where | In short |
 |---|---|---|
-| S1 | Approve server-run matches with a secret key per match, as designed? | Yes |
-| S2 | Remove the public `POST /api/matches` route when sessions are deployed? | Yes. It accepts matches whose seed the sender knows. Nothing is stored there, so nothing is lost. |
-| S3 | The leaderboard needs a score, and the formula is still pending (D8). Use the provisional one, labelled "provisional" in the game? | Yes. The alternative is to leave out score and leaderboard until it is approved. |
-| S4 | Fix runner problems 1 to 6 during M3b, so that the factory switch-off can be measured (run X5)? | Yes. The rest can wait until after the release. |
-| S5 | May M3b be deployed as soon as its tests pass, so your playtest happens at the public address? | Yes, given the time. Otherwise I stop and ask again before deploying. |
-| S6 | Leave factories (M4) out of today's release? | Yes. Spend the time on your playtest and the article. |
+| Replaceable randomness | `engine/rng.ts`, `cloud/keyed.ts` | Seeded for local play and experiments, HMAC with a 256-bit key online, weather drawn separately per round |
+| Shared match session | `match/session.ts` | `open`, `step`, `rebuild`, `audit`; one `MatchSession` boundary for local and online |
+| Local play | `match/local.ts` | Solo and hot seat, 3 or 4 factions, any mix of people and rivals with at least one person |
+| Online play | `cloud/` | Start, act, resume, expire; retries and races are safe; audit before recording |
+| Strict actions (D4) | `match/action.ts` | Exact fields only, rebuilt in a fixed order |
+| Statistics without a score (S3) | `match/report.ts` | Outcome kept apart from descriptive figures |
+| Browser game | `web/` | All nine kinds of action, factories included, for people and rivals alike |
+| Experiment repair (S4) | `experiments/` | All ten audit findings, with tests on made-up rows |
+| Archived scripts (S8) | `benchmarks/scripts/` | Ten one-off scripts, with a note on what cannot be rebuilt |
 
-**My smaller choices, unless you object:** rival styles are shown by name; sessions expire after 48 hours; there is no practice mode for when the API is down; unexpected fields in an action are refused, not ignored.
+**Rules, numbers, AI weights and technology prerequisites are unchanged** (`cc-2`). A fingerprint of 24 seeded matches, taken before the changes, is now a permanent test, and 290 of 290 sampled X3 and X4 matches still come out the same.
+
+### Tests and checks
+
+| Check | Result |
+|---|---|
+| `npm test` | 75 of 75 pass (42 before M3b) |
+| `npm run typecheck` | Clean |
+| Whole matches through clicks, on this laptop | 9 of 9 finished: solo, hot seat, online, each in Chrome, Firefox and WebKit |
+| Whole matches on the live site | Solo and hot seat in all three browsers, online in Chrome (one match, see Q1) |
+| Live backend from outside | 38 of 38 checks pass (E12b): play, repeats, races, refusals, no secrets in replies, old route gone, and the closing transaction on the real database |
+
+**D4, as listed in `CLAUDE.md` §6:** reordered and extra fields, malformed and illegal actions, short and overlong histories, repeated and simultaneous requests, stale revisions, wrong and expired tokens, lost replies and a failing audit each have a test. The old submission route answers 404 on the live site.
+
+### Found by testing the real deployment, and fixed
+
+1. Two closings of one match at the same moment made DynamoDB report a conflict, and the server answered with an error. It now looks again. The page would have recovered by itself, but two matches ending together could have hit it as well.
+2. The build embedded a small font file, which the site's own security policy blocks. Fonts are now separate files.
+3. The function was limited to 10 simultaneous runs while the API lets 40 through, so bursts got 503. Both are 40 now.
+
+### Choices I made within the design, for your review
+
+- **When the last person is out, the match ends.** Rivals still alive are shown as "still standing". This holds for solo, hot seat and online.
+- **Online always has four factions:** you, in a random seat, and one rival of each style. Only the map can be chosen.
+- **Hot seat asks to pass the device** before every change of person, although nothing on the board is secret.
+- **Rivals' styles are shown by name.** Online matches expire 48 hours after the last action.
+- **Records list the ten latest matches and totals.** They hold no names.
+- **Callsigns are gone**, because there is no leaderboard to show them on.
+
+### Playtest guide
+
+Suggested order, about 30 minutes: one solo match on The Basin, one online match, a few turns of hot seat. "Rival turns" in the top bar changes the pace.
+
+| Please judge | Why |
+|---|---|
+| Is it clear what you can do, and why something is unavailable? | Never tested with a person |
+| Do you understand why fuel rises and falls? | The core of the game |
+| Is a match too long, too short, too hard, too easy? | All numbers come from AI players |
+| Is staying at home too good, especially on Caldera? | X4 and X5 point that way |
+| Are factories, Bulwarks and research worth their price? | The AI hardly uses them, so nobody knows |
+| Can you live at zero fuel without a real disadvantage? | Requested in `CLAUDE.md` §7, not tested |
+| Is the pace of rival turns right? Is "pass the device" annoying? | Guesses so far |
+
+### Outstanding decisions
+
+| # | Question | My recommendation |
+|---|---|---|
+| Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | Yes, right before you share the address. I did not delete anything without your approval. |
+| Q2 | Authorize M4 for fixes from your playtest? | After you have played |
+| Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | Yes. Expected cost is far below one dollar. |
+| Open | D7 HQ-kill share, D9 technology prerequisites, any tuning | After the playtest |
+
+### Still open or deferred
+
+- Runner: a crashing worker stops the run, but no automatic test covers that.
+- Fairness was measured with four factions only. Three factions use the same maps with one corner empty.
+- X6 (staying at home, by map) and X7 (living at zero fuel) wait for the playtest. X7 needs a new test-only AI.
+- No load test, no alarm, no per-visitor limit.
 
 ### Decisions already made by the owner (`CLAUDE.md` §4)
 
@@ -53,14 +107,19 @@ Implementation handoff and decision record.
 | D2 | Recycling approved |
 | D3 | The browser must **not** know the random seed. This led to M3a. |
 | D4 | Fix duplicate records and input checks in the source, after the M3a review. Deployment needs its own approval. |
-| D5 | M3 includes research and recycling. Factories may wait if switched off for human and AI alike. |
+| D5 | M3b includes research, recycling **and factories** |
 | D6 | React and SVG frontend approved, within the new trust boundary |
+| D8 | No scoring formula. Outcomes and statistics are separate. |
 | D11 | One match-session boundary for local and remote play approved |
-| Open | D7 HQ-kill share, D8 scoring formula, D9 technology prerequisites |
+| S1, S7 | Server-run online matches with a secret key; weather keyed separately for every round |
+| S2 | Public submission of finished matches removed; replay kept for local use, experiments and internal audits |
+| S4, S8 | Runner repairs, X5, and preserving the scripts |
+| S5, S6 | M3b may be deployed for the playtest after tests pass; factories and local play stay in |
+| Open | D7 HQ-kill share, D9 technology prerequisites |
 
 ### Discrepancies found in the design review
 
-R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. Nothing has been changed in the code.
+R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. **State after M3b:** R1, R2, R3, R6, R8, R10, R11, R12, R13, R14 and R16 are resolved. R4 and R5 are recorded corrections. R7, R9 and R15 stay open for the playtest and later experiments. The table keeps the original wording.
 
 | # | Finding | Kind | Proposed action |
 |---|---|---|---|
@@ -83,12 +142,12 @@ R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. Nothing has bee
 
 **Checked and found sound:** Chrome's and Safari's JavaScript engines produced identical results for 600 maps and 60 full matches. Firefox is untested.
 
-### AWS deployment: backend live
+### AWS deployment
 
-- **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). It shows a placeholder page until M3b is deployed; the match-record API behind it works (E12a).
-- The live backend runs the candidate rules `cc-2` and has defect R1. Its address is not advertised in any game yet, and the leaderboard is empty.
-- It was deployed before the owner paused deployments. Nothing has been deployed since.
-- **Resolved fault:** the first three attempts failed with "S3 error: Access Denied" and "The security token included in the request is invalid". The cause was a stale `aws login` session: direct CLI calls still worked, but CloudFormation could not act with it. After the owner logged in again, the same read succeeded. If it returns, run `aws login` first.
+- **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). Page and backend were deployed on 25 December for the playtest, as authorized in S5.
+- **Changed in the stack:** three session routes, automatic expiry of sessions, a stricter limit on starting matches, more simultaneous runs. **Removed:** the route for finished matches. **Not touched:** existing table data.
+- **Left in the table by my checks:** one public record (Q1), a few unfinished matches that expire within 48 hours, and test entries under the rules name `selftest`, which no page reads.
+- **If deploying fails** with "S3 error: Access Denied" or "The security token included in the request is invalid", the `aws login` session is stale. Log in again.
 - An organization policy denies CloudFormation in us-east-1. The design does not use that region.
 
 ## Submission facts (checked 2026-12-25)
@@ -146,21 +205,7 @@ Prices are ap-south-1 list prices recorded by the Frost & Foundry project on 202
 
 Local AWS credentials work in ap-south-1, the account already serves a CloudFront site, and the Lambda concurrency limit is 1,000 (M, read-only checks).
 
-## What has been built
-
-- **`engine/`** (config, RNG, grid, maps, state, rules): the whole rule set, including factories, research and events. It has no dependencies.
-- **`ai/policy.ts`**: one utility-based chooser with three rival styles (Warlord, Tycoon, Engineer), plus Turtle, random and passive controls for experiments.
-- **`match/`**: match driver, replay format and verification, scoring, callsigns.
-- **`cloud/`**: Lambda handler, DynamoDB store, CloudFormation template, deploy script. Checked live by `experiments/cloud-smoke.ts`.
-- **`experiments/`**: plans, parallel runner, performance measurement.
-
-### Test results (2026-12-25)
-
-`npm test`: 42 tests, all passing. `npm run typecheck`: clean. They cover every item in `CLAUDE.md` §8, including friendly and enemy blockers, sealed corridors, irregular maps, eliminations mid-cycle, blocked spawning, starvation recovery, simultaneous starvation and altered replays. Map tests generate 20 seeds for each of the four maps.
-
-**Not tested:** anything in a browser, and the backend under load. No human has played a match.
-
-### Decisions made during M1 and M2
+## Decisions made during M1 and M2
 
 - `BASELINE` holds the approved numbers plus the recycling refund (R3). `RELEASE` holds the candidate rules. Replays name a rules version, and the server accepts only released ones.
 - The release uses four map types with irregular outlines: Basin, Caldera (a ring around a lake), Crossing (four headlands and a hub) and Shards (broken coast).
@@ -179,7 +224,7 @@ These sections moved to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/S
 | Strengths | One rules implementation for browser, experiments and Lambda. No wait per action. The game stays playable if the API fails. | Familiar from the previous project. Server is authoritative from day one, which suits multiplayer. |
 | Costs | Less AWS surface to write about. Multiplayer later needs the engine hosted on a server, which the replay function already demonstrates. | Two languages, a state codec, session storage and concurrency control before the first playable match. Highest deadline risk. |
 
-**Decision: A, approved by the owner on 2026-12-25, then revised the same day.** The owner kept the single TypeScript engine but ruled out a browser that knows the seed. M3a therefore proposes a third shape: the TypeScript engine running on Lambda. It has the strengths of B without a second language.
+**Decision: A, approved by the owner on 2026-12-25, then revised the same day.** The owner kept the single TypeScript engine but ruled out a browser that knows the seed. The approved result (M3a, amended) uses both: the TypeScript engine runs in the browser for local play and on Lambda for online play.
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
@@ -230,53 +275,26 @@ Approved as the experimental baseline, with the owner's corrections applied. Rec
 
 Sitting at home fails well before round 15, and one contested deposit buys two more rounds. The numbers also punish larger fleets heavily, which may make expansion unattractive; E03 and E05 must check this with real play.
 
-## Plan for today
+## Plan for the rest of today
 
-These are latest acceptable times, not predictions. They leave little room for a slow review at 17:00 or 19:00.
+These are latest acceptable times, not predictions.
 
 | Latest | Checkpoint |
 |---|---|
-| 17:00 | Owner decides S1 to S6 |
-| 18:30 | M3b on the branch: session service, D4 fix, browser game, tests, a full match in a real browser |
-| 19:00 | Deployed, if approved; owner's playtest starts |
-| 20:30 | Fixes from the playtest done; feature freeze |
+| Now | Owner's playtest and review of M3b |
+| 19:00 | Decision on M4: what to fix, if anything |
+| 20:30 | Fixes done; feature freeze |
 | 21:15 | Final checks on the live site; article draft ready |
 | 22:30 | Owner has published the article |
 | 23:00 | Owner has submitted the form, leaving about an hour spare |
 
-I expect M3b to take me about 90 minutes: 25 for the session service and D4, 45 for the interface, 20 for browser checks and fixes. This is an estimate; M1 and M2 together took about 25 minutes.
-
-**If time runs short, I would propose cutting in this order:** animation polish, leaderboard screen, event log detail. Session security, the D4 fix and clear results should not be cut.
-
-Only the owner can do these: playtest, publish on Builder Center, submit the form.
+Only the owner can playtest, publish on Builder Center and submit the form.
 
 ## Limitations and open risks
 
-- No human has played a match. All balance evidence is AI against AI.
-- Nothing has run in a browser, and no session request has been measured. Latency and cost figures for sessions are derived.
-- Staying at home still pays on two of four maps (R15).
-- The AI builds almost no factories (0.02 per match) or Bulwarks (0.04), so their value is unknown. The Warlord style is the weakest, at 17.5% against a fair share of 25%.
-- The robot cap of 8 is untested: the AI styles never aim for more than 7 robots.
-- E07 to E10 have not been run, and E12 only as a sequential check (E12a).
-- A public game that depends on the API stops when the API does. There are no alarms and no per-visitor limits.
-- The live backend still has defect R1. No page links to it, and its leaderboard is empty.
+- No person has played a full match. All balance evidence is AI against AI.
+- The AI builds almost no factories (0.01 to 0.02 per match) or Bulwarks, so their value is unknown. The Warlord style is the weakest, at 16% to 18% of decided matches against a fair share of 25%.
+- The robot cap of 8 is untested: the AI never owned more than 7 robots.
+- Safari itself, physical phones and screen readers are untested.
+- Local matches keep no secrets from the device's owner, by design.
 - The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
-
-## Proposed M3b scope (not started)
-
-Design: [SYSTEM_DESIGN.md §10 to §13](docs/SYSTEM_DESIGN.md#10-proposed-match-sessions-m3a).
-
-1. Strict action parser with the tests listed under D4.
-2. `Chance` source in the engine, with proof that X3 and X4 sample matches stay identical.
-3. `match/session.ts`: `open`, `step`, `audit`, plus `LocalSession` for tests.
-4. Session routes, storage and secret source in `cloud/`. Tests for lost replies, races, wrong tokens, expiry and leaks.
-5. Rules version `cc-3` with factories off, runner fixes 1 to 6, then run X5.
-6. Browser game, then a complete match in a real browser, including reload and network loss.
-7. Stop and report. Deploy only if S5 allows it.
-
-## M3a handoff
-
-- **Changed:** documents only. `CLAUDE.md` is the owner's own update, committed as received.
-- **Checks:** all 42 tests pass and the type check is clean, on unchanged code.
-- **Exploratory measurements** are listed in `EXPERIMENTS.md` under "Design checks" and "Second look".
-- **Next:** nothing until the owner decides S1 to S6.
