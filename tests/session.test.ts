@@ -93,7 +93,7 @@ test("keyed matches play to the end on every map and pass their audit; another k
   assert.equal(passes, false);
 });
 
-test("hot seat: play stops at every human, whoever they are, and goes on when one is out", () => {
+test("local multiplayer: play stops at every human, whoever they are, and goes on when one is out", () => {
   for (const seats of [["human", "human", "warlord", "engineer"], ["human", "tycoon", "human"], ["human", "human", "human", "human"]] as Seat[][]) {
     const chance = seeded(41), setup = { v: CURRENT, map: "crossing" as const, seats }, turns = seats.map(() => 0), after = { oneOut: 0 };
     let { table } = open(setup, chance);

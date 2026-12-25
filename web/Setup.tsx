@@ -10,17 +10,17 @@ import { Rules } from "./Rules.tsx";
 import { savedLocal, savedOnline } from "./saved.ts";
 import { FACTIONS, SEATS } from "./text.ts";
 
-type Mode = "solo" | "hotseat" | "online" | "watch";
-export type Choice = { mode: "online"; map: MapName } | { mode: "local"; replay: Replay };
+type Mode = "solo" | "multiplayer" | "online" | "watch";
+export type Choice = { mode: "tutorial" } | { mode: "online"; map: MapName } | { mode: "local"; replay: Replay };
 
 const MODES: { id: Mode; name: string; blurb: string }[] = [
   { id: "solo", name: "Solo", blurb: "You against two or three rivals, on this device." },
-  { id: "hotseat", name: "Hot seat", blurb: "Several people take turns on this device. Rivals can fill the other seats." },
+  { id: "multiplayer", name: "Local multiplayer", blurb: "Several people take turns on this device. Rivals can fill the other seats." },
   { id: "online", name: "Online", blurb: "You against three rivals. The server runs the match, so nobody can look ahead, and the result joins the records." },
   { id: "watch", name: "Spectator", blurb: "Watch AI factions fight each other. Pause, step through turns or change the speed." },
 ];
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-const CASTS: Record<"solo" | "hotseat" | "watch", Seat[]> = { watch: ["warlord", "tycoon", "engineer", "warlord"], solo: ["human", "warlord", "tycoon", "engineer"], hotseat: ["human", "human", "warlord", "engineer"] };
+const CASTS: Record<"solo" | "multiplayer" | "watch", Seat[]> = { watch: ["warlord", "tycoon", "engineer", "warlord"], solo: ["human", "warlord", "tycoon", "engineer"], multiplayer: ["human", "human", "warlord", "engineer"] };
 
 interface Props { waiting: boolean; trouble: string | null; onStart: (c: Choice) => void; onResume: (which: "local" | "online") => void }
 
@@ -28,7 +28,7 @@ export function Setup({ waiting, trouble, onStart, onResume }: Props) {
   const [mode, setMode] = useState<Mode>("solo"), [map, setMap] = useState<MapName>("basin"), [seed, setSeed] = useState(newSeed), [casts, setCasts] = useState(CASTS), [count, setCount] = useState(4);
   const [records, setRecords] = useState<Records | "none" | null>(null), [saved] = useState(() => ({ local: savedLocal(), online: savedOnline() }));
   const seats: Seat[] = mode === "online" ? ["human", "warlord", "tycoon", "engineer"] : casts[mode].slice(0, count);
-  const people = seats.filter((s) => s === "human").length, wrong = mode === "hotseat" && people < 2 ? "Give at least two seats to people." : null;
+  const people = seats.filter((s) => s === "human").length, wrong = mode === "multiplayer" && people < 2 ? "Give at least two seats to people." : null;
   useEffect(() => { if (mode === "online" && !records) loadRecords().then(setRecords, () => setRecords("none")); }, [mode, records]);
 
   const setup = { v: CURRENT, map, seats }, cfg = rulesFor(setup);
@@ -53,6 +53,7 @@ export function Setup({ waiting, trouble, onStart, onResume }: Props) {
       <section className="intro">
         <h1>Cold Circuit</h1>
         <p className="lead">Four robot factions, one frozen coast, and not enough fuel for everyone. Upkeep climbs every other round, so staying home only delays the end. The last faction standing wins.</p>
+        <div className="newhere"><p><b>New here?</b> Learn the game in a guided practice match. It takes about three minutes.</p><button type="button" className="primary" onClick={() => onStart({ mode: "tutorial" })}>Play the tutorial</button></div>
         {(saved.local || saved.online) && <div className="resume">
           {saved.local && <button type="button" onClick={() => onResume("local")}>Continue your match on this device</button>}
           {saved.online && <button type="button" disabled={waiting} onClick={() => onResume("online")}>Continue your online match</button>}

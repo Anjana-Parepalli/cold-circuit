@@ -10,7 +10,6 @@ export function Odds({ state, cfg }: { state: PublicState; cfg: Config }) {
   const parts: [EventId, number][] = [["clear", 1 - o.blizzard - o.coldsnap], ["blizzard", o.blizzard], ["coldsnap", o.coldsnap]], pct = (v: number) => `${Math.round(v * 100)}%`;
   return <div className="odds">
     <p>Chances for <b>round {round}</b>, {night ? "night" : "day"}</p>
-    <div className="bar" aria-hidden="true">{parts.map(([e, v]) => <i key={e} className={e} style={{ flexGrow: v }}>{pct(v)}</i>)}</div>
-    <ul>{parts.map(([e, v]) => <li key={e} style={{ flexGrow: v }}><i className={e} aria-hidden="true" />{WEATHER[e].name}<span className="sr"> {pct(v)}</span></li>)}</ul>
+    <ul>{parts.map(([e, v]) => <li key={e} className={e} style={{ flexGrow: v }}><b>{pct(v)}</b> {WEATHER[e].name}</li>)}</ul>
   </div>;
 }

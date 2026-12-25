@@ -85,11 +85,13 @@ export const NO_MARKS: Marks = { moves: [], targets: [], sites: [], threat: [], 
 interface Props {
   state: GameState; cfg: Config; frame?: Frame | null; marks?: Marks;
   /** The faction whose turn it is. Its tiles pulse, more strongly when a person has to choose. */
-  turn?: { f: number; person: boolean } | null; selected?: number | null; label: string;
+  turn?: { f: number; person: boolean } | null;
+  /** The tile the tutorial's arrow points at. */
+  guide?: number | null; selected?: number | null; label: string;
   onTile?: (pos: number) => void; onPoint?: (pos: number | null) => void; tileText?: (pos: number) => string;
 }
 
-export function Board({ state, cfg, frame = null, marks = NO_MARKS, turn = null, selected = null, label, onTile, onPoint, tileText }: Props) {
+export function Board({ state, cfg, frame = null, marks = NO_MARKS, turn = null, guide = null, selected = null, label, onTile, onPoint, tileText }: Props) {
   const { map } = state, n = map.size, [cursor, setCursor] = useState<number | null>(null), [keys, setKeys] = useState(false);
   const box = useMemo(() => {
     const land = map.terrain.flatMap((t, p) => (t === VOID ? [] : [p])), xs = land.map((p) => xOf(p, n)), ys = land.map((p) => yOf(p, n));
@@ -149,6 +151,7 @@ export function Board({ state, cfg, frame = null, marks = NO_MARKS, turn = null,
       </g>
       {frame && <Effects key={`${frame.view.turn}`} frame={frame} size={n} />}
       {onTile && map.terrain.map((t, p) => t !== VOID && <rect key={p} className="touch" data-pos={p} {...corner(p)} width={T} height={T} onClick={() => { setCursor(null); setKeys(false); onTile(p); }} onPointerEnter={() => onPoint?.(p)}><title>{tileText?.(p)}</title></rect>)}
+      {guide !== null && <g className="guide" transform={place(guide)}><rect x={-T / 2} y={-T / 2} width={T} height={T} rx="6" /><path d="M-6-50h12v14h9L0-20-15-36h9z" /></g>}
     </svg>
   );
 }
