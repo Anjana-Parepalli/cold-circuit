@@ -70,7 +70,7 @@ const after = (await call("records", "GET", "/api/records")).body;
 check("nothing above touched the public statistics", JSON.stringify(before) === JSON.stringify(after), after);
 
 if (table) {
-  const store = dynamoStore(table), key = randomBytes(32), t = playThrough({ v: "cc-2", map: "basin", seats: ["warlord", "human", "tycoon", "engineer"] }, keyed(key), "engineer"), checked = audit(t, keyed(key));
+  const store = dynamoStore(table), key = randomBytes(32), t = playThrough({ v: RELEASE.version, map: "basin", seats: ["warlord", "human", "tycoon", "engineer"] }, keyed(key), "engineer"), checked = audit(t, keyed(key));
   const id = `selftest-${randomUUID()}`, at = new Date().toISOString(), rev = t.actions.length;
   const s: Session = { id, setup: { ...t.setup, v: "selftest" }, key: key.toString("hex"), tokenHash: "", status: "active", rev: rev - 1, actions: t.actions.slice(0, -1), state: t.state, report: null, verified: null, createdAt: at, updatedAt: at, expires: Math.floor(Date.now() / 1000) + 3600 };
   const base = (await store.records("selftest")).totals.matches, done: Session = { ...s, status: "finished", rev, actions: t.actions, report: checked.report, verified: checked.ok };

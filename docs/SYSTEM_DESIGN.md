@@ -4,7 +4,7 @@ How each part works inside, as built at the end of milestone M3b. What runs wher
 
 **Colours:** blue is built and tested, green also runs on AWS.
 
-**Numbers:** values are for `cc-2`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
+**Numbers:** values are for `cc-3`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
 
 | Section | Content |
 |---|---|
@@ -217,12 +217,13 @@ erDiagram
 
 **Occupancy.** There is no occupancy grid that could fall out of step. A tile is occupied when some robot or site has that `pos` (`occupied`, `robotAt`, `siteAt`). With at most 32 robots on the board (8 for each of 4 factions), scanning the lists is cheap.
 
-**Configuration.** `Config` holds every number, including full tables for robots and technologies. Two sets exist:
+**Configuration.** `Config` holds every number, including full tables for robots and technologies. Three sets exist:
 
 | Set | Meaning | Differences |
 |---|---|---|
 | `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
-| `RELEASE` (`cc-2`) | Current experimental configuration (D1), used by the game; not final balance | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `CC2` (`cc-2`) | Experimental configuration D1. Kept for earlier experiments and for matches that began under it | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `RELEASE` (`cc-3`) | Current experimental configuration, used by the game; not final balance | As `cc-2`, with linked technologies (4) |
 
 **Invariants.** None is asserted while playing. Each holds because of how the code is written, and tests check it.
 
@@ -300,10 +301,20 @@ flowchart TB
 |---|---:|---:|---|---:|---:|---:|---|
 | Harvester | 10 | 3 | 1 | 2 | 20 | 2 | Extracts, builds factories |
 | Raider | 14 | 4 | 1 | 5 | 25 | 2 | |
-| Mortar | 8 | 2 | 2 to 5 | 6 | 40 | 3 | Needs Ballistics |
+| Mortar | 8 | 2 | 2 to 5 | 6 | 40 | 3 | Needs Ballistics I |
 | Bulwark | 20 | 3 | 1 | 2 | 35 | 3 | Shields neighbours |
 
-Technologies: Ballistics 30, Ice Treads 30, Deep Drills 30, Heavy Rounds 35, Plating 35, Lean Burners 25 scrap. No technology requires another.
+Technologies under `cc-3` (`TechDef.needs`, checked by `validate`):
+
+```mermaid
+flowchart TB
+  B1["Ballistics I, 30 scrap<br/>unlocks the Mortar"]:::live --> B2["Ballistics II, 35 scrap<br/>attacks do 1 more damage"]:::live
+  T1["Ice Treads, 30 scrap<br/>robots move 1 tile further"]:::live --> T2["Plating, 35 scrap<br/>robots take 1 less damage"]:::live
+  D1["Deep Drills, 30 scrap<br/>Harvesters extract 1 more"]:::live --> D2["Lean Burners, 25 scrap<br/>upkeep costs 1 less fuel"]:::live
+  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
+```
+
+**Arrows** mean "must be known before". Under `cc-2` the same six had no links, and Ballistics II was called Heavy Rounds.
 
 ---
 
@@ -343,7 +354,7 @@ flowchart TD
 | `construct` | `unit`, `at` | Harvester beside a free tile without a live deposit, fewer than 2 factories | 0 | 50 |
 | `dismantle` | `site` | Own factory | 0 | Returns 25 |
 | `recycle` | `unit` | Own robot | 0 | Returns half the price |
-| `research` | `tech` | Not researched yet | 0 | Price |
+| `research` | `tech` | Not researched yet, prerequisite known | 0 | Price |
 | `pass` | | Always | 0 | |
 
 **Movement.** `reachable` runs a BFS from the robot, limited by its mobility. Every other robot and structure blocks, friendly or not. It returns the number of steps to each tile, or −1. Moving also cancels a boost.
@@ -513,7 +524,7 @@ Worth of a target: Harvester 10, Raider 12, Mortar 15, Bulwark 9, factory 13.
 | Boost | 4 if runway < 8, otherwise 0.8 × economy |
 | Build a Harvester | 22 if it has none; 11 × economy if below its target and a deposit is free; otherwise 0 |
 | Build a fighter | 9 × lean × affordable × (0.6 + 0.4 × the larger of aggression and defence), + 2 if intruders are near; 0 at the army target |
-| Research | Only the next item in its order: technology × 7 (4 if under 25 scrap would remain), × 0.6 after three technologies; 0 in the last 12 cycles |
+| Research | Only the next item in its order, or the prerequisite that item still needs: technology × 7 (4 if under 25 scrap would remain), × 0.6 after three technologies; 0 in the last 12 cycles |
 | Construct a factory | 5 × economy, only if all conditions in 8.6 hold |
 | Recycle | 5.5 + 1.5 × starvation − price (1 to 4.5) − 3 if near a rival structure. Only when losing fuel with 3 or fewer cycles of runway; never a working Harvester or the last one |
 | Dismantle, pass | 0 |
@@ -773,7 +784,10 @@ flowchart TB
   SETUP["Setup.tsx<br/>mode, map, seats, seed, records"]:::live
   MATCH["Match.tsx<br/>selection, waiting, playback"]:::live
   BOARD["Board.tsx<br/>map, pieces, marks, effects"]:::live
-  PANEL["Panels in Match.tsx<br/>reserves, robot, production, research, log"]:::live
+  PANEL["Panels in Match.tsx<br/>reserves, robot, production, turn order, log"]:::live
+  TREE["TechTree.tsx<br/>starters above, advanced below"]:::live
+  ODDS["Odds.tsx<br/>chances for the next round"]:::live
+  SKY["Sky.tsx<br/>snow and frost over the map"]:::live
   RES["Result.tsx<br/>outcome and statistics"]:::live
   RULES["Rules.tsx<br/>how to play, from the config"]:::live
   SES["MatchSession<br/>local or online"]:::live
@@ -786,6 +800,9 @@ flowchart TB
   SETUP -->|"start or continue"| APP
   MATCH --> BOARD
   MATCH --> PANEL
+  MATCH --> TREE
+  MATCH --> ODDS
+  MATCH --> SKY
   MATCH --> RES
   MATCH --> RULES
   MATCH -->|"act"| SES
@@ -806,6 +823,12 @@ flowchart TB
 4. **Playback only shows the past.** Skipping jumps to the current state.
 5. **One set of controls.** `Production` serves the headquarters and factories alike.
 
+**Layout.** Map on the left, information in the middle, turn order and events on the right. On narrow screens they stack in that order.
+
+**Rival information.** Choosing a rival's robot or structure on the map, or any faction in the turn order, shows that faction in the middle pane: reserves, forecast, orders and technology, without any controls. All of it was already public in the state (`TurnView`), so nothing secret is revealed.
+
+**Weather.** The odds bar shows only the published chances of the coming round (`cfg.events`), never the draw. `Sky` is a canvas above the map that ignores clicks. A blizzard darkens the ground and drives dense snow across it; a cold snap turns the ground icy with a few slow crystals. Colour gathers at the edges. With reduced motion the picture stands still.
+
 ```mermaid
 stateDiagram-v2
   [*] --> Setup
@@ -823,6 +846,8 @@ stateDiagram-v2
   Playback --> Result: match over
   Result --> Playback: watch again
   Result --> Setup: new match
+  YourTurn --> Setup: save and leave, or abandon
+  YourTurn --> Playback: restart
 ```
 
 | Choice | Now | To judge in the playtest |
@@ -832,6 +857,8 @@ stateDiagram-v2
 | Light | The page turns to night when the match does | Mood, contrast |
 | Hot seat | "Pass the device" before every change of person | Whether it is too much |
 | Keyboard | Arrow keys, Enter, Escape on the map; normal tab order elsewhere | |
+
+**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
 
 **Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. After continuing online, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
 
@@ -934,7 +961,7 @@ sequenceDiagram
 | Tests and experiments | `verify` replays a finished match and returns its report |
 | Online matches | `audit` does the same from the secret key before anything is recorded |
 
-- **Older replays:** format 1, with one human seat, is still read and converted. Rules version `cc-2` is the only one accepted.
+- **Older replays:** format 1, with one human seat, is still read and converted. Rules versions `cc-2` and `cc-3` are accepted; new matches use `cc-3`.
 - **Limits:** a replay proves that the stored choices lead to the stored end under these rules. It does not prove that the rules are right. Whoever holds a seed knows the match's future, so seed-based replays are never accepted online.
 
 **A report** ([`match/report.ts`](../match/report.ts)) is computed from the events of the match. There is no score.

@@ -24,13 +24,13 @@ async function local(page: Page) {
   if (typeof r === "string") throw new Error(r);
   return { ...r, table: rebuild(r, r.actions, seeded(r.seed)).table };
 }
-const ready = (page: Page) => page.locator(".right:not(.off), .handoff, .result").first().waitFor({ timeout: 30000 });
+const ready = (page: Page) => page.locator(".info:not(.off), .handoff, .result").first().waitFor({ timeout: 30000 });
 const tile = (page: Page, pos: number) => page.locator(`.field .touch[data-pos="${pos}"]`);
 
 /** Performs one action the way a person would. */
 async function perform(page: Page, s: GameState, a: Action) {
   const me = active(s), sites = s.sites.filter((x) => x.owner === me), choose = async (unit: number) => { await page.keyboard.press("Escape"); await tile(page, s.robots.find((r) => r.id === unit)!.pos).click(); await page.locator(".robotpanel").waitFor(); };
-  const right = page.locator(".right"), card = async (id: number) => { await page.keyboard.press("Escape"); const x = sites.findIndex((q) => q.id === id); return right.locator(".production").nth(x); };
+  const right = page.locator(".info"), card = async (id: number) => { await page.keyboard.press("Escape"); const x = sites.findIndex((q) => q.id === id); return right.locator(".production").nth(x); };
   switch (a.t) {
     case "move": await choose(a.unit); await tile(page, a.to).click(); break;
     case "attack": await choose(a.unit); await tile(page, a.target).click(); break;
@@ -39,7 +39,7 @@ async function perform(page: Page, s: GameState, a: Action) {
     case "construct": await choose(a.unit); await right.getByRole("button", { name: /^Build factory/ }).click(); await tile(page, a.at).click(); break;
     case "build": await (await card(a.site)).getByRole("button", { name: RELEASE.robots[a.robot].name }).click(); break;
     case "dismantle": { const c = await card(a.site); await c.getByRole("button", { name: /^Dismantle/ }).click(); await c.getByRole("button", { name: /^Yes, dismantle/ }).click(); break; }
-    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech].name}`) }).click(); break;
+    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech].name}(?! ?I)`) }).click(); break;
     case "pass": await right.getByRole("button", { name: "Pass this turn" }).click(); break;
   }
 }
@@ -114,7 +114,24 @@ async function controls(page: Page) {
   check(Date.now() - t < 400, "Skip is immediate");
   await page.getByRole("button", { name: "Pass this turn" }).dblclick();
   check(await count() === 2, "a double click passes once");
-  await page.getByRole("button", { name: "Save and leave" }).click();
+  // Looking at rivals: by turn order, by clicking a structure, and back.
+  await ready(page);
+  const info = page.locator(".info"), foe = s.sites.find((x) => x.owner !== me)!;
+  await page.locator(".factions tbody tr", { hasText: "Warlord" }).click();
+  check(/Warlord/.test((await info.textContent())!) && await info.locator("button.tech, .pass, .choice").count() === 0, "a rival's pane shows facts and offers no actions");
+  await info.getByRole("button", { name: /^Back to/ }).click(); await info.locator(".pass").waitFor();
+  await tile(page, foe.pos).click(); await info.locator(".visiting").waitFor(); await page.keyboard.press("Escape"); await info.locator(".pass").waitFor();
+  // The advanced technology is locked and says why.
+  await info.getByRole("button", { name: /^Ballistics II/ }).click({ force: true }); await page.locator(".hint.alert", { hasText: "Needs Ballistics I first" }).waitFor();
+  check(await count() === 2 && await page.locator(".odds li").count() === 3, "odds are shown and nothing was spent");
+  const leave = async (name: RegExp) => { await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name }).click(); };
+  await leave(/^Keep playing/); check(await count() === 2, "keep playing changes nothing");
+  await leave(/^Restart/); await ready(page);
+  const fresh = await local(page); check(fresh.actions.length === 0 && fresh.seed === 4242, "restart returns to the first turn of the same match");
+  await leave(/^Save and leave/); await page.getByRole("button", { name: /Continue your match on/ }).click(); await ready(page);
+  await leave(/^Abandon/); await page.getByRole("button", { name: "Start match" }).waitFor();
+  check(await page.evaluate(() => localStorage.getItem("cold-circuit/local")) === null && await page.getByRole("button", { name: /Continue your match on/ }).count() === 0, "an abandoned match is gone");
+
 
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
@@ -125,10 +142,13 @@ async function controls(page: Page) {
   await page.unroute("**/api/**");
   await page.getByRole("button", { name: "Send again" }).click();
   await page.waitForFunction(() => /passes/.test(document.querySelector(".log")!.textContent!)); await ready(page);
+  const ticket = () => page.evaluate(() => localStorage.getItem("cold-circuit/online")), old = await ticket();
+  await leave(/^Restart/); await page.waitForFunction((o) => localStorage.getItem("cold-circuit/online") !== o, old); await page.locator(".match").waitFor(); await ready(page);
+  await leave(/^Abandon/); await page.getByRole("button", { name: "Start match" }).waitFor(); check(await ticket() === null, "an abandoned online match is forgotten");
   await page.evaluate(() => localStorage.setItem("cold-circuit/online", JSON.stringify({ id: "A".repeat(22), token: "x" })));
   await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click();
   await page.getByText(/no longer exists/).waitFor();
-  return "controls: keyboard, repeated input, skip, unreachable server, expired match";
+  return "controls: keyboard, repeated input, skip, rival panes, locked technology, restart, save, abandon, unreachable server, expired match";
 }
 
 async function onlineMatch(page: Page) {

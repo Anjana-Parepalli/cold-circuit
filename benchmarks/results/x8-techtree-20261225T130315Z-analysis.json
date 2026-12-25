@@ -1,0 +1,5793 @@
+{
+ "source": "benchmarks/results/x8-techtree-20261225T130315Z.json",
+ "commit": "6d0d264796d278022a40a83c7bd79a6d19b9e8bd",
+ "method": "95% percentile bootstrap over whole seeds, 1000 resamples",
+ "comparisons": [
+  {
+   "a": "mixed, cc-2",
+   "b": "mixed, cc-3",
+   "matches": 800,
+   "endedDifferently": 561,
+   "table": {
+    "all maps": {
+     "medianRounds": {
+      "a": {
+       "value": 10,
+       "low": 9,
+       "high": 10,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 10,
+       "low": 9,
+       "high": 10,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 1,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.44,
+       "low": 9.26,
+       "high": 9.64,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 9.49,
+       "low": 9.33,
+       "high": 9.64,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.05,
+       "low": -0.05,
+       "high": 0.17,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 23.76,
+       "low": 21.54,
+       "high": 26.03,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 23.29,
+       "low": 21.31,
+       "high": 25.2,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.47,
+       "low": -1.83,
+       "high": 0.89,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2.5,
+       "low": 1.5,
+       "high": 3.63,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 2.75,
+       "low": 1.63,
+       "high": 3.88,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.25,
+       "low": -1.13,
+       "high": 1.63,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 5.75,
+       "low": 4.13,
+       "high": 7.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 5.75,
+       "low": 4.13,
+       "high": 7.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 63.17,
+       "low": 62.62,
+       "high": 63.65,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 63.97,
+       "low": 63.49,
+       "high": 64.44,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.8,
+       "low": 0.5,
+       "high": 1.11,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 854.62,
+       "low": 836.96,
+       "high": 871.55,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 882.32,
+       "low": 864.06,
+       "high": 898.35,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 27.7,
+       "low": 17.98,
+       "high": 37.9,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.81,
+       "low": 4.78,
+       "high": 4.84,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 4.82,
+       "low": 4.79,
+       "high": 4.85,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.02,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 14.89,
+       "low": 14.4,
+       "high": 15.43,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 14.95,
+       "low": 14.5,
+       "high": 15.41,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.06,
+       "low": -0.3,
+       "high": 0.42,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.88,
+       "low": 0.79,
+       "high": 0.98,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0.8,
+       "low": 0.72,
+       "high": 0.88,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.08,
+       "low": -0.16,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": -0.01,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 0.88,
+       "low": 0.25,
+       "high": 1.63,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0.75,
+       "low": 0.25,
+       "high": 1.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.13,
+       "low": -0.63,
+       "high": 0.25,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 6.22,
+       "low": 5.93,
+       "high": 6.51,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 6.31,
+       "low": 6.04,
+       "high": 6.58,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.09,
+       "low": -0.01,
+       "high": 0.2,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.58,
+       "low": 15.36,
+       "high": 15.83,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 15.53,
+       "low": 15.29,
+       "high": 15.75,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.05,
+       "low": -0.19,
+       "high": 0.08,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 30.38,
+       "low": 28.9,
+       "high": 32.05,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 30.66,
+       "low": 29.3,
+       "high": 32.16,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.27,
+       "low": -1.32,
+       "high": 1.86,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 29.63,
+       "low": 28.06,
+       "high": 31.25,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 29.81,
+       "low": 28.31,
+       "high": 31.31,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.19,
+       "low": -1.13,
+       "high": 1.56,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 20.38,
+       "low": 17.8,
+       "high": 23.21,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 20.05,
+       "low": 17.48,
+       "high": 22.58,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.33,
+       "low": -2.63,
+       "high": 2.18,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 19.88,
+       "low": 17,
+       "high": 22.63,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 19.5,
+       "low": 17,
+       "high": 22.13,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.38,
+       "low": -2.63,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 18.85,
+       "low": 16.1,
+       "high": 21.7,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 18.64,
+       "low": 16.2,
+       "high": 21.13,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.21,
+       "low": -2.54,
+       "high": 2.12,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 18.38,
+       "low": 15.75,
+       "high": 21.13,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 18.13,
+       "low": 15.88,
+       "high": 20.63,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.25,
+       "low": -2.63,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      }
+     }
+    },
+    "basin": {
+     "medianRounds": {
+      "a": {
+       "value": 9,
+       "low": 8,
+       "high": 9,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9,
+       "low": 9,
+       "high": 10,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.05,
+       "low": 8.78,
+       "high": 9.32,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9.15,
+       "low": 8.9,
+       "high": 9.41,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.1,
+       "low": -0.11,
+       "high": 0.32,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 27.32,
+       "low": 22.09,
+       "high": 33.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 27.69,
+       "low": 22.55,
+       "high": 33.17,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.38,
+       "low": -1.91,
+       "high": 2.72,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1.5,
+       "low": 0,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -2.5,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 11.5,
+       "low": 6.5,
+       "high": 16.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 11.5,
+       "low": 7,
+       "high": 17,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 1,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 62.2,
+       "low": 61.1,
+       "high": 63.31,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 63.09,
+       "low": 62,
+       "high": 64.12,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.89,
+       "low": 0.34,
+       "high": 1.48,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 794.5,
+       "low": 757.72,
+       "high": 829.18,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 823.47,
+       "low": 791.63,
+       "high": 854.8,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 28.97,
+       "low": 13.18,
+       "high": 44.41,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.76,
+       "low": 4.71,
+       "high": 4.82,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.8,
+       "low": 4.74,
+       "high": 4.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.03,
+       "low": 0.01,
+       "high": 0.06,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 13.46,
+       "low": 12.43,
+       "high": 14.54,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 13.79,
+       "low": 12.85,
+       "high": 14.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.33,
+       "low": -0.26,
+       "high": 0.85,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.71,
+       "low": 0.56,
+       "high": 0.87,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.69,
+       "low": 0.56,
+       "high": 0.83,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.02,
+       "low": -0.17,
+       "high": 0.11,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 1,
+       "low": 0,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1.5,
+       "low": 0,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 4.98,
+       "low": 4.53,
+       "high": 5.45,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 5.03,
+       "low": 4.61,
+       "high": 5.49,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.05,
+       "low": -0.15,
+       "high": 0.26,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.39,
+       "low": 14.96,
+       "high": 15.83,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.47,
+       "low": 15.04,
+       "high": 15.93,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.08,
+       "low": -0.11,
+       "high": 0.28,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 28.83,
+       "low": 25.25,
+       "high": 32.32,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 29.19,
+       "low": 25.88,
+       "high": 32.4,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.36,
+       "low": -2.18,
+       "high": 2.95,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 28.25,
+       "low": 24.75,
+       "high": 31.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 28.75,
+       "low": 25.5,
+       "high": 32.25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -1.75,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 20.41,
+       "low": 15.82,
+       "high": 25.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.81,
+       "low": 16.5,
+       "high": 25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.4,
+       "low": -3.26,
+       "high": 4.43,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 20,
+       "low": 15.5,
+       "high": 25,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.5,
+       "low": 16,
+       "high": 25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -3,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 21.94,
+       "low": 16.92,
+       "high": 27.41,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.81,
+       "low": 15.07,
+       "high": 27.28,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.13,
+       "low": -5.26,
+       "high": 3.43,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 21.5,
+       "low": 16.5,
+       "high": 26.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.5,
+       "low": 14.5,
+       "high": 27,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1,
+       "low": -5,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "caldera": {
+     "medianRounds": {
+      "a": {
+       "value": 10,
+       "low": 9,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10,
+       "low": 9,
+       "high": 10.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -1,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.68,
+       "low": 9.35,
+       "high": 9.97,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9.67,
+       "low": 9.39,
+       "high": 9.94,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.24,
+       "high": 0.24,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 24.46,
+       "low": 20.5,
+       "high": 28.87,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 22.86,
+       "low": 19.44,
+       "high": 26.33,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.6,
+       "low": -4.21,
+       "high": 1.08,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2.5,
+       "low": 0.99,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4,
+       "low": 1.5,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.5,
+       "low": -0.5,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 3,
+       "low": 1,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 3,
+       "low": 1,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 63.67,
+       "low": 62.66,
+       "high": 64.63,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 64.32,
+       "low": 63.28,
+       "high": 65.25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.66,
+       "low": 0.14,
+       "high": 1.17,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 895.6,
+       "low": 861.96,
+       "high": 925.69,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 920.37,
+       "low": 889.2,
+       "high": 954.29,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 24.77,
+       "low": 4.98,
+       "high": 44.06,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.87,
+       "low": 4.81,
+       "high": 4.92,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.88,
+       "low": 4.82,
+       "high": 4.93,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.02,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 14.88,
+       "low": 14.02,
+       "high": 15.77,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.2,
+       "low": 14.4,
+       "high": 15.95,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.32,
+       "low": -0.33,
+       "high": 0.98,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.82,
+       "low": 0.67,
+       "high": 0.99,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.81,
+       "low": 0.66,
+       "high": 0.95,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.14,
+       "high": 0.11,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 6.39,
+       "low": 5.84,
+       "high": 6.96,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 6.58,
+       "low": 5.99,
+       "high": 7.13,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.18,
+       "low": -0.08,
+       "high": 0.42,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.77,
+       "low": 15.32,
+       "high": 16.23,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.7,
+       "low": 15.29,
+       "high": 16.13,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.07,
+       "low": -0.29,
+       "high": 0.18,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 29.23,
+       "low": 26.14,
+       "high": 32.57,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 27.6,
+       "low": 24.1,
+       "high": 31.05,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.63,
+       "low": -4.32,
+       "high": 1.07,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 28.5,
+       "low": 25.25,
+       "high": 31.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 26.5,
+       "low": 23,
+       "high": 30,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2,
+       "low": -4.75,
+       "high": 0.75,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 19.49,
+       "low": 14.36,
+       "high": 24.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.31,
+       "low": 15.18,
+       "high": 25.4,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.83,
+       "low": -3.79,
+       "high": 5.36,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 19,
+       "low": 13.5,
+       "high": 24,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 19.5,
+       "low": 14.5,
+       "high": 24.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -4,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 22.05,
+       "low": 17.01,
+       "high": 27.18,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 24.48,
+       "low": 18.65,
+       "high": 29.79,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 2.43,
+       "low": -2.95,
+       "high": 7.33,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 21.5,
+       "low": 16.5,
+       "high": 26.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 23.5,
+       "low": 18.5,
+       "high": 29,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 2,
+       "low": -3,
+       "high": 7,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "crossing": {
+     "medianRounds": {
+      "a": {
+       "value": 10,
+       "low": 10,
+       "high": 10,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10,
+       "low": 10,
+       "high": 10,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.79,
+       "low": 9.54,
+       "high": 10.03,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9.73,
+       "low": 9.48,
+       "high": 9.98,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.05,
+       "low": -0.27,
+       "high": 0.15,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 22.81,
+       "low": 19.31,
+       "high": 26.7,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 23.88,
+       "low": 20.13,
+       "high": 27.82,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.07,
+       "low": -1.55,
+       "high": 3.64,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2.5,
+       "low": 0.5,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1.5,
+       "low": 0,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1,
+       "low": -3.5,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 3.5,
+       "low": 1,
+       "high": 6,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 3.5,
+       "low": 1.5,
+       "high": 6,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 64.07,
+       "low": 63.1,
+       "high": 64.92,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 64.58,
+       "low": 63.78,
+       "high": 65.37,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.51,
+       "low": 0,
+       "high": 1.08,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 909.08,
+       "low": 880.92,
+       "high": 936.29,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 930.77,
+       "low": 900.19,
+       "high": 961.14,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 21.69,
+       "low": 4.87,
+       "high": 38.36,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.83,
+       "low": 4.78,
+       "high": 4.88,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.85,
+       "low": 4.79,
+       "high": 4.9,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.01,
+       "low": -0.02,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 15.41,
+       "low": 14.54,
+       "high": 16.26,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.94,
+       "low": 14.17,
+       "high": 15.68,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.47,
+       "low": -1.19,
+       "high": 0.26,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.97,
+       "low": 0.8,
+       "high": 1.15,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.84,
+       "low": 0.7,
+       "high": 0.98,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.14,
+       "low": -0.3,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -0.02,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 1.5,
+       "low": 0,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1,
+       "low": 0,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -1.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 7.38,
+       "low": 6.94,
+       "high": 7.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 7.3,
+       "low": 6.92,
+       "high": 7.69,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.08,
+       "low": -0.3,
+       "high": 0.15,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.65,
+       "low": 15.22,
+       "high": 16.05,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.46,
+       "low": 15.07,
+       "high": 15.86,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.19,
+       "low": -0.42,
+       "high": 0.08,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 30.51,
+       "low": 27.38,
+       "high": 33.42,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 31.98,
+       "low": 28.53,
+       "high": 35.28,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.47,
+       "low": -1.7,
+       "high": 4.44,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 29.75,
+       "low": 27,
+       "high": 32.25,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 31.5,
+       "low": 28,
+       "high": 34.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.75,
+       "low": -1.01,
+       "high": 4.75,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 25.13,
+       "low": 19.59,
+       "high": 31.09,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21.32,
+       "low": 16.58,
+       "high": 26.4,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3.81,
+       "low": -7.78,
+       "high": 0.29,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 24.5,
+       "low": 18.5,
+       "high": 30.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21,
+       "low": 16,
+       "high": 26.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3.5,
+       "low": -8,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 13.85,
+       "low": 9.64,
+       "high": 18.37,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.72,
+       "low": 10.66,
+       "high": 19.19,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.87,
+       "low": -3.23,
+       "high": 5.2,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 13.5,
+       "low": 9.5,
+       "high": 18,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.5,
+       "low": 10,
+       "high": 18.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": -3.01,
+       "high": 5.01,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "shards": {
+     "medianRounds": {
+      "a": {
+       "value": 9,
+       "low": 9,
+       "high": 10,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10,
+       "low": 9,
+       "high": 10,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": 0,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.27,
+       "low": 8.99,
+       "high": 9.56,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9.41,
+       "low": 9.14,
+       "high": 9.69,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.15,
+       "low": -0.04,
+       "high": 0.35,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 20.46,
+       "low": 17.05,
+       "high": 24.34,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 18.75,
+       "low": 15.31,
+       "high": 22.77,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.71,
+       "low": -3.96,
+       "high": 0.63,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 3,
+       "low": 1,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4,
+       "low": 1,
+       "high": 7.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": -2.5,
+       "high": 4.51,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 5,
+       "low": 1.5,
+       "high": 9,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 5,
+       "low": 1.5,
+       "high": 9.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 62.58,
+       "low": 61.66,
+       "high": 63.46,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 63.77,
+       "low": 62.87,
+       "high": 64.63,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.19,
+       "low": 0.63,
+       "high": 1.84,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 819.29,
+       "low": 792.43,
+       "high": 848.21,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 854.65,
+       "low": 823.78,
+       "high": 884.37,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 35.37,
+       "low": 20.06,
+       "high": 53.48,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.76,
+       "low": 4.71,
+       "high": 4.81,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.77,
+       "low": 4.72,
+       "high": 4.82,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.01,
+       "low": -0.02,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 15.81,
+       "low": 14.71,
+       "high": 16.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.86,
+       "low": 14.86,
+       "high": 16.83,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.05,
+       "low": -0.7,
+       "high": 0.76,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 1,
+       "low": 0.79,
+       "high": 1.26,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.85,
+       "low": 0.69,
+       "high": 1.02,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.15,
+       "low": -0.37,
+       "high": 0.05,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.01,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -1.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 6.13,
+       "low": 5.63,
+       "high": 6.66,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 6.33,
+       "low": 5.77,
+       "high": 6.91,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.21,
+       "low": -0.04,
+       "high": 0.46,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.52,
+       "low": 15.17,
+       "high": 15.94,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.48,
+       "low": 15.13,
+       "high": 15.88,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.04,
+       "low": -0.28,
+       "high": 0.21,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 32.99,
+       "low": 29.89,
+       "high": 35.9,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 33.85,
+       "low": 30.32,
+       "high": 37.11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.86,
+       "low": -2.33,
+       "high": 3.76,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 32,
+       "low": 28.75,
+       "high": 35.25,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 32.5,
+       "low": 28.75,
+       "high": 35.75,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -2.5,
+       "high": 3.25,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 16.49,
+       "low": 11.61,
+       "high": 21.24,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17.71,
+       "low": 13.02,
+       "high": 23.08,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.21,
+       "low": -3.61,
+       "high": 5.81,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 16,
+       "low": 11.5,
+       "high": 20.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17,
+       "low": 12,
+       "high": 22,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": -3.5,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 17.53,
+       "low": 12.43,
+       "high": 22.73,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.58,
+       "low": 9.28,
+       "high": 20.3,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.94,
+       "low": -6.82,
+       "high": 1.14,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 17,
+       "low": 12,
+       "high": 22,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14,
+       "low": 9,
+       "high": 19.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3,
+       "low": -7,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    }
+   }
+  },
+  {
+   "a": "one turtle, cc-2",
+   "b": "one turtle, cc-3",
+   "matches": 800,
+   "endedDifferently": 753,
+   "table": {
+    "all maps": {
+     "medianRounds": {
+      "a": {
+       "value": 11,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 11,
+       "low": 11,
+       "high": 11,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 1,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 10.21,
+       "low": 10.07,
+       "high": 10.35,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 10.25,
+       "low": 10.13,
+       "high": 10.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.04,
+       "low": -0.11,
+       "high": 0.19,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 20.69,
+       "low": 19.16,
+       "high": 22.2,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 19.44,
+       "low": 18.13,
+       "high": 20.85,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -1.25,
+       "low": -2.68,
+       "high": 0.12,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2.38,
+       "low": 1.38,
+       "high": 3.63,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 2.25,
+       "low": 1.25,
+       "high": 3.25,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.13,
+       "low": -1.75,
+       "high": 1.63,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0.13,
+       "low": 0,
+       "high": 0.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.13,
+       "low": -0.38,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 4,
+       "low": 2.63,
+       "high": 5.25,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 4.25,
+       "low": 3,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.25,
+       "low": -0.13,
+       "high": 0.75,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 64.22,
+       "low": 63.74,
+       "high": 64.71,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 64.65,
+       "low": 64.23,
+       "high": 65.03,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.43,
+       "low": 0.05,
+       "high": 0.84,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 926.62,
+       "low": 914.73,
+       "high": 937.96,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 944.27,
+       "low": 932.69,
+       "high": 954.8,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 17.65,
+       "low": 6.51,
+       "high": 29.65,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.62,
+       "low": 4.59,
+       "high": 4.65,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 4.63,
+       "low": 4.61,
+       "high": 4.66,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 15.09,
+       "low": 14.7,
+       "high": 15.49,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 15.21,
+       "low": 14.84,
+       "high": 15.58,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.13,
+       "low": -0.29,
+       "high": 0.52,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.74,
+       "low": 0.66,
+       "high": 0.83,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0.77,
+       "low": 0.68,
+       "high": 0.86,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.03,
+       "low": -0.07,
+       "high": 0.13,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.02,
+       "low": 0.01,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 0.02,
+       "low": 0.01,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0,
+       "low": -0.01,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 1.88,
+       "low": 1.13,
+       "high": 2.75,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 1.63,
+       "low": 0.75,
+       "high": 2.75,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.25,
+       "low": -1.38,
+       "high": 1,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 8.53,
+       "low": 8.29,
+       "high": 8.77,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 8.67,
+       "low": 8.41,
+       "high": 8.96,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.14,
+       "low": -0.06,
+       "high": 0.33,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 14.77,
+       "low": 14.56,
+       "high": 15.01,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 14.72,
+       "low": 14.52,
+       "high": 14.92,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -0.05,
+       "low": -0.18,
+       "high": 0.08,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 37.26,
+       "low": 33.71,
+       "high": 40.57,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 37.47,
+       "low": 34.06,
+       "high": 40.79,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.21,
+       "low": -3.8,
+       "high": 4.17,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 36.38,
+       "low": 33.25,
+       "high": 40.13,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 36.63,
+       "low": 33.5,
+       "high": 40.13,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.25,
+       "low": -3.75,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "turtle wins, % of decided": {
+      "a": {
+       "value": 20.61,
+       "low": 17.37,
+       "high": 24.33,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 17.65,
+       "low": 15.04,
+       "high": 20.46,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -2.97,
+       "low": -5.66,
+       "high": -0.38,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "turtle wins, % of all": {
+      "a": {
+       "value": 20.13,
+       "low": 17,
+       "high": 23.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 17.25,
+       "low": 14.5,
+       "high": 19.88,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": -2.88,
+       "low": -5.5,
+       "high": -0.38,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 25.99,
+       "low": 22.39,
+       "high": 29.34,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 26.73,
+       "low": 23.63,
+       "high": 29.81,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.73,
+       "low": -2.12,
+       "high": 3.64,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 25.38,
+       "low": 22.13,
+       "high": 28.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 26.13,
+       "low": 23,
+       "high": 29,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 0.75,
+       "low": -2.13,
+       "high": 3.88,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 16.13,
+       "low": 13.36,
+       "high": 18.9,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 18.16,
+       "low": 15.37,
+       "high": 20.77,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 2.03,
+       "low": -0.97,
+       "high": 4.93,
+       "seeds": 50,
+       "n": 800
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 15.75,
+       "low": 13.13,
+       "high": 18.5,
+       "seeds": 50,
+       "n": 800
+      },
+      "b": {
+       "value": 17.75,
+       "low": 15.25,
+       "high": 20.38,
+       "seeds": 50,
+       "n": 800
+      },
+      "difference": {
+       "value": 2,
+       "low": -0.75,
+       "high": 4.75,
+       "seeds": 50,
+       "n": 800
+      }
+     }
+    },
+    "basin": {
+     "medianRounds": {
+      "a": {
+       "value": 11,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 11,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -1,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 10.21,
+       "low": 9.96,
+       "high": 10.45,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10.24,
+       "low": 9.96,
+       "high": 10.52,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.03,
+       "low": -0.26,
+       "high": 0.35,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 20.83,
+       "low": 17.82,
+       "high": 24.14,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 19.67,
+       "low": 16.34,
+       "high": 23.22,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.16,
+       "low": -3.4,
+       "high": 0.87,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2.5,
+       "low": 0.5,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2.5,
+       "low": 0.5,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -2.5,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 5,
+       "low": 2,
+       "high": 8.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 5.5,
+       "low": 2.5,
+       "high": 9,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": 0,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 1,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1,
+       "low": 1,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 64.75,
+       "low": 63.91,
+       "high": 65.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 64.96,
+       "low": 64.09,
+       "high": 65.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.21,
+       "low": -0.45,
+       "high": 0.94,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 907.01,
+       "low": 883.83,
+       "high": 928.06,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 920.63,
+       "low": 894.57,
+       "high": 945.56,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 13.61,
+       "low": -9.13,
+       "high": 35.93,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.55,
+       "low": 4.51,
+       "high": 4.6,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.54,
+       "low": 4.49,
+       "high": 4.59,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.04,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 14.84,
+       "low": 14.23,
+       "high": 15.49,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.08,
+       "low": 14.3,
+       "high": 15.83,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.24,
+       "low": -0.46,
+       "high": 0.9,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.66,
+       "low": 0.53,
+       "high": 0.79,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.81,
+       "low": 0.68,
+       "high": 0.94,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.15,
+       "low": 0,
+       "high": 0.31,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.03,
+       "low": 0.01,
+       "high": 0.06,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.03,
+       "low": 0.01,
+       "high": 0.06,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -0.03,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 3,
+       "low": 1,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 3,
+       "low": 1,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -3,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 7.42,
+       "low": 6.93,
+       "high": 7.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 7.64,
+       "low": 7.09,
+       "high": 8.2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.23,
+       "low": -0.14,
+       "high": 0.61,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15.2,
+       "low": 14.78,
+       "high": 15.61,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.15,
+       "low": 14.74,
+       "high": 15.59,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.04,
+       "low": -0.35,
+       "high": 0.27,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 32.82,
+       "low": 26.94,
+       "high": 38.97,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 32.82,
+       "low": 26.77,
+       "high": 39.38,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -6.27,
+       "high": 6.32,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 32,
+       "low": 26,
+       "high": 38.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 32,
+       "low": 25.5,
+       "high": 38.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -6.5,
+       "high": 6.01,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of decided": {
+      "a": {
+       "value": 27.18,
+       "low": 20.94,
+       "high": 33.85,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 24.1,
+       "low": 17.85,
+       "high": 30.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3.08,
+       "low": -9.19,
+       "high": 2.53,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of all": {
+      "a": {
+       "value": 26.5,
+       "low": 20,
+       "high": 33,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 23.5,
+       "low": 16,
+       "high": 29.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3,
+       "low": -8.5,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 23.59,
+       "low": 18.22,
+       "high": 29.23,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 25.13,
+       "low": 19.49,
+       "high": 30.73,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.54,
+       "low": -3.92,
+       "high": 6.96,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 23,
+       "low": 17.5,
+       "high": 28.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 24.5,
+       "low": 19,
+       "high": 30,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.5,
+       "low": -3.5,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 16.41,
+       "low": 10.77,
+       "high": 22.17,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17.95,
+       "low": 11.61,
+       "high": 24.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.54,
+       "low": -3.11,
+       "high": 6.57,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 16,
+       "low": 10.99,
+       "high": 21.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17.5,
+       "low": 11.5,
+       "high": 25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1.5,
+       "low": -3,
+       "high": 6,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "caldera": {
+     "medianRounds": {
+      "a": {
+       "value": 11,
+       "low": 11,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 11,
+       "low": 11,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 10.58,
+       "low": 10.34,
+       "high": 10.82,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10.51,
+       "low": 10.29,
+       "high": 10.76,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.07,
+       "low": -0.31,
+       "high": 0.18,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 24.42,
+       "low": 20.83,
+       "high": 28.12,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 23.01,
+       "low": 19.6,
+       "high": 26.78,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.41,
+       "low": -4.15,
+       "high": 1.29,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -3,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -1.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 3.5,
+       "low": 1,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 3.5,
+       "low": 1,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 64.87,
+       "low": 64.17,
+       "high": 65.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 64.99,
+       "low": 64.25,
+       "high": 65.68,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.12,
+       "low": -0.47,
+       "high": 0.69,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 971.65,
+       "low": 948.55,
+       "high": 994.09,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 990.1,
+       "low": 965.28,
+       "high": 1015.22,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 18.45,
+       "low": -2.05,
+       "high": 40.75,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.64,
+       "low": 4.58,
+       "high": 4.7,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.65,
+       "low": 4.58,
+       "high": 4.71,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.01,
+       "low": -0.02,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 14.54,
+       "low": 13.76,
+       "high": 15.33,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.2,
+       "low": 13.53,
+       "high": 14.88,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.34,
+       "low": -1.02,
+       "high": 0.36,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.79,
+       "low": 0.62,
+       "high": 0.94,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.71,
+       "low": 0.57,
+       "high": 0.86,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.07,
+       "low": -0.25,
+       "high": 0.12,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.02,
+       "low": 0.01,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.03,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1,
+       "low": 0,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1,
+       "low": -2.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 8.71,
+       "low": 8.23,
+       "high": 9.19,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 8.86,
+       "low": 8.28,
+       "high": 9.41,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.14,
+       "low": -0.22,
+       "high": 0.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 15,
+       "low": 14.62,
+       "high": 15.41,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.93,
+       "low": 14.54,
+       "high": 15.32,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.07,
+       "low": -0.35,
+       "high": 0.17,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 38.78,
+       "low": 30.93,
+       "high": 46.94,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 36.22,
+       "low": 29.95,
+       "high": 43.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.55,
+       "low": -9.68,
+       "high": 4.44,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 38,
+       "low": 30,
+       "high": 45.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 35.5,
+       "low": 29.49,
+       "high": 42,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.5,
+       "low": -9.5,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of decided": {
+      "a": {
+       "value": 24.49,
+       "low": 17.85,
+       "high": 31.48,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21.94,
+       "low": 15.9,
+       "high": 28.57,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.55,
+       "low": -8,
+       "high": 2.79,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of all": {
+      "a": {
+       "value": 24,
+       "low": 17.5,
+       "high": 31.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21.5,
+       "low": 16,
+       "high": 27.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.5,
+       "low": -7.5,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 18.88,
+       "low": 14.57,
+       "high": 23.98,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21.94,
+       "low": 15.82,
+       "high": 28.28,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 3.06,
+       "low": -2.34,
+       "high": 9,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 18.5,
+       "low": 14,
+       "high": 23.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 21.5,
+       "low": 15.5,
+       "high": 27.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 3,
+       "low": -2.5,
+       "high": 8.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 17.86,
+       "low": 12.18,
+       "high": 24.62,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 19.9,
+       "low": 14.29,
+       "high": 25.26,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 2.04,
+       "low": -2.53,
+       "high": 7.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 17.5,
+       "low": 12,
+       "high": 23.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 19.5,
+       "low": 14,
+       "high": 25,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 2,
+       "low": -3,
+       "high": 7.5,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "crossing": {
+     "medianRounds": {
+      "a": {
+       "value": 10,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -1,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 10.09,
+       "low": 9.83,
+       "high": 10.38,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10.14,
+       "low": 9.88,
+       "high": 10.39,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.05,
+       "low": -0.21,
+       "high": 0.32,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 20.63,
+       "low": 17.49,
+       "high": 23.97,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17.69,
+       "low": 15.46,
+       "high": 19.77,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.94,
+       "low": -6.11,
+       "high": 0.47,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 3,
+       "low": 1,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2.5,
+       "low": 0.5,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -4,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 3,
+       "low": 1,
+       "high": 5.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4,
+       "low": 1.5,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": 0,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 2,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 63.85,
+       "low": 62.99,
+       "high": 64.59,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 64.75,
+       "low": 63.99,
+       "high": 65.42,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.89,
+       "low": 0.16,
+       "high": 1.59,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 935.24,
+       "low": 903.24,
+       "high": 964.89,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 949.77,
+       "low": 921.22,
+       "high": 977.19,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 14.54,
+       "low": -5.82,
+       "high": 35.83,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.71,
+       "low": 4.66,
+       "high": 4.75,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.74,
+       "low": 4.69,
+       "high": 4.78,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.03,
+       "low": -0.01,
+       "high": 0.06,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 15.25,
+       "low": 14.61,
+       "high": 15.89,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.56,
+       "low": 15.05,
+       "high": 16.05,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.31,
+       "low": -0.4,
+       "high": 1.04,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.74,
+       "low": 0.59,
+       "high": 0.89,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.69,
+       "low": 0.56,
+       "high": 0.84,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.06,
+       "low": -0.23,
+       "high": 0.13,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.03,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.01,
+       "low": -0.01,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 0.5,
+       "low": 0,
+       "high": 1.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1,
+       "low": 0,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -1,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 9.77,
+       "low": 9.33,
+       "high": 10.29,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 9.7,
+       "low": 9.29,
+       "high": 10.2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.07,
+       "low": -0.4,
+       "high": 0.31,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 14.3,
+       "low": 13.99,
+       "high": 14.63,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.31,
+       "low": 13.99,
+       "high": 14.59,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.01,
+       "low": -0.28,
+       "high": 0.29,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 46.91,
+       "low": 39.59,
+       "high": 53.57,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 46.67,
+       "low": 39.69,
+       "high": 53.61,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.24,
+       "low": -8.28,
+       "high": 7.77,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 45.5,
+       "low": 39,
+       "high": 52,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 45.5,
+       "low": 39,
+       "high": 52.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -8,
+       "high": 8,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of decided": {
+      "a": {
+       "value": 7.22,
+       "low": 4.1,
+       "high": 10.37,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.1,
+       "low": 1.55,
+       "high": 7.11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3.11,
+       "low": -6.3,
+       "high": 0.07,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of all": {
+      "a": {
+       "value": 7,
+       "low": 4,
+       "high": 10.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4,
+       "low": 1.5,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3,
+       "low": -6.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 32.47,
+       "low": 24.23,
+       "high": 40.72,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 30.26,
+       "low": 23.19,
+       "high": 38.08,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2.22,
+       "low": -8.59,
+       "high": 4.51,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 31.5,
+       "low": 23.5,
+       "high": 39.01,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 29.5,
+       "low": 22,
+       "high": 37,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -2,
+       "low": -9,
+       "high": 5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 13.4,
+       "low": 8.85,
+       "high": 18.23,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 18.97,
+       "low": 13.84,
+       "high": 24.37,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 5.57,
+       "low": -0.69,
+       "high": 12.51,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 13,
+       "low": 9,
+       "high": 18,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 18.5,
+       "low": 13,
+       "high": 24,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 5.5,
+       "low": -1,
+       "high": 12.5,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    },
+    "shards": {
+     "medianRounds": {
+      "a": {
+       "value": 10,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 11,
+       "low": 10,
+       "high": 11,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 1,
+       "low": 0,
+       "high": 1,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "meanRounds": {
+      "a": {
+       "value": 9.97,
+       "low": 9.72,
+       "high": 10.24,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 10.11,
+       "low": 9.85,
+       "high": 10.39,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.14,
+       "low": -0.08,
+       "high": 0.34,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "hqSharePct": {
+      "a": {
+       "value": 16.89,
+       "low": 14.29,
+       "high": 19.57,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 17.38,
+       "low": 14.21,
+       "high": 20.66,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -2.25,
+       "high": 2.96,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "stalematePct": {
+      "a": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": -3,
+       "high": 3,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "roundLimitPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstOutBeforeRound4Pct": {
+      "a": {
+       "value": 4.5,
+       "low": 2,
+       "high": 7,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4,
+       "low": 1.99,
+       "high": 6.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -1.5,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "firstAttackMedian": {
+      "a": {
+       "value": 2,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 2,
+       "low": 1,
+       "high": 2,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "noAttackPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "fieldSharePct": {
+      "a": {
+       "value": 63.36,
+       "low": 62.43,
+       "high": 64.24,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 63.85,
+       "low": 63,
+       "high": 64.71,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.49,
+       "low": -0.14,
+       "high": 1.18,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "extractedPerMatch": {
+      "a": {
+       "value": 892.58,
+       "low": 865.19,
+       "high": 918.95,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 916.58,
+       "low": 888.31,
+       "high": 942.26,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 24,
+       "low": 4.28,
+       "high": 43.87,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsPerFaction": {
+      "a": {
+       "value": 4.59,
+       "low": 4.54,
+       "high": 4.63,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 4.61,
+       "low": 4.57,
+       "high": 4.65,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.02,
+       "low": 0,
+       "high": 0.05,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "atCapPct": {
+      "a": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0,
+       "low": 0,
+       "high": 0,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "shortfallsPerMatch": {
+      "a": {
+       "value": 15.73,
+       "low": 15.09,
+       "high": 16.41,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 16.01,
+       "low": 15.2,
+       "high": 16.73,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.28,
+       "low": -0.46,
+       "high": 0.97,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "recoveriesPerMatch": {
+      "a": {
+       "value": 0.77,
+       "low": 0.61,
+       "high": 0.93,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.85,
+       "low": 0.69,
+       "high": 1.02,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.09,
+       "low": -0.14,
+       "high": 0.31,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "factoriesPerMatch": {
+      "a": {
+       "value": 0.02,
+       "low": 0.01,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 0.01,
+       "low": 0,
+       "high": 0.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.01,
+       "low": -0.03,
+       "high": 0.02,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "matchesWithFactoryPct": {
+      "a": {
+       "value": 2,
+       "low": 0.5,
+       "high": 4,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 1.5,
+       "low": 0,
+       "high": 3.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.5,
+       "low": -2.5,
+       "high": 1.51,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "techsPerMatch": {
+      "a": {
+       "value": 8.23,
+       "low": 7.75,
+       "high": 8.69,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 8.49,
+       "low": 7.97,
+       "high": 9.05,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.26,
+       "low": -0.05,
+       "high": 0.62,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "robotsBuiltPerMatch": {
+      "a": {
+       "value": 14.59,
+       "low": 14.22,
+       "high": 14.96,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 14.51,
+       "low": 14.16,
+       "high": 14.84,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -0.08,
+       "low": -0.36,
+       "high": 0.21,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of decided": {
+      "a": {
+       "value": 30.61,
+       "low": 25,
+       "high": 37.06,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 34.18,
+       "low": 27.92,
+       "high": 39.8,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 3.57,
+       "low": -1.89,
+       "high": 9.23,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "engineer wins, % of all": {
+      "a": {
+       "value": 30,
+       "low": 24.5,
+       "high": 35.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 33.5,
+       "low": 27.5,
+       "high": 39.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 3.5,
+       "low": -1.5,
+       "high": 9,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of decided": {
+      "a": {
+       "value": 23.47,
+       "low": 17.77,
+       "high": 29.81,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20.41,
+       "low": 14.14,
+       "high": 26.29,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3.06,
+       "low": -9.02,
+       "high": 2.78,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "turtle wins, % of all": {
+      "a": {
+       "value": 23,
+       "low": 17,
+       "high": 29.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 20,
+       "low": 14.5,
+       "high": 26.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -3,
+       "low": -8.5,
+       "high": 2.5,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of decided": {
+      "a": {
+       "value": 29.08,
+       "low": 21.94,
+       "high": 36.04,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 29.59,
+       "low": 23.23,
+       "high": 36.69,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.51,
+       "low": -5.64,
+       "high": 6.99,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "tycoon wins, % of all": {
+      "a": {
+       "value": 28.5,
+       "low": 21,
+       "high": 36,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 29,
+       "low": 23,
+       "high": 35,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": 0.5,
+       "low": -5.5,
+       "high": 7,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of decided": {
+      "a": {
+       "value": 16.84,
+       "low": 12.06,
+       "high": 22.34,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.82,
+       "low": 11.28,
+       "high": 20.92,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1.02,
+       "low": -7.76,
+       "high": 5.32,
+       "seeds": 50,
+       "n": 200
+      }
+     },
+     "warlord wins, % of all": {
+      "a": {
+       "value": 16.5,
+       "low": 11.5,
+       "high": 21.5,
+       "seeds": 50,
+       "n": 200
+      },
+      "b": {
+       "value": 15.5,
+       "low": 11,
+       "high": 20.51,
+       "seeds": 50,
+       "n": 200
+      },
+      "difference": {
+       "value": -1,
+       "low": -7.51,
+       "high": 5.01,
+       "seeds": 50,
+       "n": 200
+      }
+     }
+    }
+   }
+  }
+ ]
+}

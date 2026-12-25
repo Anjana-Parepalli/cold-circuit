@@ -480,3 +480,27 @@ Not a balance experiment. `tests/browser/play.ts` plays whole matches through re
 - **Measures:** as in X5, with 95% intervals from resampling whole seeds; wins of decided and of all matches; every result by map.
 - **Stopping rule:** one run, no extension. **Kind:** confirmatory for H1 to H4, exploratory for the rest.
 - **Use:** a miss is reported to the owner. Nothing is retuned because of this run.
+
+### Results of X8 (added after the run)
+
+Run once at commit `6d0d264`: 3,200 matches in 40 seconds. Files: `x8-techtree-20261225T130315Z.json` and `-analysis.json`. Brackets are 95% intervals over 50 seeds.
+
+| All maps | Mixed: cc-2 | cc-3 | Difference | One turtle: cc-2 | cc-3 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Median length, rounds | 10 | 10 | 0 [0, 1] | 11 | 11 | 0 [0, 1] |
+| Eliminations by HQ | 23.8% | 23.3% | −0.5 [−1.8, 0.9] | 20.7% | 19.4% | −1.3 [−2.7, 0.1] |
+| Stalemates | 2.5% | 2.8% | 0.3 [−1.1, 1.6] | 2.4% | 2.3% | −0.1 [−1.8, 1.6] |
+| Technologies per match | 6.22 | 6.31 | 0.09 [−0.01, 0.20] | 8.53 | 8.67 | 0.14 [−0.06, 0.33] |
+| Units extracted per match | 855 | 882 | 28 [18, 38] | 927 | 944 | 18 [7, 30] |
+
+| Wins of decided matches, per seat | Mixed: cc-2 | cc-3 | Difference | One turtle: cc-2 | cc-3 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Engineer | 30.4% | 30.7% | 0.3 [−1.3, 1.9] | 37.3% | 37.5% | 0.2 [−3.8, 4.2] |
+| Tycoon | 20.4% | 20.1% | −0.3 [−2.6, 2.2] | 26.0% | 26.7% | 0.7 [−2.1, 3.6] |
+| Warlord | 18.9% | 18.6% | −0.2 [−2.5, 2.1] | 16.1% | 18.2% | 2.0 [−1.0, 4.9] |
+| Turtle | | | | 20.6% | 17.7% | −3.0 [−5.7, −0.4] |
+
+- **H1 and H2 hold.** **H3 holds for the estimates**, but the Turtle's interval reaches −5.7, just past the 5-point limit.
+- **H4 is wrong.** The Warlord did not lose. The Turtle did, which now has to buy Deep Drills and Ice Treads on the way to what it wants. Staying at home became slightly weaker, the direction we want.
+- Most matches end differently in detail (561 and 753 of 800) because research order changes, yet the averages stay the same.
+- These are AI players. Whether the tree makes research more interesting for a person is for the playtest to show.

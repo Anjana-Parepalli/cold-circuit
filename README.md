@@ -4,7 +4,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **Play it: https://dk8lykm3b87vq.cloudfront.net** (no account needed)
 
-> **Status, 25 December 2026: playable, waiting for its first human playtest.** Milestone M3b is built and deployed. All balance evidence so far comes from AI players.
+> **Status, 25 December 2026: playable, in its first human playtest.** The interface was reworked after the first feedback. All balance evidence so far comes from AI players.
 
 | Document | What it covers |
 |---|---|
@@ -48,6 +48,12 @@ You can reload or come back later in every mode: the start screen offers to cont
 
 **Running out of fuel** is dangerous but not the end. Robots can still crawl one tile, income continues, and each paid cycle repairs one missed payment.
 
+**Technology** is a small tree. Three starters each lead to one advanced technology: Ballistics I to Ballistics II, Ice Treads to Plating, Deep Drills to Lean Burners.
+
+**Weather** is drawn at the start of each round. The bar at the top shows the chances for the next one. A blizzard slows robots; a cold snap costs fuel.
+
+**Rivals are open books.** Click a rival's robot, structure or name to see its reserves, orders and technology.
+
 "How to play" in the game lists every number.
 
 **There is no score.** A match ends in victory, defeat or stalemate. Statistics such as robots built or fuel extracted are shown beside the outcome, never mixed into it.
@@ -57,8 +63,8 @@ You can reload or come back later in every mode: the start screen offers to cont
 | Status | Items |
 |---|---|
 | **Confirmed** | The rules above, factories, research, recycling, three or more factions, last faction standing as the only way to win |
-| **Current experiment, not final balance** | Rule set `cc-2`: all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
-| **Open** | Technology prerequisites, share of HQ kills, any tuning after the playtest |
+| **Current experiment, not final balance** | Rule set `cc-3`: technology links, all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
+| **Open** | Share of HQ kills, any tuning after the playtest |
 
 ## Computational foundations
 
@@ -117,7 +123,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 75 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 78 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it
@@ -156,12 +162,13 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 | Moving fuel from home to contested ground cut the share of decided matches won by staying at home from 43% to 22% | X3 |
 | That average hides the map: staying at home does best on Caldera and almost never wins on The Crossing | X4, X5 |
 | Switching factories off changes 2% to 3% of matches, because the AI almost never builds one. Their value to people is unknown. | X5 |
+| Linking the technologies left match length and styles about the same, and made staying at home slightly weaker | X8 |
 | The secret randomness plays like the seeded one | K1 |
 | Only about 22% of eliminations come from destroying an HQ; the original target was 40% | X4, X5 |
 
 ## Limitations
 
-- **No person has played a full match yet.** Nothing here proves that the game is balanced or fun.
+- **Human feedback has only begun.** Nothing here proves that the game is balanced or fun.
 - Online play needs a connection for every action. Local play needs one only to load the page.
 - Local matches keep no secrets: whoever controls the device can look ahead. They never enter the records.
 - The AI looks one action ahead. It rarely builds factories or Bulwarks. Its code is public and mostly predictable.

@@ -22,7 +22,7 @@ export function Rules({ cfg, f = 0 }: { cfg: Config; f?: number }) {
         <table><thead><tr><th colSpan={2}>Robot</th><th>Health</th><th>Moves</th><th>Range</th><th>Damage</th><th>Scrap</th><th>Cycles</th></tr></thead><tbody>
           {ROBOT_TYPES.map((t) => { const d = cfg.robots[t]; return <tr key={t}><td><RobotIcon type={t} f={f} /></td><td><b>{d.name}</b> {ROLE[t]}{d.needs && ` Needs ${cfg.techs[d.needs].name}.`}</td><td>{d.hp}</td><td>{d.move}</td><td>{d.minRange === d.maxRange ? d.minRange : `${d.minRange} to ${d.maxRange}`}</td><td>{d.damage}</td><td>{d.scrap}</td><td>{d.cycles}</td></tr>; })}
         </tbody></table>
-        <table><thead><tr><th>Technology</th><th>Effect</th><th>Scrap</th></tr></thead><tbody>{TECH_IDS.map((t) => <tr key={t}><td><b>{cfg.techs[t].name}</b></td><td>{cfg.techs[t].blurb}</td><td>{cfg.techs[t].cost}</td></tr>)}</tbody></table>
+        <table><thead><tr><th>Technology</th><th>Effect</th><th>Needs</th><th>Scrap</th></tr></thead><tbody>{TECH_IDS.map((t) => <tr key={t}><td><b>{cfg.techs[t].name}</b></td><td>{cfg.techs[t].blurb}</td><td>{cfg.techs[t].needs ? cfg.techs[cfg.techs[t].needs!].name : "Nothing"}</td><td>{cfg.techs[t].cost}</td></tr>)}</tbody></table>
         <p><b>Keyboard.</b> Focus the map, move the cursor with the arrow keys, press Enter to choose and Escape to let go.</p>
       </div>
     </dialog>

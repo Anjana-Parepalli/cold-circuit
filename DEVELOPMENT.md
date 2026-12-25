@@ -21,10 +21,27 @@ Implementation handoff and decision record.
 | M2 economy, environment, AI, experiments | Done and reviewed |
 | M3a revised architecture and methodology plan | Approved with amendments |
 | **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
-| M4 playtest fixes, AI and balance proposals, polish | Not authorized |
+| **M4 playtest fixes** | **First round of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
 | M5 final validation, article, submission | Not authorized |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. M4 is still not authorized.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's first playtest feedback was then implemented on branch `m4-playtest-interface`, as requested; nothing else of M4 is authorized.
+
+## M4, first round: the owner's playtest feedback
+
+| Request | Done |
+|---|---|
+| Map left, information middle, turn order and events right | Yes |
+| Weather odds as a bar at the top | Yes, for the coming round, beside the current weather |
+| Obvious weather, blizzard more severe, map still readable | Driven snow over darker ground for a blizzard, icy ground and slow crystals for a cold snap; still picture with reduced motion |
+| Technology as a top-down graph | Yes, drawn from the rules |
+| Rivals' status and technology | Click a rival's robot, structure or row in the turn order |
+| Abandon or restart | "Leave or restart", with an explanation of each choice |
+
+**Rule change, chosen by the owner:** `cc-3` links the six technologies (Ballistics I → II, Ice Treads → Plating, Deep Drills → Lean Burners). Effects and prices are unchanged. This settles D9 for now. The rivals' weights and wishes are unchanged too; they research a missing prerequisite first. X8 found no meaningful shift except a slightly weaker Turtle.
+
+**Compatibility:** matches begun under `cc-2` continue under `cc-2`. Online records are kept per rules version, so the public list starts again at zero for `cc-3`; `cc-2` records stay stored.
+
+**Checks:** 78 of 78 tests; whole solo, hot-seat and online matches in the browser on this laptop; a new controls test covers rival panes, the locked technology, restart, save and abandon.
 
 ## M3b: what was built
 
@@ -90,7 +107,7 @@ Suggested order, about 30 minutes: one solo match on The Basin, one online match
 | Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | **Done.** The owner approved it; the match, its entry in the recent list and the totals it had created were deleted. |
 | Q2 | Authorize M4 for fixes from your playtest? | After you have played |
 | Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | **Done.** `cold-circuit-monthly`: 10 USD a month, email at 10%, 20%, 50% and 100% of actual spending. It covers the whole AWS account and only warns. |
-| Open | D7 HQ-kill share, D9 technology prerequisites, any tuning | After the playtest |
+| Open | D7 HQ-kill share, any tuning | After the playtest |
 
 ### Still open or deferred
 
@@ -115,7 +132,8 @@ Suggested order, about 30 minutes: one solo match on The Basin, one online match
 | S2 | Public submission of finished matches removed; replay kept for local use, experiments and internal audits |
 | S4, S8 | Runner repairs, X5, and preserving the scripts |
 | S5, S6 | M3b may be deployed for the playtest after tests pass; factories and local play stay in |
-| Open | D7 HQ-kill share, D9 technology prerequisites |
+| D9 | Technologies linked in three pairs (`cc-3`) |
+| Open | D7 HQ-kill share |
 
 ### Discrepancies found in the design review
 

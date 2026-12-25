@@ -1,5 +1,5 @@
 /** Words for things the rules only number. */
-import type { EventId, RobotType } from "../engine/config.ts";
+import type { EventId, RobotType, TechId } from "../engine/config.ts";
 import type { GameEvent } from "../engine/rules.ts";
 import type { Config } from "../engine/config.ts";
 import type { Seat } from "../match/session.ts";
@@ -16,6 +16,11 @@ export const ROLE: Record<RobotType, string> = {
   raider: "Fast and strong next to its target.",
   mortar: "Hits from 2 to 5 tiles away, weaker beyond 3.",
   bulwark: "Tough. Shields itself and robots beside it.",
+};
+/** Short enough for a node of the technology tree. */
+export const TECH_EFFECT: Record<TechId, string> = {
+  mortar: "Unlocks the Mortar", rounds: "Attacks do 1 more damage", drills: "Harvesters extract 1 more", burners: "Upkeep costs 1 less fuel",
+  treads: "Robots move 1 tile further", plating: "Robots take 1 less damage",
 };
 export const WEATHER: Record<EventId, { name: string; effect: string }> = {
   clear: { name: "Clear", effect: "No effect" },

@@ -8,11 +8,13 @@ import { saveLocal, saveOnline, savedLocal, savedOnline } from "./saved.ts";
 import { type Choice, Setup } from "./Setup.tsx";
 
 export type AnySession = LocalSession | OnlineSession;
+/** Ways out of a match: keep it for later, drop it, or begin again with the same setup. */
+export type Exit = "keep" | "forget" | "restart";
 interface Playing { session: AnySession; fresh: boolean; key: number }
 
 export function App() {
   const [playing, setPlaying] = useState<Playing | null>(null), [waiting, setWaiting] = useState(false), [trouble, setTrouble] = useState<string | null>(null);
-  useEffect(() => { if (!playing) document.documentElement.dataset.time = "day"; }, [playing]);
+  useEffect(() => { if (!playing) { document.documentElement.dataset.time = "day"; delete document.documentElement.dataset.weather; } }, [playing]);
 
   const enter = (session: AnySession, fresh: boolean) => { setTrouble(null); setPlaying((p) => ({ session, fresh, key: (p?.key ?? 0) + 1 })); };
   const online = async (get: () => Promise<OnlineSession>, fresh: boolean) => {
@@ -31,9 +33,13 @@ export function App() {
     // A stored match that no longer replays is dropped rather than left to fail on every visit.
     if (which === "local" && r) try { local(r, false); } catch { saveLocal(null); setTrouble("The stored match could not be read. Start a new one."); }
   };
-  const leave = (finished: boolean) => {
-    if (finished && playing) { if (playing.session.kind === "local") saveLocal(null); else saveOnline(null); }
+  const exit = (how: Exit) => {
+    const s = playing!.session;
+    if (how === "restart" && s.kind === "local") { local({ ...s.replay(), actions: [] }, true); return; }
+    // The old online match stays available until the server has really started the new one.
+    if (how === "restart") void online(() => startOnline(s.setup.map), true);
+    if (how === "forget") { if (s.kind === "local") saveLocal(null); else saveOnline(null); }
     setPlaying(null);
   };
-  return playing ? <Match key={playing.key} session={playing.session} fresh={playing.fresh} onLeave={leave} /> : <Setup waiting={waiting} trouble={trouble} onStart={start} onResume={resume} />;
+  return playing ? <Match key={playing.key} session={playing.session} fresh={playing.fresh} onExit={exit} /> : <Setup waiting={waiting} trouble={trouble} onStart={start} onResume={resume} />;
 }
