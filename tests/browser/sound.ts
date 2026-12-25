@@ -9,7 +9,7 @@ const browser = await (name === "firefox" ? firefox.launch() : name === "webkit"
 await page.goto(url);
 const rows = await page.evaluate(async () => {
   const { render } = await import(/* @vite-ignore */ new URL("/sound.ts", location.href).href) as typeof import("../../web/sound.ts");
-  const names = ["move", "hit", "shell", "destroyed", "order", "construct", "scrap", "boost", "research", "ready", "warning", "out", "blizzard", "coldsnap", "clear", "turn", "no", "victory", "defeat", "over"] as const;
+  const names = ["move", "hit", "shell", "destroyed", "order", "construct", "scrap", "boost", "research", "ready", "warning", "out", "blizzard", "coldsnap", "clear", "turn", "victory", "defeat", "over"] as const;
   return Promise.all(names.map(async (sound) => {
     const ctx = new OfflineAudioContext(1, 44100 * 5, 44100), says = render(ctx, ctx.destination, { sound, gain: 1, wait: 0, steps: 3 }, 0), d = (await ctx.startRendering()).getChannelData(0);
     let peak = 0, last = 0, sum = 0, loudest = 0; const w = 2205;

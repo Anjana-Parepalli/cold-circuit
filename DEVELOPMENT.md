@@ -62,6 +62,32 @@ The owner asked for basic audio for moving, researching, weather and so on, with
 
 **Deployed** on 25 December from commit `f89be2b` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** controls with sound in Chrome and Firefox, the tutorial in Chrome and WebKit (phone size), and a solo match in WebKit.
 
+### Follow-up: low-fuel warning
+
+The owner asked for the background of the map to flash red when the player is low on fuel or out of it. It now pulses slowly when the fuel lasts 3 more cycles or less (or 3 units or fewer are left), and faster and stronger when the tank is empty or the next upkeep cannot be paid. A red label in the bar above the map says which. No rule, number or AI weight changed.
+
+**Choices made during implementation, for the owner to check:** the limit of 3 cycles; the label, which was not requested but tells people what the red means; the weather's coloured edge fades while the warning is on, because it washed out the red; in local multiplayer the warning shows only during that person's turn.
+
+**How often it shows** (exploratory, 120 matches with an AI in the player's seat, seeds 1 to 60): in 19% of turns, 7% low and 12% out. In the 94 matches where it appeared, it first did so in round 5.6 on average.
+
+**Checks, on this laptop:** 96 of 96 tests. In whole matches played through clicks, the script compares the warning with the forecast before every action.
+
+### Follow-up: sounds came too often, and the first arrow
+
+The owner heard sound effects being "spammed" in the tutorial and in normal matches, and wanted the first tutorial arrow at the tutorial box instead of the headquarters.
+
+**Cause:** every AI turn has a sound, and turns lasted 0.7 seconds. Measured on the live site, a sound came every 0.7 seconds while rivals played. No sound started while the page waited for the player, and nothing was played twice.
+
+**Changes, as the owner decided:** rivals keep their sounds, but their turns now take 1.5 seconds instead of 0.7. The slider and box go from 1 to 5 seconds, so the instant setting is gone. Speeds saved by the earlier version are not used any more, so everyone starts at 1.5. The first arrow points at the tutorial box.
+
+**Choices made during implementation, for the owner to check:** the 1.5 seconds and the minimum of 1; a person's own action still takes 0.7 seconds before rivals answer; the Skip button stays; a refused click no longer makes a sound, only the written reason appears; sounds that would start late because the browser's audio is still waking up are dropped.
+
+**Checks, on this laptop:** the same six actions on the live and the new version: the median gap between sounds rose from 0.7 to 1.5 seconds. Attempts to provoke stray sounds in Chrome, Firefox and WebKit (rapid clicks, restarting during rival turns, a hidden tab) produced none while nothing happened. Nobody has listened to the new pace yet.
+
+No rule, number or AI weight changed, and no experiment was run.
+
+**Test tool:** on a busy laptop, Playwright's WebKit sometimes delivered a click far from where the test aimed it, for example at x = 2820 in a window 1440 wide. The tutorial test failed because of this until it was found. It now repeats only such clicks and says how many there were. Safari itself has not been tried.
+
 ## M4, second round: the owner's playtest feedback
 
 | Request | Done |

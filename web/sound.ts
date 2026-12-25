@@ -5,7 +5,7 @@ import type { GameEvent } from "../engine/rules.ts";
  * `cuesOf` decides what is worth hearing and `render` makes it, so the first can be tested without a browser.
  */
 export type Sound = "move" | "hit" | "shell" | "destroyed" | "order" | "construct" | "scrap" | "boost" | "research" | "ready" | "warning" | "out"
-  | "blizzard" | "coldsnap" | "clear" | "turn" | "no" | "victory" | "defeat" | "over";
+  | "blizzard" | "coldsnap" | "clear" | "turn" | "victory" | "defeat" | "over";
 export interface Cue { sound: Sound; /** 1 for people's own turns, less for rivals. */ gain: number; /** Seconds after the turn appears. */ wait: number; /** Tiles moved. */ steps?: number }
 
 /**
@@ -78,7 +78,6 @@ export function render(ctx: BaseAudioContext, out: AudioNode, { sound, gain, ste
     case "coldsnap": [0, 0.07, 0.19, 0.24, 0.41, 0.47, 0.52, 0.78, 0.97].forEach((t, i) => air(t, 0.035 + (i % 3) * 0.015, 0.42 - i * 0.025, "highpass", [3200 + (i % 4) * 900, 2600], 3, 0.002)); tone(0.05, 1.3, 0.05, [2650, 2500], "sine", 0.2); tone(0.05, 1.1, 0.03, [3920, 3700], "sine", 0.3); break;
     case "clear": air(0, 1.3, 0.4, "bandpass", [420, 780, 380], 0.8, 0.5); break;
     case "turn": tone(0, 0.24, 0.2, [880, 875]); break;
-    case "no": tone(0, 0.13, 0.3, [190, 125], "triangle"); break;
     case "victory": tone(0, 0.45, 0.24, [330, 880], "triangle", 0.03); tone(0.3, 0.6, 0.24, [500, 1320], "triangle", 0.03); break;
     case "defeat": tone(0, 1, 0.3, [330, 85], "triangle", 0.03); break;
     case "over": tone(0, 0.6, 0.22, [560, 550], "triangle", 0.01); break;
@@ -88,7 +87,7 @@ export function render(ctx: BaseAudioContext, out: AudioNode, { sound, gain, ste
 
 // ---------------------------------------------------------------- playing them
 
-let ctx: AudioContext | null = null, master: GainNode | null = null, on = true, woken = 0;
+let ctx: AudioContext | null = null, master: GainNode | null = null, on = true;
 const recent = new Map<Sound, number>();
 
 /** Browsers allow sound only after a click or key press, so the first one prepares it. Runs before the page reacts to that click. */
@@ -96,7 +95,6 @@ export function listenForGestures() {
   const wake = () => {
     try {
       if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = on ? 0.6 : 0; const limit = ctx.createDynamicsCompressor(); master.connect(limit).connect(ctx.destination); }
-      woken = performance.now();
       if (ctx.state !== "running") void ctx.resume().catch(() => {});
     } catch { /* No audio on this device. The game does not need it. */ }
   };
@@ -105,8 +103,13 @@ export function listenForGestures() {
 export function setSound(wanted: boolean) { on = wanted; if (ctx && master) master.gain.setTargetAtTime(on ? 0.6 : 0, ctx.currentTime, 0.02); }
 
 export function play(cues: Cue[]) {
-  // Waiting sounds would all start together when a sleeping page wakes up, so they are dropped instead.
-  if (!on || !ctx || !master || document.hidden || (ctx.state !== "running" && performance.now() - woken > 500)) return;
+  if (!on || !ctx || document.hidden || !cues.length) return;
+  // Audio may still be waking up after the first click. Sounds that would come late are dropped, not queued.
+  if (ctx.state !== "running") { const asked = performance.now(); ctx.resume().then(() => { if (performance.now() - asked < 250) start(cues); }, () => {}); return; }
+  start(cues);
+}
+function start(cues: Cue[]) {
+  if (!on || !ctx || !master) return;
   for (const c of cues) {
     const at = ctx.currentTime + 0.01 + c.wait, gap = c.sound === "blizzard" || c.sound === "coldsnap" || c.sound === "clear" ? 2 : 0.09;
     if (at - (recent.get(c.sound) ?? -9) < gap) continue;

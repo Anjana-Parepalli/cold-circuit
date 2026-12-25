@@ -41,9 +41,8 @@ test("the practice match unfolds exactly as the lessons say, under the current r
 });
 
 test("every lesson has a pink arrow, on the map or beside a part of the page", () => {
-  for (const l of LESSONS) assert.ok(pointersOf(l).length > 0 !== (l.tile !== undefined || l.want?.t === "move" || l.want?.t === "attack"), l.title);
-  const s = { ...localSession(PRACTICE).now().view, map: localSession(PRACTICE).map };
-  assert.equal(LESSONS[0].tile, s.sites.find((x) => x.owner === 0)!.pos, "the first arrow shows the player's headquarters");
+  for (const l of LESSONS) assert.ok(pointersOf(l).length > 0 !== (l.want?.t === "move" || l.want?.t === "attack"), l.title);
+  assert.equal(pointersOf(LESSONS[0])[0].target, ".coach", "the first arrow shows the tutorial's own box");
 });
 
 test("every lesson can be completed, and by one thing only", () => {

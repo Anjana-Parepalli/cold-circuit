@@ -25,7 +25,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with a pink arrow to what you should look at or click. You can skip it at any time and play the match on.
 
-**Sound.** Moves, attacks, building, research, weather and the end of a match have short sound effects. There is no music. The speaker button at the top turns them off.
+**Sound.** Moves, attacks, building, research, weather and the end of a match have short sound effects, for you and, more quietly, for your rivals. Rival turns take 1.5 seconds each, adjustable from 1 to 5, so sounds don't run into each other. There is no music. The speaker button at the top turns them off.
 
 You can reload or come back later in every mode you play yourself: the start screen offers to continue.
 
@@ -51,7 +51,7 @@ You can reload or come back later in every mode you play yourself: the start scr
 
 **The map** is irregular: coastlines, mountains, lakes and narrow necks. Movement is in four directions, and every robot and building blocks the way, including your own. You can see everything except future weather.
 
-**Running out of fuel** is dangerous but not the end. Robots can still crawl one tile, income continues, and each paid cycle repairs one missed payment.
+**Running out of fuel** is dangerous but not the end. The background of the map pulses red when your fuel lasts three more cycles or less, and faster when you can't pay. Robots can still crawl one tile, income continues, and each paid cycle repairs one missed payment.
 
 **Destroying a robot** in an attack gives you a quarter of its scrap price.
 
@@ -130,7 +130,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 93 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 96 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it
