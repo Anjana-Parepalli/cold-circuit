@@ -1,30 +1,78 @@
 # Cold Circuit — Development Record
 
-Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`; experiment detail lives in `EXPERIMENTS.md`.
+Implementation handoff and decision record.
 
-## Status (2026-12-25, 13:10 IST)
+| Document | Content |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | Specification and approved direction |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, trust, deployment, why the game runs in the browser |
+| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, proposed M3 frontend |
+| [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses and measured results |
+| [README.md](README.md) | Overview and instructions |
+
+## Status (2026-12-25, 14:00 IST)
 
 | Milestone | State |
 |---|---|
 | M0 requirements, estimates, architecture, design | Done |
 | M1 headless rules engine | Done |
 | M2 economy, environment, AI, experiments | Done, **awaiting owner review** |
-| M3 browser vertical slice | Not started |
+| M3 browser vertical slice | Not started. **Design proposed, awaiting approval** |
 | M4 factories, technology, polish | Rules exist in the engine; no UI |
 | M5 deployment, validation, article | Backend deployed early and checked; site, final validation and article to come |
 
 **Process:** the owner reviews this file and `EXPERIMENTS.md` after every milestone, and the next one starts only after that. Said on 2026-12-25; it replaces "do not wait for routine approval between milestones" in `CLAUDE.md` §2.
 
-### Needs the owner's decision
+**Current gate:** a design review by the owner and ChatGPT. No implementation, deployment or merge happens before explicit approval.
 
-1. **Rules `cc-2` differ from the approved baseline** in three numbers: contested fuel 160 per deposit (was 80), home fuel 40 (was 60), HQ health 50 (was 60). Reason: under the baseline a faction that stayed home won 43.8% of matches; under `cc-2` it wins 25.2%, which is par (X1, X3, X4).
-2. **Recycling is a new action that is not in the specification.** A faction may take apart one of its own robots for half its scrap price, which lowers upkeep by 1. It was added because starving factions almost never recovered. It only doubled recoveries (0.26 to 0.57 per match), against a predicted fivefold gain (X2). Setting `recycleRefund: null` removes it.
-3. **Starvation, not combat, ends most factions.** HQ destruction causes 17% to 23% of eliminations against a target of 40%. Recommendation: play it in the browser before tuning further, because the AI may simply be poor at finishing sieges.
+### Decisions needed
+
+**Before M3 can start**
+
+| # | Question | Recommendation |
+|---|---|---|
+| D1 | Accept the rule numbers `cc-2`? Contested fuel 160 (was 80), home fuel 40 (was 60), HQ health 50 (was 60). | Yes. With the old fuel amounts, staying home won about 43% of matches. With these it wins 25%, a fair share (X3, X4). |
+| D2 | Keep the added **recycle** action (take apart your own robot for half its price, upkeep falls by 1)? | Yes. The gain was modest (recoveries 0.26 to 0.57 per match), but it is a starving player's only direct way to lower upkeep. |
+| D3 | Accept that the browser knows the match seed, so a determined player could predict future weather? | Yes for this release. The fix is server-run matches, which is future work. |
+| D4 | Fix the duplicate-record defect (R1 below) and redeploy the backend? | Yes, first thing in M3. It changes a few lines in `parseReplay`. |
+| D5 | Include research and recycling in the M3 interface, and leave factories for M4? | Yes. Otherwise the human has fewer options than the AI, which researches regularly (about 6 technologies per four-AI match) but almost never builds factories. |
+| D6 | Approve the proposed M3 design below? | Yes |
+
+**Can wait until after the first human playtest**
+
+| # | Question | Recommendation |
+|---|---|---|
+| D7 | HQ destruction causes only 17% to 23% of eliminations, against a target of 40%. Tune further? | Play first. The AI sees only one step ahead and may just be poor at sieges. |
+| D8 | Keep the scoring formula and the public leaderboard? Both are my additions. | Keep both, and look at the formula again after playing. |
+| D9 | Should technologies have prerequisites? They have none today. | Not for this release |
+| D10 | Update `CLAUDE.md` §2 and §10, which still say not to wait for approval between milestones? | Yes. It contradicts the review gate. Only the owner edits that file. |
+
+### Discrepancies found in the design review
+
+Found by reading every source file against the specification and the earlier documents, then testing each suspicion. Nothing was changed in the code.
+
+| # | Finding | Kind | Proposed action |
+|---|---|---|---|
+| R1 | **One match can be recorded several times.** The record id is a hash of the actions exactly as sent, so reordering or adding fields inside an action gives a new id. A test without AWS stored one match three times. | Defect, on the live backend | Rebuild each action from its known fields in `parseReplay`, add a test, redeploy (D4) |
+| R2 | Through the same gap, arbitrary text inside an action is stored in DynamoDB. This record used to claim that no free text is stored. It is never displayed. | Defect | Same fix |
+| R3 | `BASELINE` is described as exactly the approved numbers, but `recycleRefund: 0.5` was added to it after X1. | Code and documents disagree | Correct the comment, or set it to `null` if D2 is no |
+| R4 | The comparison "43.8% before, 25.2% after" for stay-at-home play mixes two versions of the AI. The like-for-like figures are in X3: 42.9% to 21.7%, both at HQ 50. The conclusion still holds. | Overstated evidence | Corrected here and in the README |
+| R5 | X1 and X2 cannot be rerun exactly, because the AI version they used was never committed. X3 and X4 reproduce exactly (290 of 290 sampled matches). | Reproducibility | In future, commit before running |
+| R6 | `EXPERIMENTS.md` gives revision `ec21b63` for X1. The result files say `02a0ba6` with uncommitted changes, and they are right. | Record error | Left as it is, since the file is to be preserved. Add a correction if the owner agrees. |
+| R7 | X4 says the AI "finds no use" for Bulwarks and factories. In fact its weights almost rule them out. | Misread evidence | Treat their value as unknown |
+| R8 | `CLAUDE.md` §3 says future random outcomes are not revealed, and §5 says not to expose random state to clients. A game that runs in the browser cannot fully keep this. | Requirement against approved design | D3 |
+| R9 | §10 asks for free movement at zero fuel to be tested for exploits. Tests cover that it is legal and that recovery works, but not whether staying at zero is a good strategy. | Gap in testing | Watch for it in the playtest |
+| R10 | Earlier documents left out the `recycle` action and three map rules: HQs at least 5 steps apart, every deposit reachable, and at least 38% land. | Documentation | Corrected in the new documents |
+| R11 | `experiments/cloud-smoke.ts` imports from `tests/`, against the stated module rules. | Structure | Move the recorder into `match/` during M3 |
+| R12 | The Caldera map text says "frozen-over lake", though the lake cannot be crossed. Two code comments and one unused parameter are also misleading (`depositAccess`, `replayId`, `danger`). | Wording | Fix during M3 |
+
+**Checked and found sound:** Chrome's and Safari's JavaScript engines produced identical results for 600 maps and 60 full matches. Firefox is untested.
 
 ### AWS deployment: backend live
 
 - **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). It shows a placeholder page until M3; the match-record API behind it works (E12a).
-- The live backend runs the candidate rules `cc-2`. If the review changes them, redeploy with `cloud/deploy.sh stack`.
+- The live backend runs the candidate rules `cc-2` and has defect R1. Its address is not advertised in any game yet, and the leaderboard is empty.
+- It was deployed before the owner paused deployments. Nothing has been deployed since.
 - **Resolved fault:** the first three attempts failed with "S3 error: Access Denied" and "The security token included in the request is invalid". The cause was a stale `aws login` session: direct CLI calls still worked, but CloudFormation could not act with it. After the owner logged in again, the same read succeeded. If it returns, run `aws login` first.
 - An organization policy denies CloudFormation in us-east-1. The design does not use that region.
 
@@ -99,87 +147,14 @@ Local AWS credentials work in ap-south-1, the account already serves a CloudFron
 
 ### Decisions made during M1 and M2
 
-- `BASELINE` holds the approved numbers and never changes. `RELEASE` holds the candidate rules. Replays name a rules version, and the server accepts only released ones.
+- `BASELINE` holds the approved numbers plus the recycling refund (R3). `RELEASE` holds the candidate rules. Replays name a rules version, and the server accepts only released ones.
 - The release uses four map types with irregular outlines: Basin, Caldera (a ring around a lake), Crossing (four headlands and a hub) and Shards (broken coast).
 - The template is plain CloudFormation instead of SAM. The change was made while chasing the login fault and turned out not to be its cure; it stays because it works and needs no transform.
 - Policies act on public state and a private random stream, so the server can recompute every AI turn.
 
-## System architecture
+## Architecture and system design
 
-```mermaid
-flowchart LR
-  subgraph Browser
-    UI[React UI] --> Engine1[Rules engine]
-    UI --> AI1[AI policies]
-    AI1 --> Engine1
-  end
-  subgraph AWS["AWS, ap-south-1"]
-    CF[CloudFront] -->|static files| S3[(S3, private)]
-    CF -->|/api/*| GW[API Gateway HTTP API]
-    GW --> L[Lambda: replay and verify]
-    L --> E2[Same engine and AI]
-    L --> DB[(DynamoDB: records, leaderboard, statistics)]
-  end
-  Node[Node experiments and tests] --> E3[Same engine and AI]
-  Browser -->|HTTPS| CF
-```
-
-The game needs only the static files. If the API is down, play continues and only the record is lost.
-
-| Module | Contents | May import |
-|---|---|---|
-| `engine/` | Config, seeded RNG, maps, state, validation, transitions | nothing outside `engine/` |
-| `ai/` | Policies: a pure function of public state, seat and a private RNG | `engine/` |
-| `match/` | Match driver, replay format, verification | `engine/`, `ai/` |
-| `web/` | React UI | all of the above |
-| `cloud/` | Lambda handler, DynamoDB access, templates, deploy script | `match/`, `engine/` |
-| `experiments/` | Headless runners | `match/`, `ai/`, `engine/` |
-| `tests/` | `node --test` suites | everything |
-
-Node 24 runs the TypeScript files directly, so tests and experiments need no build step.
-
-## System design
-
-**State.** `GameState` is plain JSON: static map, remaining deposits, factions, robots, sites (HQ and factories), order, turn pointers, round, cycle, event, RNG word, result. `apply(state, action)` returns a new state and a list of events for the log and animations. It never changes its input. An invalid action throws before anything is copied.
-
-**Public view.** `observe(state)` removes the RNG word. Policies and the UI receive only this view.
-
-**Actions.** `move`, `attack`, `boost`, `build`, `construct`, `dismantle`, `research`, `pass`. One function, `validate`, decides legality; `legalActions` lists what it accepts. Movement range, AI routing and UI highlights all come from the same `reachable` function.
-
-**Randomness.** The match seed is split into independent streams: map, faction order, events, and one per AI decision (seed, turn number, seat). An AI can therefore change without shifting the weather.
-
-```mermaid
-flowchart TD
-  T[Active faction acts] --> K{HQ destroyed?}
-  K -->|yes| X[Loot, remove entities] --> V1{One faction left?}
-  V1 -->|yes| WIN[Victory]
-  V1 -->|no| N
-  K -->|no| N{Survivor still to act this cycle?}
-  N -->|yes| T
-  N -->|no| C1[1 Passive income and extraction]
-  C1 --> C2[2 Upkeep and starvation counters]
-  C2 --> C3[3 Production and spawning]
-  C3 --> C4[4 Starvation eliminations]
-  C4 --> V2{Survivors?}
-  V2 -->|one| WIN
-  V2 -->|none| ST[Stalemate]
-  V2 -->|more| R{Fifth cycle?}
-  R -->|no| T
-  R -->|yes| M{Round limit reached?}
-  M -->|yes| ST
-  M -->|no| D[Next round: flip day and night, draw event] --> T
-```
-
-**Replay format.** `{v, seed, map, seat, rivals, actions}`: rules version, match seed, map name, human seat, the three rival policy names and the human's actions only. The server builds the configuration from `v`, regenerates the map, recomputes every AI turn and rejects the record on the first illegal action. The replay ends when the match does, or when the human is eliminated. Limits: 16 KB body, at most 5 × 15 human actions.
-
-**API** (same origin, `/api/*`):
-
-| Route | Purpose |
-|---|---|
-| `POST /api/matches` | Verify a replay and store it. Idempotent: the record id is a hash of the replay. |
-| `GET /api/records` | Leaderboard and totals. |
-
-**DynamoDB** (one table, on demand): `MATCH#<id>` for the record, `BOARD#<v>` with a sortable score key for the leaderboard, `STATS#<v>` for counters. One transaction writes all three, conditional on the match being new. Players pick a generated callsign from a fixed word list, so the site stores no free text and no personal data.
+These sections moved to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) on 2026-12-25, so that each fact is kept in one place.
 
 ## Approaches
 
@@ -193,7 +168,7 @@ flowchart TD
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
-Approved as the experimental baseline, with the owner's corrections applied. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
+Approved as the experimental baseline, with the owner's corrections applied. Recycling is the exception: it was added later and awaits decision D2. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
 
 | Topic | Rule |
 |---|---|
@@ -214,7 +189,7 @@ Approved as the experimental baseline, with the owner's corrections applied. Eve
 | Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
 | Starting fleet | Harvester next to the HQ on the side of its home fuel; Raider and Bulwark two steps out, towards the middle †. |
 | Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile that is not a live deposit †. |
-| Recycling (new, see Status) | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |
+| Recycling (not approved, D2) | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |
 | Dismantling | One action; returns half the factory's scrap †. An HQ cannot be dismantled. |
 | Production | One order per site, paid at the start, no refund. The cycle in which it is ordered counts as the first †. |
 | Spawning | In the cycle the order finishes, on the first free passable neighbour in the order north, east, south, west †; otherwise it waits and tries again each paid cycle. Sites are processed by faction order, then age †. |
@@ -226,7 +201,7 @@ Approved as the experimental baseline, with the owner's corrections applied. Eve
 | Simultaneous elimination | Only starvation can do this. If nobody is left, the match is a stalemate. |
 | Maximum rounds | 15. Passive effects and victory resolve first; no event is drawn for a round that will not be played. |
 
-**Map validity.** A generated map is accepted only if: all HQs share one connected component even though HQs themselves block; every HQ has at least 3 passable neighbours; HQs stay mutually reachable when every deposit is occupied; each faction has one home fuel and one home scrap deposit within 4 steps; and nearest-rival distance and deposit access are balanced within set limits. Otherwise the generator tries the next candidate from the same seed.
+**Map validity.** A generated map is accepted only if: all HQs share one connected component even though HQs themselves block; every HQ has at least 3 passable neighbours; HQs stay mutually reachable when every deposit is occupied; each faction has one home fuel and one home scrap deposit within 4 steps; and nearest-rival distance and deposit access are balanced within set limits. The full list, with limits, is in [docs/SYSTEM_DESIGN.md §7](docs/SYSTEM_DESIGN.md#7-map-generation-and-fairness-checks). Otherwise the generator tries the next candidate from the same seed.
 
 **Paper check of the fuel numbers** (D, simplified: one Harvester that never stops, no action costs, no events). Home deposit 60, contested deposits 80:
 
@@ -266,6 +241,18 @@ Only the owner can do these: playtest, publish on Builder Center, and submit the
 - The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
 - The browser knows the match seed, so a determined player could predict weather or retry seeds. Verification proves a match is legal and reproducible, not that a human played it unaided.
 
-## Next: M3, after review
+## Proposed M3 design (not implemented)
 
-Browser vertical slice: board, selection with move and attack ranges, economy and fuel forecast, production, research, event log, new-game and result screens. Then one complete match played through in a real browser. The site is then published to the existing stack.
+The full design, with diagrams, is in [docs/SYSTEM_DESIGN.md §10](docs/SYSTEM_DESIGN.md#10-proposed-m3-frontend).
+
+- **Shape:** one React page. A match controller is the only owner of the full state. The board, panels and log receive the public view and send back actions.
+- **No rules in the interface:** highlights, disabled buttons and the fuel outlook come from the engine's own functions.
+- **Rivals** run on the main thread, paced at about 0.6 s per turn, with a skip button.
+- **Records:** the finished match is sent to the existing API. If that fails, the game still shows the result and offers a retry.
+- **Resume:** the unfinished replay is kept in the browser and replayed on return.
+- **Order of work:** (1) fix R1 with a test, (2) controller with tests, (3) board and selection, (4) panels, (5) results and API, (6) a complete match in a real browser, (7) publish after approval.
+- **Done when** a person can finish a match against three rivals at the public URL, can see why any action is unavailable, gets a clear result, and the match is recorded.
+
+## Next
+
+Stopped for the design review. Work resumes only when the owner approves D1 to D6 or changes them.
