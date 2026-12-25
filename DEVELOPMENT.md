@@ -83,6 +83,8 @@ The owner expected "Online" to be a lobby for friends, but it was one person aga
 
 **Checks, on this laptop:** 105 of 105 tests, 9 of them new (seats, races, expiry, privacy, stand-in, secrecy, matches begun before this change). Two people in separate browsers played whole matches in Chrome, Firefox and WebKit, with a reload and a lost answer. In all three, a third person closed the page, an AI took over, and they came back. **Not tested:** real people on separate networks, real phones, Safari itself, many matches at once.
 
+**Deployed** on 25 December at 21:51 IST from `2596336`, server and site. On the live site, two separate Chrome browsers played a private match to its end (72 actions), and in Firefox an AI took over 62 seconds after a friend had closed the page, until they came back. Controls and the tutorial pass in WebKit. In 812 requests the function took 4 ms at the median, 45 ms for 95% and 237 ms at most, with no errors logged. The public records were not touched.
+
 No rule, number or AI weight changed, and no experiment was run.
 
 ### Follow-up: low-fuel warning
