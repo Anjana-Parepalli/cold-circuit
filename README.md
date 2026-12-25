@@ -177,7 +177,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 ## Limitations
 
 - **Human feedback has only begun.** Nothing here proves that the game is balanced or fun.
-- Online multiplayer is new. Only automated browsers have played it against each other, friends' moves can take about two seconds to appear, and there is no turn timer.
+- Online multiplayer is new. Beyond automated browsers, only the owner has tried it, and it worked. Friends' moves can take about two seconds to appear, and there is no turn timer.
 - Online play needs a connection for every action. Local play needs one only to load the page.
 - Local matches keep no secrets: whoever controls the device can look ahead. They never enter the records.
 - The AI looks one action ahead. It rarely builds factories or Bulwarks, and pairs up Raiders only by accident. Its code is public and mostly predictable.
@@ -186,7 +186,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 
 ## Roadmap
 
-- **Next:** a match between real people on separate networks, and the technical article ([draft](DRAFT.md)). Balance changes need the owner's approval and a new experiment.
+- **Next:** the technical article ([draft](DRAFT.md)), and more online matches between real people. Balance changes need the owner's approval and a new experiment.
 - **Later:** fog of war, robot customisation, stronger AI.
 
 ## Hackathon

@@ -158,7 +158,7 @@ Reviewing mattered. The first proposal let the browser know the seed in public m
 - **Balance for people is unproven.** Nearly all my evidence comes from AI players, and I'm the only person whose feedback has shaped the game so far.
 - **Combat rarely decides a match.** Only about one elimination in five comes from destroying a headquarters. Most factions run out of fuel. I was aiming for 40%.
 - **Factories are untested.** The AI hardly ever builds one, so I can't say what they're worth to you.
-- **Online multiplayer is brand new.** Up to four friends can meet in a private lobby with a code. So far only automated browsers have played it against each other, moves take up to two seconds to appear, and there's no turn timer.
+- **Online multiplayer is brand new.** Up to four friends can meet in a private lobby with a code. I've tried it with a friend and it works, but it hasn't had more testing by real people than that. Moves take up to two seconds to appear, and there's no turn timer.
 - **There has been no load test**, and phone play has only been tested in simulated phone-sized browsers.
 
 ## Try it
