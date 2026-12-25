@@ -48,6 +48,10 @@ Implementation handoff and decision record.
 
 **Checks:** 85 of 85 tests; whole matches through clicks in Chrome (solo, hot seat, online, spectator, controls), Firefox (solo, spectator, controls) and WebKit (hot seat, spectator, controls) on this laptop. Once, with every browser test running at the same time, Firefox took over 0.4 seconds to skip. Alone it takes under 0.1 seconds, so the test now allows 1 second.
 
+**Deployed** on 25 December from commit `599e401`, as the owner approved, and merged into `main` with PR #2. **On the live site:** 38 of 38 backend checks (`e12b-live-20261225T134806Z.json`), an online action answered in 96 ms (median); solo and spectator in Chrome and Firefox, hot seat and spectator in WebKit, controls in Chrome; matches begun under `cc-2` and `cc-3` continue under their own rules. Full online matches were played only on this laptop, to keep test matches out of the public records.
+
+**Not tested:** Safari itself, a physical phone, how a person experiences the new rules.
+
 ## M4, first round: the owner's playtest feedback
 
 | Request | Done |
