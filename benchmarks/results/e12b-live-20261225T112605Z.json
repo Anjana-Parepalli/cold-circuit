@@ -1,0 +1,203 @@
+{
+ "at": "2026-12-25T11:26:05.135Z",
+ "site": "https://dk8lykm3b87vq.cloudfront.net",
+ "checks": [
+  {
+   "name": "caldera: a match starts",
+   "ok": true
+  },
+  {
+   "name": "crossing: a match starts",
+   "ok": true
+  },
+  {
+   "name": "basin: a match starts",
+   "ok": true
+  },
+  {
+   "name": "shards: a match starts",
+   "ok": true
+  },
+  {
+   "name": "caldera: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "caldera: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "caldera: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "crossing: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "crossing: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "crossing: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "caldera: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "basin: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "basin: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "caldera: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "basin: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "caldera: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "caldera: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "shards: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "shards: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "shards: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "crossing: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "shards: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "crossing: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "basin: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "basin: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "shards: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "crossing: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "crossing: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "basin: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "basin: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "shards: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "shards: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "the old route for finished matches is gone",
+   "ok": true
+  },
+  {
+   "name": "the API answers only through CloudFront",
+   "ok": true
+  },
+  {
+   "name": "nothing above touched the public statistics",
+   "ok": true
+  },
+  {
+   "name": "database: five closings at once record the match once",
+   "ok": true
+  },
+  {
+   "name": "database: the stored match passes its audit again",
+   "ok": true
+  },
+  {
+   "name": "database: a second match cannot take the same id",
+   "ok": true
+  }
+ ],
+ "latency": {
+  "records": {
+   "n": 2,
+   "medianMs": 336,
+   "p95Ms": 562,
+   "maxMs": 587
+  },
+  "create": {
+   "n": 4,
+   "medianMs": 561,
+   "p95Ms": 826,
+   "maxMs": 871
+  },
+  "act": {
+   "n": 40,
+   "medianMs": 100,
+   "p95Ms": 137,
+   "maxMs": 144
+  },
+  "repeat": {
+   "n": 16,
+   "medianMs": 117,
+   "p95Ms": 152,
+   "maxMs": 164
+  },
+  "resume": {
+   "n": 8,
+   "medianMs": 73,
+   "p95Ms": 192,
+   "maxMs": 237
+  },
+  "race": {
+   "n": 20,
+   "medianMs": 104,
+   "p95Ms": 180,
+   "maxMs": 453
+  },
+  "refuse": {
+   "n": 34,
+   "medianMs": 50,
+   "p95Ms": 101,
+   "maxMs": 103
+  }
+ },
+ "repeatedAfterRateLimit": 1
+}

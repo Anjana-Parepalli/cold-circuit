@@ -1,0 +1,14 @@
+import { createHandler } from "../../cloud/handler.ts";
+import { record } from "../../tests/helpers.ts";
+const saved: any[] = [], ids = new Set<string>();
+const store = { async save(r: any) { if (ids.has(r.id)) return false; ids.add(r.id); saved.push(r); return true; }, async records() { return { board: [], totals: {} as any }; } };
+const h = createHandler(store as any, undefined);
+const post = (replay: unknown) => h({ headers: {}, rawPath: "/api/matches", requestContext: { http: { method: "POST" } }, body: JSON.stringify({ callsign: [0, 0], replay }) } as any);
+const { replay } = record(9500, "basin", 0);
+const show = async (n: string, r: unknown) => { const x = await post(r); const b = JSON.parse(x.body as string); console.log(n.padEnd(34), x.statusCode, "fresh", b.fresh, "id", b.id?.slice(0, 8), b.error ?? ""); };
+await show("original", replay);
+await show("same again", replay);
+await show("top-level key order changed", { actions: replay.actions, rivals: replay.rivals, seat: replay.seat, map: replay.map, seed: replay.seed, v: replay.v });
+await show("key order inside actions changed", { ...replay, actions: replay.actions.map((a) => Object.fromEntries(Object.entries(a).reverse())) });
+await show("extra text field in one action", { ...replay, actions: replay.actions.map((a, i) => (i ? a : { ...a, note: "arbitrary text" })) });
+console.log("records stored for one match:", saved.length, "| free text stored:", saved.some((r) => r.replay.includes("arbitrary text")));

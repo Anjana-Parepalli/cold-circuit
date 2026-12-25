@@ -1,0 +1,97 @@
+import { useEffect, useMemo, useState } from "react";
+import { MAP_INFO, MAP_NAMES, type MapName } from "../engine/maps.ts";
+import { seeded } from "../engine/rng.ts";
+import { newMatch } from "../engine/state.ts";
+import type { Replay } from "../match/replay.ts";
+import { CURRENT, type Seat, rulesFor } from "../match/session.ts";
+import { Board, Emblem } from "./Board.tsx";
+import { type Records, loadRecords } from "./online.ts";
+import { Rules } from "./Rules.tsx";
+import { savedLocal, savedOnline } from "./saved.ts";
+import { FACTIONS, SEATS } from "./text.ts";
+
+type Mode = "solo" | "hotseat" | "online";
+export type Choice = { mode: "online"; map: MapName } | { mode: "local"; replay: Replay };
+
+const MODES: { id: Mode; name: string; blurb: string }[] = [
+  { id: "solo", name: "Solo", blurb: "You against two or three rivals, on this device." },
+  { id: "hotseat", name: "Hot seat", blurb: "Several people take turns on this device. Rivals can fill the other seats." },
+  { id: "online", name: "Online", blurb: "You against three rivals. The server runs the match, so nobody can look ahead, and the result joins the records." },
+];
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+const CASTS: Record<"solo" | "hotseat", Seat[]> = { solo: ["human", "warlord", "tycoon", "engineer"], hotseat: ["human", "human", "warlord", "engineer"] };
+
+interface Props { waiting: boolean; trouble: string | null; onStart: (c: Choice) => void; onResume: (which: "local" | "online") => void }
+
+export function Setup({ waiting, trouble, onStart, onResume }: Props) {
+  const [mode, setMode] = useState<Mode>("solo"), [map, setMap] = useState<MapName>("basin"), [seed, setSeed] = useState(newSeed), [casts, setCasts] = useState(CASTS), [count, setCount] = useState(4);
+  const [records, setRecords] = useState<Records | "none" | null>(null), [saved] = useState(() => ({ local: savedLocal(), online: savedOnline() }));
+  const seats: Seat[] = mode === "online" ? ["human", "warlord", "tycoon", "engineer"] : casts[mode].slice(0, count);
+  const people = seats.filter((s) => s === "human").length, wrong = mode === "hotseat" && people < 2 ? "Give at least two seats to people." : null;
+  useEffect(() => { if (mode === "online" && !records) loadRecords().then(setRecords, () => setRecords("none")); }, [mode, records]);
+
+  const setup = { v: CURRENT, map, seats }, cfg = rulesFor(setup);
+  const preview = useMemo(() => newMatch({ cfg, chance: seeded(seed), map }), [seed, map, seats.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cast = (i: number, seat: Seat) => {
+    if (mode === "online") return;
+    const next = casts[mode].slice();
+    // One person plays solo: taking a seat gives the old one to the rival who was there.
+    if (mode === "solo" && seat === "human") { const old = next.indexOf("human"); next[old] = next[i]; }
+    next[i] = seat;
+    setCasts({ ...casts, [mode]: next });
+  };
+  const resize = (n: number) => {
+    setCount(n);
+    // Nobody may lose their seat when the fourth faction goes.
+    if (n === 3) setCasts(Object.fromEntries(Object.entries(casts).map(([k, c]) => [k, c[3] === "human" ? [...c.slice(0, 2), "human", c[2] === "human" ? "warlord" : c[2]] : c])) as typeof casts);
+  };
+  const start = () => onStart(mode === "online" ? { mode, map } : { mode: "local", replay: { format: 2, v: CURRENT, seed, map, seats, actions: [] } });
+
+  return (
+    <main className="setup">
+      <section className="intro">
+        <h1>Cold Circuit</h1>
+        <p className="lead">Four robot factions, one frozen coast, and not enough fuel for everyone. Upkeep climbs every other round, so staying home only delays the end. The last faction standing wins.</p>
+        {(saved.local || saved.online) && <div className="resume">
+          {saved.local && <button type="button" onClick={() => onResume("local")}>Continue your match on this device</button>}
+          {saved.online && <button type="button" disabled={waiting} onClick={() => onResume("online")}>Continue your online match</button>}
+        </div>}
+        <fieldset className="modes"><legend>How do you want to play?</legend>
+          {MODES.map((m) => <label key={m.id}><input type="radio" name="mode" checked={mode === m.id} onChange={() => setMode(m.id)} /><span><b>{m.name}</b>{m.blurb}</span></label>)}
+        </fieldset>
+        <fieldset className="maps"><legend>Map</legend>
+          {MAP_NAMES.map((m) => <label key={m}><input type="radio" name="map" checked={map === m} onChange={() => setMap(m)} /><span>{MAP_INFO[m].title}</span></label>)}
+        </fieldset>
+        {mode !== "online" && <>
+          <fieldset className="count"><legend>Factions</legend>{[3, 4].map((n) => <label key={n}><input type="radio" name="count" checked={count === n} onChange={() => resize(n)} /><span>{n}</span></label>)}</fieldset>
+          <ul className="seats">{seats.map((seat, i) => <li key={i}>
+            <Emblem f={i} size={20} /><label htmlFor={`seat${i}`}>{FACTIONS[i]}</label>
+            <select id={`seat${i}`} value={seat} onChange={(e) => cast(i, e.target.value as Seat)}>
+              {(Object.keys(SEATS) as Seat[]).map((s) => <option key={s} value={s} disabled={s !== "human" && seat === "human" && people === 1}>{s === "human" && mode === "solo" ? "You" : SEATS[s].name}</option>)}
+            </select><small>{seat === "human" && mode === "solo" ? "Your faction" : SEATS[seat].blurb}</small>
+          </li>)}</ul>
+          <div className="seed"><label htmlFor="seed">Seed</label><input id="seed" inputMode="numeric" value={seed} onChange={(e) => setSeed(Math.min(0xffffffff, Number(e.target.value.replace(/\D/g, "")) || 0))} /><button type="button" onClick={() => setSeed(newSeed())}>New seed</button><small>The same seed and seats give the same map, turn order and weather.</small></div>
+        </>}
+        {mode === "online" && <RecordsPanel records={records} />}
+        {trouble && <p className="trouble" role="alert">{trouble}</p>}
+        <div className="go">
+          <button type="button" className="primary" disabled={waiting || wrong !== null} onClick={start}>{waiting ? "Contacting the server" : "Start match"}</button><Rules cfg={cfg} />
+          <small>{wrong ?? ((mode === "online" ? saved.online : saved.local) ? "Starting a new match replaces the one you can continue." : "")}</small>
+        </div>
+      </section>
+      <figure className="preview"><Board state={preview} cfg={cfg} label={`Map preview: ${MAP_INFO[map].title}`} /><figcaption><b>{MAP_INFO[map].title}</b> {MAP_INFO[map].blurb}{mode === "online" && " This is an example. The server draws a new version for each match."}</figcaption></figure>
+    </main>
+  );
+}
+
+function RecordsPanel({ records }: { records: Records | "none" | null }) {
+  if (records === null) return <p className="records">Loading the online records</p>;
+  if (records === "none") return <p className="records">The online records are not available right now.</p>;
+  const { totals: t, recent } = records;
+  if (!t.matches) return <p className="records">No online match has been finished under these rules yet. Yours would be the first.</p>;
+  const how = (o: string, cause: string | null) => (o === "victory" ? "Won" : o === "stalemate" ? "Stalemate" : cause === "hq" ? "Headquarters lost" : "Out of fuel");
+  return <div className="records">
+    <p>{t.matches} verified online {t.matches === 1 ? "match" : "matches"}: {t.victory} won, {t.defeat} lost, {t.stalemate} without a winner. People lasted {(t.rounds / t.matches).toFixed(1)} rounds on average.</p>
+    <table><caption>Latest matches</caption><thead><tr><th>Map</th><th>Result</th><th>Rounds</th></tr></thead><tbody>{recent.slice(0, 5).map((r) => <tr key={r.at}><td>{MAP_INFO[r.map].title}</td><td>{how(r.outcome, r.cause)}</td><td>{r.rounds}</td></tr>)}</tbody></table>
+  </div>;
+}
