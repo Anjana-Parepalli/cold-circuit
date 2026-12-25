@@ -2,11 +2,10 @@
 
 Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`; experiment detail lives in `EXPERIMENTS.md`.
 
-## Status (2026-12-25, about 12:30 IST)
+## Status (2026-12-25)
 
-- **Milestone M0, first part, done:** requirements review, workload and resource estimates.
-- **Waiting for the owner:** approval of the approach and the proposed rules below. Nothing marked *Proposed* is a confirmed requirement. No game code exists and no infrastructure has been created.
-- The directory is not a git repository yet.
+- **M0 done:** requirements review, workload estimate (W0), architecture and system design below. Approved by the owner in `CLAUDE.md` §10, with corrections to maps and occupancy that are folded in here.
+- **In progress:** M1 headless engine.
 
 ## Submission facts (checked 2026-12-25)
 
@@ -19,11 +18,11 @@ Sources: the [Unstop listing](https://unstop.com/hackathons/aws-winter-league-20
 
 ## Findings from the requirements review
 
-1. **Exact map fairness is impossible with three factions on a square grid**, because a square has no three-way rotational symmetry. Four factions allow exact four-way symmetry. With three, fairness can only be approximated and tested (E02).
+1. **Fairness is measured, not assumed.** The first draft argued for exact four-way symmetry on a square. The owner corrected this: footprints are irregular, and fairness is judged by path distances, deposit access and measured seat and turn-order bias (E02).
 2. **The action budget sets the map size.** With one action per faction per cycle, a 12-round match gives the human 60 actions in total. Moving a squad of 3 across a 12-tile path at mobility 4 takes 9 of them; across 24 tiles, 18.
 3. **A bigger fleet does not act more often.** It adds options, passive extraction and upkeep. Robot value must come from position and passive effects, so E05 matters more than the cap's exact value.
 4. **"Per owner turn or per cycle" hardly matters for production.** Each surviving faction gets exactly one turn per cycle, so the two clocks differ by at most one step.
-5. **HQ production has to move into P0.** CLAUDE.md §9 lists production under P1, but without any manufacturing scrap has no use. Factories can stay in P1 as extra production sites running the same code.
+5. **HQ production belongs in P0** (adopted in CLAUDE.md §9). Factories are extra production sites running the same code.
 6. **Zero fuel can deadlock.** If moving costs fuel and upkeep takes everything first, a starving faction can never reach a deposit. A recovery rule is needed (see the fuel rows below).
 
 ## Workload and resource estimates
@@ -63,6 +62,83 @@ Prices are ap-south-1 list prices recorded by the Frost & Foundry project on 202
 
 Local AWS credentials work in ap-south-1, the account already serves a CloudFront site, and the Lambda concurrency limit is 1,000 (M, read-only checks).
 
+## System architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[React UI] --> Engine1[Rules engine]
+    UI --> AI1[AI policies]
+    AI1 --> Engine1
+  end
+  subgraph AWS["AWS, ap-south-1"]
+    CF[CloudFront] -->|static files| S3[(S3, private)]
+    CF -->|/api/*| GW[API Gateway HTTP API]
+    GW --> L[Lambda: replay and verify]
+    L --> E2[Same engine and AI]
+    L --> DB[(DynamoDB: records, leaderboard, statistics)]
+  end
+  Node[Node experiments and tests] --> E3[Same engine and AI]
+  Browser -->|HTTPS| CF
+```
+
+The game needs only the static files. If the API is down, play continues and only the record is lost.
+
+| Module | Contents | May import |
+|---|---|---|
+| `engine/` | Config, seeded RNG, maps, state, validation, transitions | nothing outside `engine/` |
+| `ai/` | Policies: a pure function of public state, seat and a private RNG | `engine/` |
+| `match/` | Match driver, replay format, verification | `engine/`, `ai/` |
+| `web/` | React UI | all of the above |
+| `cloud/` | Lambda handler, DynamoDB access, templates, deploy script | `match/`, `engine/` |
+| `experiments/` | Headless runners | `match/`, `ai/`, `engine/` |
+| `tests/` | `node --test` suites | everything |
+
+Node 24 runs the TypeScript files directly, so tests and experiments need no build step.
+
+## System design
+
+**State.** `GameState` is plain JSON: static map, remaining deposits, factions, robots, sites (HQ and factories), order, turn pointers, round, cycle, event, RNG word, result. `apply(state, action)` returns a new state and a list of events for the log and animations. It never changes its input. An invalid action throws before anything is copied.
+
+**Public view.** `observe(state)` removes the RNG word. Policies and the UI receive only this view.
+
+**Actions.** `move`, `attack`, `boost`, `build`, `construct`, `dismantle`, `research`, `pass`. One function, `validate`, decides legality; `legalActions` lists what it accepts. Movement range, AI routing and UI highlights all come from the same `reachable` function.
+
+**Randomness.** The match seed is split into independent streams: map, faction order, events, and one per AI decision (seed, turn number, seat). An AI can therefore change without shifting the weather.
+
+```mermaid
+flowchart TD
+  T[Active faction acts] --> K{HQ destroyed?}
+  K -->|yes| X[Loot, remove entities] --> V1{One faction left?}
+  V1 -->|yes| WIN[Victory]
+  V1 -->|no| N
+  K -->|no| N{Survivor still to act this cycle?}
+  N -->|yes| T
+  N -->|no| C1[1 Passive income and extraction]
+  C1 --> C2[2 Upkeep and starvation counters]
+  C2 --> C3[3 Production and spawning]
+  C3 --> C4[4 Starvation eliminations]
+  C4 --> V2{Survivors?}
+  V2 -->|one| WIN
+  V2 -->|none| ST[Stalemate]
+  V2 -->|more| R{Fifth cycle?}
+  R -->|no| T
+  R -->|yes| M{Round limit reached?}
+  M -->|yes| ST
+  M -->|no| D[Next round: flip day and night, draw event] --> T
+```
+
+**Replay format.** `{v, seed, map, seat, rivals, actions}`: rules version, match seed, map name, human seat, the three rival policy names and the human's actions only. The server builds the configuration from `v`, regenerates the map, recomputes every AI turn and rejects the record on the first illegal action. The replay ends when the match does, or when the human is eliminated. Limits: 16 KB body, at most 5 × 15 human actions.
+
+**API** (same origin, `/api/*`):
+
+| Route | Purpose |
+|---|---|
+| `POST /api/matches` | Verify a replay and store it. Idempotent: the record id is a hash of the replay. |
+| `GET /api/records` | Leaderboard and totals. |
+
+**DynamoDB** (one table, on demand): `MATCH#<id>` for the record, `BOARD#<v>` with a sortable score key for the leaderboard, `STATS#<v>` for counters. One transaction writes all three, conditional on the match being new. Players pick a generated callsign from a fixed word list, so the site stores no free text and no personal data.
+
 ## Approaches
 
 | | A. One TypeScript engine, runs in the browser | B. Python engine on Lambda |
@@ -71,38 +147,43 @@ Local AWS credentials work in ap-south-1, the account already serves a CloudFron
 | Strengths | One rules implementation for browser, experiments and Lambda. No wait per action. The game stays playable if the API fails. | Familiar from the previous project. Server is authoritative from day one, which suits multiplayer. |
 | Costs | Less AWS surface to write about. Multiplayer later needs the engine hosted on a server, which the replay function already demonstrates. | Two languages, a state codec, session storage and concurrency control before the first playable match. Highest deadline risk. |
 
-**Recommended: A.** Deterministic replay is already a requirement (CLAUDE.md §4), so verification adds little work and gives AWS a real job.
+**Decision: A, approved by the owner on 2026-12-25.** Deterministic replay is already a requirement (CLAUDE.md §4), so verification adds little work and gives AWS a real job.
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
-Numbers are provisional and will live in one config file.
+Approved as the experimental baseline, with the owner's corrections applied. Every number lives in `engine/config.ts`. Rows marked † were my call because neither document settled them.
 
-| Topic | Proposal |
+| Topic | Rule |
 |---|---|
-| Factions, map | 4 factions (1 human, 3 AI) on a 15×15 map with exact four-way symmetry. The engine accepts 3 or 4. E01 compares 13, 15 and 19. |
-| Turn order | One seeded order for the whole match. An eliminated faction's remaining turn is skipped. A cycle ends when every survivor has had its turn. |
-| Movement | Every passable tile costs 1. Enemy units and structures block the path; friendly ones can be passed but not stopped on. |
-| End of cycle, in order | Passive income and extraction; upkeep; production and spawning; starvation eliminations; victory check. |
-| End of round, after that | Day/night flips; pressure rises; the next round's event is drawn and shown; then the maximum-round check. Passive effects therefore resolve before a stalemate. |
+| Factions | 4 by default (1 human, 3 AI). The engine accepts 3 or 4. |
+| Map | 15×15 backing array with an irregular footprint. Void, mountain and water are impassable. Generated from a seed and a map name, then checked (see "Map validity"). |
+| Turn order | One seeded order for the whole match; eliminated factions are skipped. If the last faction to act is eliminated before its turn, the cycle ends after the last survivor acts. |
+| Movement | Every passable tile costs 1. **Every robot and structure blocks, friendly or not.** |
+| Range modifiers | Base mobility, +1 Treads, −1 Blizzard, never below 1. |
 | Passive income, stocks | Start with 40 fuel and 40 scrap; 3 fuel and 2 scrap per cycle. |
-| Upkeep per cycle | 1 for the HQ, 1 per robot, +1 every 2 rounds, +1 at night. |
-| Extraction | 4 per cycle from the occupied deposit, never more than remains. Boost adds 2 to that robot's next extraction, fuel deposits only, no stacking. |
+| Upkeep per cycle | 1 + robots + floor(completed rounds ÷ 2) + 1 at night + 2 in a Cold Snap − 1 with Burners, never below 1 †. |
+| Extraction | 4 per cycle (+1 Drills), never more than remains. Boost adds 2 to that robot's next extraction, live fuel deposits only, no stacking; moving away loses it †. |
 | Empty deposit | Becomes ordinary ground. |
 | Fuel cost of actions | Move 1, attack 1, everything else 0. |
-| Recovery at zero fuel | Any robot may still crawl 1 tile for free. Attacks need fuel. |
-| Starvation | A cycle with unpaid upkeep takes the remaining fuel and adds 1 to a counter; a paid cycle removes 1. Elimination at 5. Removing 1 instead of resetting closes the pay-once loophole. |
-| Damage | max(1, base + technology − distance falloff − shield). |
-| Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3; Bulwark 20/3/1/2/35/3, reduces damage by 2 for itself and adjacent friends, no stacking. |
-| Starting fleet | 1 Harvester, 1 Raider, 1 Bulwark. |
-| Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile. |
-| Production | One order at a time per site, paid at the start, no refund. Advances once per cycle and pauses during a shortfall. Spawns on a free adjacent tile; waits if there is none. |
-| Robot cap | 8, counting orders in progress. |
-| Technology | Scrap only. Two unlocks (Mortar, Bulwark) and five upgrades: +1 mobility, +1 extraction, +1 damage, −1 damage taken, −1 upkeep. |
-| Events | Clear; Blizzard (mobility −1, minimum 1; Mortar range −1); Cold Snap (upkeep +2). Total event chance 25% by day, 55% at night. |
-| HQ destroyed | The attacker takes half of both reserves, rounded down. All of the loser's units and structures are removed. |
-| Starved out | Nobody receives loot; removal is the same. |
-| Simultaneous elimination | Only starvation can do this. If it removes every remaining faction, the match is a stalemate. |
-| Maximum rounds | 15. |
+| Emergency movement | At exactly zero fuel a robot may move 1 tile free. Attacks need fuel. |
+| Starvation | Unpaid upkeep takes the remaining fuel, adds 1 to the counter and skips that faction's production step. Paid upkeep removes 1. Elimination at 5. |
+| Damage | max(1, base + Rounds − falloff − shield − Plating). |
+| Shield and Plating | Reduce damage to robots only, not to structures †. A Bulwark covers itself and its four neighbours; several do not stack. |
+| Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
+| Starting fleet | Harvester next to the HQ on the side of its home fuel; Raider and Bulwark two steps out, towards the middle †. |
+| Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile that is not a live deposit †. |
+| Dismantling | One action; returns half the factory's scrap †. An HQ cannot be dismantled. |
+| Production | One order per site, paid at the start, no refund. The cycle in which it is ordered counts as the first †. |
+| Spawning | In the cycle the order finishes, on the first free passable neighbour in the order north, east, south, west †; otherwise it waits and tries again each paid cycle. Sites are processed by faction order, then age †. |
+| Robot cap | 8, counting orders in progress. Losing a site frees its slot. |
+| Technology | Scrap only, one action, each once: unlock Mortar; Treads +1 mobility; Drills +1 extraction; Rounds +1 damage; Plating −1 damage taken; Burners −1 upkeep. |
+| Events | Clear; Blizzard (mobility −1, Mortar range −1); Cold Snap (upkeep +2). Chance 25% by day (15 / 10) and 55% at night (30 / 25) †. Round 1 is always clear †. |
+| HQ destroyed | The attacker takes half of each reserve, rounded down. The loser's robots, structures and orders are removed. |
+| Starved out | No loot; removal is the same. |
+| Simultaneous elimination | Only starvation can do this. If nobody is left, the match is a stalemate. |
+| Maximum rounds | 15. Passive effects and victory resolve first; no event is drawn for a round that will not be played. |
+
+**Map validity.** A generated map is accepted only if: all HQs share one connected component even though HQs themselves block; every HQ has at least 3 passable neighbours; HQs stay mutually reachable when every deposit is occupied; each faction has one home fuel and one home scrap deposit within 4 steps; and nearest-rival distance and deposit access are balanced within set limits. Otherwise the generator tries the next candidate from the same seed.
 
 **Paper check of the fuel numbers** (D, simplified: one Harvester that never stops, no action costs, no events). Home deposit 60, contested deposits 80:
 
@@ -136,4 +217,5 @@ Only the owner can do these: playtest, publish on Builder Center, and submit the
 
 - No game has been simulated. Balance figures are arithmetic, and W0 is a synthetic proxy.
 - Session length rests on an assumed 10 to 20 s per human action.
-- The Challenge 1 and 2 status is unknown to this record.
+- The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
+- The browser knows the match seed, so a determined player could predict weather or retry seeds. Verification proves a match is legal and reproducible, not that a human played it unaided.
