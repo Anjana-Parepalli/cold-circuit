@@ -800,6 +800,7 @@ flowchart TB
   TREE["TechTree.tsx, tree.ts<br/>starters above, advanced below"]:::live
   SPEED["Speed.tsx<br/>seconds per AI turn"]:::live
   COACH["Coach.tsx, Pointers.tsx, tutorial.ts<br/>guided practice match"]:::live
+  SOUND["sound.ts, SoundButton.tsx<br/>sound effects"]:::live
   ODDS["Odds.tsx<br/>chances for the next round"]:::live
   SKY["Sky.tsx<br/>snow and frost over the map"]:::live
   RES["Result.tsx<br/>outcome and statistics"]:::live
@@ -818,6 +819,7 @@ flowchart TB
   MATCH --> ODDS
   MATCH --> SPEED
   MATCH --> COACH
+  MATCH --> SOUND
   MATCH --> SKY
   MATCH --> RES
   MATCH --> RULES
@@ -846,6 +848,8 @@ flowchart TB
 **Tutorial.** `web/tutorial.ts` holds a normal match with a fixed seed and 14 lessons. Seven lessons ask for one exact action, one asks to look at a rival, the others only explain. While a lesson is open, `act` refuses every other action, so the match always unfolds the same way and the texts can refer to what really happens: a rival Harvester is destroyed in the fifth turn and a blizzard follows. The rivals are the normal AI. No rule is changed or suspended. Every lesson has a pink arrow: `Board.tsx` draws it for tiles, and `Pointers.tsx` lays it over the page for everything else, follows its target when the page scrolls or changes size, and hides it when the target is out of view. A test plays the script under the current rules and fails if a rule change breaks a lesson. The practice match is not saved and leaves a saved match alone.
 
 **AI speed.** A slider and a box set 0 to 5 seconds per AI turn; the browser remembers it. The wait reads the setting continuously, so a change, a pause or a skip works in the middle of a turn. At 0 a player's rivals move at once, while a spectator still sees every turn for a moment.
+
+**Sound.** `web/sound.ts` turns a turn's events into at most one sound of each kind (`cuesOf`) and computes the sounds with the Web Audio API (`render`), so there are no audio files and nothing to download. Rivals sound half as loud as people. A warning sounds only when a person's own faction misses a payment. When turns pass faster than the ear can follow (under 0.15 seconds each, or skipped), only a person's own action, the weather, eliminations and the end are heard. Browsers allow sound only after a click or key press; the click that starts a match is enough. Nothing in the rules knows about sound.
 
 **Spectator mode.** AI factions fill every seat. The match is computed at the start and shown turn by turn, with pause, single steps and skip. Any faction can be inspected. It never touches the saved match, the server or the records.
 

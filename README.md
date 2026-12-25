@@ -25,6 +25,8 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with a pink arrow to what you should look at or click. You can skip it at any time and play the match on.
 
+**Sound.** Moves, attacks, building, research, weather and the end of a match have short sound effects. There is no music. The speaker button at the top turns them off.
+
 You can reload or come back later in every mode you play yourself: the start screen offers to continue.
 
 ## How the game works
@@ -128,7 +130,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 88 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 93 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it

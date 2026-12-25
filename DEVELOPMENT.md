@@ -52,6 +52,14 @@ The owner asked for the pink arrows in every step, not only for pieces on the ma
 
 **Deployed** on 25 December from commit `7bccee5` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** the tutorial in Chrome, Firefox and WebKit (phone size), and the controls in Chrome.
 
+### Follow-up: sound effects
+
+The owner asked for basic audio for moving, researching, weather and so on, without music. There are 20 short effects: moving, two kinds of attack, destruction, ordering, building, scrapping, boosting, research, a finished robot, a missed payment, an elimination, three kinds of weather, a person's turn, a refused choice, and three endings. A speaker button turns them off and is remembered on the device. They are computed in the browser, so there are no audio files and no licences. No rule, number or AI weight changed, and no experiment was run.
+
+**Choices made during implementation, for the owner to check:** sound is on at first; rivals are half as loud; weather sounds once when a round begins, not all the time; there is a switch but no volume control.
+
+**Checks, on this laptop:** 93 of 93 tests. `tests/browser/sound.ts` measured every sound in Chrome, Firefox and WebKit: all are audible, none distorts, none runs on. The controls script checks that a move starts a sound, that the switch silences everything, and that it survives a reload. **Not tested:** how the sounds seem to a person, because no one has listened to them yet, and Safari or a phone, which have their own rules for sound.
+
 ## M4, second round: the owner's playtest feedback
 
 | Request | Done |
