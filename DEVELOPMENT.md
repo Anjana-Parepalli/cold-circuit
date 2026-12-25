@@ -60,6 +60,8 @@ The owner asked for basic audio for moving, researching, weather and so on, with
 
 **Checks, on this laptop:** 93 of 93 tests. `tests/browser/sound.ts` measured every sound in Chrome, Firefox and WebKit: all are audible, none distorts, none runs on. The controls script checks that a move starts a sound, that the switch silences everything, and that it survives a reload. **Not tested:** how the sounds seem to a person, because no one has listened to them yet, and Safari or a phone, which have their own rules for sound.
 
+**Deployed** on 25 December from commit `f89be2b` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** controls with sound in Chrome and Firefox, the tutorial in Chrome and WebKit (phone size), and a solo match in WebKit.
+
 ## M4, second round: the owner's playtest feedback
 
 | Request | Done |
