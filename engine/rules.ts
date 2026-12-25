@@ -14,6 +14,7 @@ export type GameEvent =
   | { k: "order"; f: number; site: number; pos: number; robot: RobotType }
   | { k: "construct"; f: number; pos: number }
   | { k: "dismantle"; f: number; pos: number; refund: number }
+  | { k: "recycle"; f: number; pos: number; robot: RobotType; refund: number }
   | { k: "research"; f: number; tech: TechId }
   | { k: "pass"; f: number }
   | { k: "economy"; f: number; fuel: number; scrap: number; upkeep: number; paid: boolean; starvation: number }
@@ -139,6 +140,9 @@ export function validate(s: PublicState, cfg: Config, a: Action): string | null 
       if (!site) return "Not your site";
       return site.kind === "factory" ? null : "The headquarters cannot be dismantled";
     }
+    case "recycle":
+      if (cfg.recycleRefund === null) return "Robots cannot be recycled";
+      return unitOf(a.unit) ? null : "Not your robot";
     case "research": {
       if (!TECH_IDS.includes(a.tech)) return "Unknown technology";
       if (me.techs.includes(a.tech)) return "Already researched";
@@ -158,6 +162,7 @@ export function legalActions(s: PublicState, cfg: Config): Action[] {
     if (r.owner !== f) continue;
     if (moveBudget(s, cfg, r) > 0) reachable(s, cfg, r).forEach((d, to) => { if (d > 0) out.push({ t: "move", unit: r.id, to }); });
     if (me.fuel >= cfg.fuelCost.attack) for (const e of foes) if (inRange(s, cfg, r, e.pos)) out.push({ t: "attack", unit: r.id, target: e.pos });
+    add({ t: "recycle", unit: r.id });
     if (cfg.robots[r.type].extracts) {
       add({ t: "boost", unit: r.id });
       if (me.scrap >= cfg.factory.scrap) for (const at of neighbours(r.pos, s.map.size)) add({ t: "construct", unit: r.id, at });
@@ -220,6 +225,13 @@ export function apply(prev: GameState, cfg: Config, a: Action): { state: GameSta
       s.sites = s.sites.filter((x) => x !== site);
       me.scrap += refund;
       events.push({ k: "dismantle", f, pos: site.pos, refund });
+      break;
+    }
+    case "recycle": {
+      const r = unitOf(a.unit), refund = Math.floor(cfg.robots[r.type].scrap * cfg.recycleRefund!);
+      s.robots = s.robots.filter((x) => x !== r);
+      me.scrap += refund;
+      events.push({ k: "recycle", f, pos: r.pos, robot: r.type, refund });
       break;
     }
     case "research":

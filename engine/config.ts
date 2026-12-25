@@ -47,12 +47,15 @@ export interface Config {
   blizzard: { mobility: number; range: number };
   coldsnapUpkeep: number;
   lootFraction: number;
+  /** Fraction of its scrap price returned for taking apart one of your own robots; null forbids it. */
+  recycleRefund: number | null;
   deposits: { homeFuel: number; homeScrap: number; fieldFuel: number; fieldScrap: number; fieldFuelCount: number; fieldScrapCount: number };
 }
 
 export const ROBOT_TYPES: RobotType[] = ["harvester", "raider", "mortar", "bulwark"];
 export const TECH_IDS: TechId[] = ["mortar", "treads", "drills", "rounds", "plating", "burners"];
 
+/** The baseline approved in CLAUDE.md §10. Kept unchanged as the reference point for experiments. */
 export const BASELINE: Config = {
   version: "cc-1",
   size: 15,
@@ -88,5 +91,14 @@ export const BASELINE: Config = {
   blizzard: { mobility: 1, range: 1 },
   coldsnapUpkeep: 2,
   lootFraction: 0.5,
+  recycleRefund: 0.5,
   deposits: { homeFuel: 60, homeScrap: 60, fieldFuel: 80, fieldScrap: 60, fieldFuelCount: 4, fieldScrapCount: 3 },
+};
+
+/** The released rules: the baseline with the numbers chosen by experiment X3 (EXPERIMENTS.md). */
+export const RELEASE: Config = {
+  ...BASELINE,
+  version: "cc-2",
+  hqHp: 50,
+  deposits: { ...BASELINE.deposits, homeFuel: 40, fieldFuel: 160 },
 };

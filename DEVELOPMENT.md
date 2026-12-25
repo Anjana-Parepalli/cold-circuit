@@ -2,10 +2,30 @@
 
 Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`; experiment detail lives in `EXPERIMENTS.md`.
 
-## Status (2026-12-25)
+## Status (2026-12-25, 12:55 IST)
 
-- **M0 done:** requirements review, workload estimate (W0), architecture and system design below. Approved by the owner in `CLAUDE.md` §10, with corrections to maps and occupancy that are folded in here.
-- **In progress:** M1 headless engine.
+| Milestone | State |
+|---|---|
+| M0 requirements, estimates, architecture, design | Done |
+| M1 headless rules engine | Done |
+| M2 economy, environment, AI, experiments | Done, **awaiting owner review** |
+| M3 browser vertical slice | Not started |
+| M4 factories, technology, polish | Rules exist in the engine; no UI |
+| M5 deployment, validation, article | Backend code and template written; **nothing is deployed** |
+
+**Process:** the owner reviews this file and `EXPERIMENTS.md` after every milestone, and the next one starts only after that. Said on 2026-12-25; it replaces "do not wait for routine approval between milestones" in `CLAUDE.md` §2.
+
+### Needs the owner's decision
+
+1. **Rules `cc-2` differ from the approved baseline** in three numbers: contested fuel 160 per deposit (was 80), home fuel 40 (was 60), HQ health 50 (was 60). Reason: under the baseline a faction that stayed home won 43.8% of matches; under `cc-2` it wins 25.2%, which is par (X1, X3, X4).
+2. **Recycling is a new action that is not in the specification.** A faction may take apart one of its own robots for half its scrap price, which lowers upkeep by 1. It was added because starving factions almost never recovered. It only doubled recoveries (0.26 to 0.57 per match), against a predicted fivefold gain (X2). Setting `recycleRefund: null` removes it.
+3. **Starvation, not combat, ends most factions.** HQ destruction causes 17% to 23% of eliminations against a target of 40%. Recommendation: play it in the browser before tuning further, because the AI may simply be poor at finishing sieges.
+
+### Blocked: AWS deployment
+
+Three deployment attempts failed, and an earlier note in the working session that the stack had deployed was wrong. CloudFormation accepts the template, but every service it then calls (S3, DynamoDB, API Gateway, CloudFront) answers "The security token included in the request is invalid". Direct CLI calls with the same login work, and the same account deployed on 20 December. The most likely cause is a stale `aws login` session; this is not proven. **The owner needs to run `aws login` again.** The rolled-back `cold-circuit` stack is empty and has to be deleted before the next attempt; no tables or buckets were left behind.
+
+Separately, an organization policy denies CloudFormation in us-east-1. The design does not use that region.
 
 ## Submission facts (checked 2026-12-25)
 
@@ -36,17 +56,17 @@ Labels: **M** measured, **D** derived by arithmetic, **A** assumption.
 | Human actions, 8 / 12 / 16 rounds | 40 / 60 / 80 | D: rounds × 5 cycles |
 | Session length, 12 rounds | 11 to 21 min with 2 AI opponents, 12 to 22 min with 3 | D from A: 10 to 20 s per human action, 0.6 s animation per AI turn |
 | AI decision, 16×16, 8 robots | 0.05 ms Node, 0.42 ms CPython | M on a synthetic proxy (W0) |
-| Real AI decision | about 10× the proxy | A: richer scoring and validation; remeasure under E11 |
+| Real AI decision | 0.31 to 0.37 ms median, 7.9 ms worst | M (E11) |
 | Decisions per match, 12 rounds | 180 with 3 factions, 240 with 4 | D |
 
 ### Headless experiments
 
 | Quantity | Node | CPython | Basis |
 |---|---|---|---|
-| One match, 3 factions | about 0.09 s | about 0.76 s | D: 180 decisions × 10 × W0 |
-| 1,000 matches, one process | about 1.5 min | about 13 min | D |
+| One match, 4 factions | 58 ms median | not built | M (E11) |
+| 1,160 matches, 8 workers | 14 s | not built | M (X4) |
 
-Either language can run the E01 to E05 smoke tests today. C++ is not justified.
+C++ is not justified.
 
 ### Cloud
 
@@ -56,11 +76,32 @@ Prices are ap-south-1 list prices recorded by the Frost & Foundry project on 202
 |---|---|---|
 | Page load | about 150 KB compressed | A; the previous frontend measured 102 KB |
 | 10,000 page loads, data transfer | about $0.16 | D: $0.109 per GB |
-| Verifying one finished match on Lambda | 0.5 GB × 0.2 s, 4 KB written | A |
+| Verifying one finished match | 39 ms median, 94 ms worst on the laptop; replay 1.4 KB | M (E11); Lambda not measured |
 | 10,000 verified matches | about $0.06 | D: Lambda, HTTP API and DynamoDB writes |
 | Server round trip per action, if rules ran in Lambda | 81 ms median, 140 ms p95 | M in the previous project, from India |
 
 Local AWS credentials work in ap-south-1, the account already serves a CloudFront site, and the Lambda concurrency limit is 1,000 (M, read-only checks).
+
+## What has been built
+
+- **`engine/`** (config, RNG, grid, maps, state, rules): the whole rule set, including factories, research and events. It has no dependencies.
+- **`ai/policy.ts`**: one utility-based chooser with three rival styles (Warlord, Tycoon, Engineer), plus Turtle, random and passive controls for experiments.
+- **`match/`**: match driver, replay format and verification, scoring, callsigns.
+- **`cloud/`**: Lambda handler, DynamoDB store, CloudFormation template, deploy script. Tested only against an in-memory store.
+- **`experiments/`**: plans, parallel runner, performance measurement.
+
+### Test results (2026-12-25)
+
+`npm test`: 42 tests, all passing. `npm run typecheck`: clean. They cover every item in `CLAUDE.md` §8, including friendly and enemy blockers, sealed corridors, irregular maps, eliminations mid-cycle, blocked spawning, starvation recovery, simultaneous starvation and altered replays. Map tests generate 20 seeds for each of the four maps.
+
+**Not tested:** the DynamoDB code against a real table, the template on AWS, Lambda run time, and anything in a browser. No human has played a match.
+
+### Decisions made during M1 and M2
+
+- `BASELINE` holds the approved numbers and never changes. `RELEASE` holds the candidate rules. Replays name a rules version, and the server accepts only released ones.
+- The release uses four map types with irregular outlines: Basin, Caldera (a ring around a lake), Crossing (four headlands and a hub) and Shards (broken coast).
+- The template is plain CloudFormation instead of SAM, because the SAM transform also failed with the token error.
+- Policies act on public state and a private random stream, so the server can recompute every AI turn.
 
 ## System architecture
 
@@ -151,7 +192,7 @@ flowchart TD
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
-Approved as the experimental baseline, with the owner's corrections applied. Every number lives in `engine/config.ts`. Rows marked † were my call because neither document settled them.
+Approved as the experimental baseline, with the owner's corrections applied. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
 
 | Topic | Rule |
 |---|---|
@@ -172,6 +213,7 @@ Approved as the experimental baseline, with the owner's corrections applied. Eve
 | Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
 | Starting fleet | Harvester next to the HQ on the side of its home fuel; Raider and Bulwark two steps out, towards the middle †. |
 | Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile that is not a live deposit †. |
+| Recycling (new, see Status) | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |
 | Dismantling | One action; returns half the factory's scrap †. An HQ cannot be dismantled. |
 | Production | One order per site, paid at the start, no refund. The cycle in which it is ordered counts as the first †. |
 | Spawning | In the cycle the order finishes, on the first free passable neighbour in the order north, east, south, west †; otherwise it waits and tries again each paid cycle. Sites are processed by faction order, then age †. |
@@ -215,7 +257,14 @@ Only the owner can do these: playtest, publish on Builder Center, and submit the
 
 ## Limitations and open risks
 
-- No game has been simulated. Balance figures are arithmetic, and W0 is a synthetic proxy.
+- All balance evidence is AI against AI. Human playtesting has not happened.
+- The AI builds almost no factories (0.02 per match) or Bulwarks (0.04), so their value is untested (E06, E07). The Warlord style is the weakest, at 17.5% against a par of 25%.
+- The robot cap of 8 is untested: the AI styles never aim for more than 7 robots.
+- E07, E08, E09, E10 and E12 have not been run. E02 has only a coarse check per map.
 - Session length rests on an assumed 10 to 20 s per human action.
 - The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
 - The browser knows the match seed, so a determined player could predict weather or retry seeds. Verification proves a match is legal and reproducible, not that a human played it unaided.
+
+## Next: M3, after review
+
+Browser vertical slice: board, selection with move and attack ranges, economy and fuel forecast, production, research, event log, new-game and result screens. Then one complete match played through in a real browser. Deployment follows as soon as the AWS login works.

@@ -269,6 +269,16 @@ test("factories: Harvester only, adjacent, free, off live deposits, within the c
   assert.match(validate(built, C, { t: "construct", unit: h, at: at(s, 4, 2) })!, /limit/);
 });
 
+test("recycling: one action, half the price back, lower upkeep, own robots only, can be switched off", () => {
+  const s = scene(OPEN, C), r = put(s, C, 0, "raider", 1, 1), foe = put(s, C, 1, "raider", 5, 2);
+  assert.match(validate(s, C, { t: "recycle", unit: foe })!, /Not your/);
+  const t = run(s, { t: "recycle", unit: r }).state;
+  assert.equal(bot(t, r), undefined);
+  assert.equal(t.factions[0].scrap, 40 + 12);
+  assert.equal(upkeep(t, C, 0), upkeep(s, C, 0) - 1);
+  assert.match(validate(s, { ...C, recycleRefund: null }, { t: "recycle", unit: r })!, /cannot/);
+});
+
 test("research: instant, once each, unlocks the Mortar and changes stats", () => {
   const s = scene(OPEN, C), r = put(s, C, 0, "raider", 1, 1);
   s.factions[0].scrap = 500;

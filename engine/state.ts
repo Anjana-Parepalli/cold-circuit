@@ -50,6 +50,7 @@ export type Action =
   | { t: "build"; site: number; robot: RobotType }
   | { t: "construct"; unit: number; at: number }
   | { t: "dismantle"; site: number }
+  | { t: "recycle"; unit: number }
   | { t: "research"; tech: TechId }
   | { t: "pass" };
 

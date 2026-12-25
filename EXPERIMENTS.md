@@ -43,3 +43,172 @@ Status: pre-registered 2026-12-25, before the first run.
 **Deviation from the method:** only the Node program had a timed warm-up (50 ms); the CPython program had three untimed calls per seed.
 
 **Limitations:** synthetic proxy, not the game. One laptop, one run, other load not controlled. The real decision cost will be higher and must be measured again under E11.
+
+---
+
+## X1. First tuning screen: pacing, economy, siege, turtling, fleet cap (E01, E03, E04, E05)
+
+Status: pre-registered 2026-12-25 before any run of `experiments/run.ts`. Twelve casual matches were looked at first while debugging the AI; they ended in rounds 7 to 9, with no factories and little research, and they motivated the questions.
+
+**Question:** which baseline numbers give matches that last long enough to use production and technology, are decided by both combat and scarcity, and still punish sitting at home?
+
+**What a good configuration looks like** (fixed before the run):
+
+| Id | Criterion |
+|---|---|
+| T1 | Median match length of 9 to 12 rounds (45 to 60 human actions) |
+| T2 | At most 10% of matches lose their first faction before round 4 |
+| T3 | HQ destruction causes 40% to 75% of eliminations |
+| T4 | At most 10% stalemates |
+| T5 | A turtle wins less than its fair share (25%); four turtles all fail before the round limit |
+| T6 | Every seat and every turn-order position wins 17% to 33% of decided matches |
+| T7 | Contested deposits supply at least 30% of extracted resources |
+
+**Hypotheses:**
+- H1: the baseline is too harsh on fuel: it misses T1 on the short side, and richer fuel lengthens matches more than a tougher HQ does.
+- H2: 60 HP is not the limit on sieges; raising it mainly shifts eliminations from HQ destruction to starvation.
+- H3: larger maps delay the first attack but barely lengthen matches, because fuel decides the length.
+- H4: the robot cap of 8 rarely binds, since upkeep limits fleets first.
+- H5: turtles starve under the baseline and still do when fuel is made richer.
+
+**Method:** `node experiments/run.ts <plan>`. Tuning seeds 1000 to 1999, maps cycled evenly. Mixed matches use Warlord, Tycoon, Engineer and a second Engineer, with policies rotated over all four seats for each seed (paired). Every cell uses the same seeds. Evaluation seeds 5000 and up stay unused until a configuration is chosen. All matches are AI against AI, so results describe these policies and not human balance.
+
+**Runs** (2026-12-25, 07:13Z, 2,240 matches in 29 s, revision `ec21b63` plus uncommitted work): `benchmarks/results/x1-economy-20261225T071311Z.json`, `x1-siege-20261225T071318Z.json`, `x1-map-20261225T071322Z.json`, `x1-cap-20261225T071327Z.json`, `x1-turtle-20261225T071330Z.json`.
+
+**Results** (96 matches per cell, 16 for four-turtle cells):
+
+| Cell | Median rounds | First out before round 4 | HQ share of eliminations | Stalemates |
+|---|---:|---:|---:|---:|
+| Baseline | 8 | 2.1% | 17.3% | 7.3% |
+| Home fuel 100 | 9 | 2.1% | 25.9% | 5.2% |
+| Passive fuel 4 / 5 | 9 / 10 | 2.1% / 2.1% | 24.4% / 22.8% | 3.1% / 6.3% |
+| No escalation | 10 | 2.1% | 28.4% | 1.0% |
+| HQ 30 / 45 / 80 | 8 / 8 / 8 | 53.1% / 16.7% / 0% | 44.9% / 24.7% / 9.6% | 4.2% / 7.3% / 3.1% |
+| Size 13 / 17 / 19 | 8 / 8 / 8 | 5.2% / 3.1% / 4.2% | 24.9% / 26.9% / 14.5% | 5.2% / 2.1% / 2.1% |
+| Cap 4 / 6 / 12 | 9 / 8 / 8 | 8.3% / 2.1% / 2.1% | 52.6% / 17.7% / 17.3% | 1.0% / 6.3% / 7.3% |
+
+- **The baseline fails T1, T3 and T5.** It meets T2, T4, T6 and T7 (contested deposits supply 47%).
+- **T5 fails clearly:** one turtle among three active rivals won 43.8% of decided matches (par 25%), and 40.4% with passive fuel 5. Four turtles reached the round limit or starved together in 25% to 31% of matches.
+- **Starvation is a one-way street:** 14.6 unpaid cycles per match but only 0.26 recoveries, and richer fuel does not change that. A starving faction owes more than it earns and has no way to shrink its fleet.
+- **H1 supported:** fuel changes added 1 to 2 rounds; HQ health did not change the median. **H2 supported.** **H3 supported** for length; the first attack stayed in round 1 or 2 at every size. **H4:** the cap never bound at 8, but the AI styles aim for at most 7 robots, so this says nothing about human fleets. **H5 partly refuted:** turtles do starve, but later than everyone else, and that wins matches.
+
+**Limitations:** one AI family, whose own weaknesses shape every number. With about 90 decided matches per cell, a 25% win rate carries roughly ±9 points of sampling error, so seat and order rates here are only a coarse check.
+
+---
+
+## X2. A way out of starvation: recycling robots (E03)
+
+Status: pre-registered 2026-12-25 after X1.
+
+**Question:** CLAUDE.md §3 requires "a meaningful opportunity to recover". Does letting a faction take apart its own robot (one action, half its scrap price back, upkeep down by 1) provide one?
+
+**Hypothesis:** recoveries rise at least fivefold from 0.26 per match, and match length grows by at most 1 round.
+
+**Method:** plan `x2-recycle`, 96 matches per cell, same seeds as X1, with and without the rule at passive fuel 3 and 5.
+
+**Run** (2026-12-25, 07:15Z, 384 matches): `benchmarks/results/x2-recycle-20261225T071519Z.json`.
+
+**Results:** recoveries per match went from 0.26 to 0.57 at passive fuel 3, and from 0.22 to 0.46 at passive fuel 5. Median length did not change.
+
+**Interpretation:** the hypothesis is **not supported**; the gain is about twofold, not fivefold. The rule is kept anyway for two reasons: it is the only lever a starving player holds that lowers the bill, and it did not distort any other measure. Late escalation and empty deposits remain the main cause of collapse. *This is an addition to the owner's action list, flagged in DEVELOPMENT.md; `recycleRefund: null` removes it.*
+
+**Limitations:** a "recovery" here means the starvation counter returned to zero, which takes as many paid cycles as were missed. The AI only recycles when its reserve lasts 3 cycles or less.
+
+---
+
+## X3. Where the fuel lies (E03, E04)
+
+Status: pre-registered 2026-12-25 after X2. Between X2 and X3 the AI changed: it values scrap less when it already holds plenty, and defends its HQ harder as the HQ loses health. X1 and X2 numbers are therefore not directly comparable with X3.
+
+**Question:** which mix of home fuel, contested fuel, passive fuel and HQ health meets T1 to T5 together?
+
+**Hypotheses:**
+- H1: moving fuel from home to contested deposits lowers the turtle's win rate to 25% or less.
+- H2: HQ health of 40 to 50 with longer matches brings the HQ share of eliminations above 40%.
+
+**Method:** plan `x3-grid`, 36 combinations, each played by the mixed table and by a table with one turtle; 48 matches per cell (seeds 1100 to 1111, four rotations). With 48 matches a cell is only a screen: the best one or two go to a larger confirmation on evaluation seeds.
+
+**Run** (2026-12-25, 07:17Z, 3,456 matches in 38 s): `benchmarks/results/x3-grid-20261225T071740Z.json`.
+
+**Results** (48 matches per cell; T6 is not judged at this size). Selected combinations:
+
+| Field / home / passive / HQ | Median rounds | First out before round 4 | HQ share | Stalemates | Turtle wins | Criteria met of 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| **160 / 40 / 3 / 50** | 11 | 6.3% | 28.1% | 4.2% | 21.7% | 5 |
+| 160 / 40 / 4 / 50 | 12 | 4.2% | 25.9% | 6.3% | 21.7% | 5 |
+| 160 / 60 / 4 / 50 | 11 | 8.3% | 29.4% | 2.1% | 23.9% | 5 |
+| 160 / 60 / 5 / 40 | 12 | 18.8% | 39.4% | 4.2% | 15.4% | 4 |
+| 80 / 60 / 3 / 50 | 9 | 12.5% | 20.0% | 12.5% | 42.9% | 2 |
+
+Turtle win rate over all 12 combinations at each contested-fuel level:
+
+| Contested fuel per deposit | Lowest | Mean | Highest |
+|---:|---:|---:|---:|
+| 80 | 37.5% | 46.4% | 51.1% |
+| 120 | 19.1% | 31.1% | 40.0% |
+| 160 | 13.0% | 21.1% | 34.9% |
+
+- **H1 supported on average, not in every cell.** Contested fuel is the strongest lever found against turtling.
+- **H2 not supported.** The best HQ share was 39.7%, at HQ 40, where 15% to 31% of matches lost a faction before round 4. At HQ 50 the share was 16% to 30%.
+
+**Decision:** candidate rules `cc-2` = the approved baseline with contested fuel 160 (was 80), home fuel 40 (was 60) and HQ health 50 (was 60). `BASELINE` stays unchanged in `engine/config.ts`.
+
+---
+
+## X4. Confirmation of `cc-2` on unused seeds (E02, E04)
+
+**Method:** plan `x4-confirm`, seeds 5000 and up, never used for tuning. 1,160 matches in 14 s. File: `benchmarks/results/x4-confirm-20261225T071812Z.json`.
+
+| Table | Matches | Median rounds (p10 to p90) | First out before round 4 | HQ share | Stalemates | Wins by seat, % | Wins by turn order, % |
+|---|---:|---:|---:|---:|---:|---|---|
+| Mixed | 400 | 10 (7 to 12) | 5.0% | 23.4% | 3.0% | 23.2 / 20.6 / 25.0 / 31.2 | 21.6 / 27.1 / 25.8 / 25.5 |
+| One turtle | 400 | 11 (7 to 12) | 4.8% | 21.4% | 1.8% | 23.9 / 22.6 / 24.4 / 29.0 | 22.4 / 23.9 / 28.2 / 25.4 |
+| Four turtles | 60 | 12 (7 to 14) | 0% | 0% | 10.0% | not judged | not judged |
+| Identical Engineers | 300 | 10 (7 to 12) | 1.3% | 16.7% | 2.7% | 23.3 / 23.6 / 27.4 / 25.7 | 23.3 / 27.1 / 25.3 / 24.3 |
+
+- **T1, T2, T4, T6 and T7 hold.** Contested deposits supplied 64% of extraction. With identical policies, no seat or turn-order position strays more than 2.4 points from 25%.
+- **T5 is borderline.** One turtle won 25.2% of decided matches: par, not below it (sampling error about ±4 points). The baseline gave 43.8%. Four turtles always failed before the round limit; every stalemate was a simultaneous starvation.
+- **T3 fails.** HQ destruction causes 17% to 23% of eliminations. Starvation ends most factions.
+- **Maps** (mixed table, 100 matches each) have the same median length of 10 rounds and HQ shares of 21% to 25%. Early exits differ: 11% on Basin, 1% on Caldera, 3% on Crossing, 5% on Shards. On single maps, seat rates ranged from 14% to 37%, too few matches to call bias.
+- **Policies** per seat, mixed table: Engineer 30.3%, Tycoon 21.9%, Warlord 17.5% (par 25%). Attacking hard does not pay for the AI.
+- **Unused content:** 0.02 factories and 0.04 Bulwarks were built per match. The AI finds no use for them, so nothing here tests their value (E06, E07).
+- **Recovery** is still rare: 0.8 recoveries against 14.9 unpaid cycles per match.
+
+**Limitations:** AI against AI. The low HQ share may come from the policies not finishing sieges as much as from the rules; human play has to settle that.
+
+---
+
+## E11. Real engine performance
+
+Status: pre-registered 2026-12-25 before the first run. Replaces the W0 proxy.
+
+**Question:** what do legality, transitions, AI decisions, map generation, serialization and server-side verification cost with the real code?
+
+**Hypotheses:**
+- H1: an AI decision has a median under 2 ms and a maximum under 50 ms, so rivals never make the browser stutter noticeably.
+- H2: verifying a finished match takes under 200 ms on this laptop, well inside the 10 s Lambda timeout.
+- H3: a replay stays under 6 KB, inside the 16 KB request limit.
+
+**Method:** `node experiments/perf.ts`; single process after an 8-match warm-up; `cc-2` rules; seeds 9000 to 9039 over all four maps; one Engineer in the human's place.
+
+**Run** (2026-12-25, 07:19Z): `benchmarks/results/e11-perf-20261225T071944Z.json`. Intel i9-9880H, Node 24.24.0, 40 matches, 5,305 turns.
+
+| Operation | Median | p95 | Max |
+|---|---:|---:|---:|
+| List legal actions (median 63 per turn, max 219) | 0.032 ms | 0.065 ms | 0.79 ms |
+| Apply an action, including cycle end | 0.009 ms | 0.029 ms | 0.27 ms |
+| AI decision, by policy | 0.31 to 0.37 ms | 0.54 to 0.67 ms | 7.9 ms |
+| Generate a map | 3.7 ms | 26 ms | 37 ms |
+| Full match, headless | 58 ms | 80 ms | 100 ms |
+| Verify a replay | 39 ms | 64 ms | 94 ms |
+
+| Size | Median | Max |
+|---|---:|---:|
+| State as JSON | 3.3 KB | 3.8 KB |
+| Replay as JSON | 1.4 KB | 2.2 KB |
+| Replay, gzipped | 0.30 KB | 0.41 KB |
+
+- **H1, H2 and H3 supported.** Performance needs no further work for the release.
+- The W0 estimate assumed 0.5 ms per real decision (10 times the proxy); the measured median is 0.31 to 0.37 ms.
+
+**Limitations:** one laptop, one run. Lambda has not been measured, because nothing is deployed yet.
