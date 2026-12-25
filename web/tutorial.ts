@@ -10,10 +10,14 @@ import { CURRENT } from "../match/session.ts";
 export const PRACTICE: Replay = { format: 2, v: CURRENT, seed: 577, map: "basin", seats: ["human", "tycoon", "engineer"], actions: [] };
 
 /** Parts of the page a lesson can point at. */
-export type Spot = "turn" | "reserves" | "weather" | "factions" | "info";
+export type Spot = "turn" | "reserves" | "weather" | "factions" | "info" | "rules";
+/** A pink arrow beside a part of the page. `along` is where it stands on the edge, from 0 to 1; `narrow` the same on small screens. */
+export interface Pointer { target: string; from: "above" | "below" | "left" | "right"; along?: number; narrow?: number }
 export interface Lesson {
   title: string; text: string | ((s: GameState, cfg: Config) => string);
   spot?: Spot;
+  /** A tile to point at in a lesson that only explains. */
+  tile?: number;
   /** The one action that completes this lesson. */
   want?: Action;
   /** Completed by looking at any rival. */
@@ -22,9 +26,9 @@ export interface Lesson {
   after?: string;
 }
 
-const HARVESTER = 4, RAIDER = 5, NEW_HARVESTER = 13, HQ = 1;
+const HARVESTER = 4, RAIDER = 5, NEW_HARVESTER = 13, HQ = 1, HQ_TILE = 56;
 export const LESSONS: Lesson[] = [
-  { title: "Welcome to Cold Circuit", text: "You lead Rust, the orange faction, against two AI rivals. Be the last faction standing: destroy their headquarters (HQ), or stay fuelled until the others run dry." },
+  { title: "Welcome to Cold Circuit", tile: HQ_TILE, text: "You lead Rust, the orange faction, against two AI rivals. Be the last faction standing: destroy their headquarters (HQ), or stay fuelled until the others run dry. The pink arrows show you where to look or click." },
   { title: "One action per turn", spot: "turn", text: "The bar above the map says whose turn it is. When it is yours, your pieces glow and you choose one action: move, attack, order a robot, research and so on. Then every rival does the same." },
   { title: "Fuel keeps you alive", spot: "reserves", text: (s, cfg) => { const next = forecast(s, cfg, 0); return `At the end of this cycle you gain ${next.fuel} fuel and pay ${next.upkeep} for upkeep, so you are slowly running dry. A faction that has missed ${cfg.starvationLimit} payments is out.`; } },
   { title: "Mine some fuel", want: { t: "move", unit: HARVESTER, to: 86 }, text: (_, cfg) => `Click your Harvester (H), then the fuel deposit with the orange drop. It extracts ${cfg.extraction.rate} fuel at the end of every cycle it stands there.`,
@@ -43,8 +47,22 @@ export const LESSONS: Lesson[] = [
     after: "Research takes effect at once." },
   { title: "Study your rivals", spot: "factions", look: true, text: "Click Cobalt or Moss in the turn order, or any of their pieces on the map." },
   { title: "Nothing is hidden", spot: "info", text: "You can see every rival's reserves, orders and technology. A rival that is low on fuel is close to falling." },
-  { title: "You are ready", text: "Upkeep keeps growing, so keep finding fuel. Later you can build factories, boost a Harvester, or recycle a robot you cannot feed. \"How to play\" lists every rule. This practice match is not saved." },
+  { title: "You are ready", spot: "rules", text: "Upkeep keeps growing, so keep finding fuel. Later you can build factories, boost a Harvester, or recycle a robot you cannot feed. \"How to play\" lists every rule. This practice match is not saved." },
 ];
+
+const POINTERS: Record<Spot | "build" | "research", Pointer[]> = {
+  turn: [{ target: ".turnbar .who", from: "below" }],
+  reserves: [{ target: ".reserves", from: "right" }],
+  weather: [{ target: ".weather", from: "above", along: 0.9 }, { target: ".odds ul", from: "above", along: 0.2 }],
+  factions: [{ target: ".factions tbody tr:not(.shown)", from: "right" }],
+  info: [{ target: ".info .reserves", from: "right", narrow: 0.56 }],
+  rules: [{ target: ".howto", from: "below", along: 0.15 }],
+  build: [{ target: ".info button.guide", from: "left" }],
+  research: [{ target: ".info button.guide", from: "right" }],
+};
+const NONE: Pointer[] = [];
+/** The arrows of a lesson outside the map. A lesson without any points at a tile instead. */
+export const pointersOf = (l: Lesson): Pointer[] => (l.spot ? POINTERS[l.spot] : l.want?.t === "build" || l.want?.t === "research" ? POINTERS[l.want.t] : NONE);
 
 /** The tile the arrow points at: first the robot to choose, then where it should go. */
 export function arrowAt(want: Action | undefined, picked: number | null, s: GameState): number | null {

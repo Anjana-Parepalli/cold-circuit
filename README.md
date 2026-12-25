@@ -23,7 +23,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 | **Online** | You against three rivals | On AWS. Nobody can look ahead, and the result joins the public records. |
 | **Spectator** | Nobody: AI factions fight each other while you watch, pause or step through | In your browser |
 
-**New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with an arrow or a frame around what to click. You can skip it at any time and play the match on.
+**New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with a pink arrow to what you should look at or click. You can skip it at any time and play the match on.
 
 You can reload or come back later in every mode you play yourself: the start screen offers to continue.
 
@@ -128,7 +128,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 87 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 88 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it

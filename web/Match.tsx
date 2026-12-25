@@ -10,6 +10,7 @@ import type { AnySession, Exit } from "./App.tsx";
 import { Board, Emblem, type Marks, NO_MARKS, RobotIcon } from "./Board.tsx";
 import { Coach } from "./Coach.tsx";
 import { Odds } from "./Odds.tsx";
+import { Pointers } from "./Pointers.tsx";
 import { Result } from "./Result.tsx";
 import { Rules } from "./Rules.tsx";
 import { saveLocal, saveSpeed, savedSpeed } from "./saved.ts";
@@ -17,11 +18,11 @@ import { Sky } from "./Sky.tsx";
 import { Speed } from "./Speed.tsx";
 import { TechTree } from "./TechTree.tsx";
 import { FACTIONS, ROLE, SEATS, WEATHER, describe } from "./text.ts";
-import { LESSONS, type Spot, arrowAt } from "./tutorial.ts";
+import { LESSONS, type Spot, arrowAt, pointersOf } from "./tutorial.ts";
 
 type RoundEvent = Extract<GameEvent, { k: "round" }>;
 const roundIn = (frames: Frame[]) => frames.flatMap((fr) => fr.events).filter((e): e is RoundEvent => e.k === "round").at(-1) ?? null;
-const SPOTS: Record<Spot, string> = { turn: "turnbar", reserves: "reserves", weather: "top", factions: "factions", info: "visiting" };
+const SPOTS: Record<Spot, string> = { turn: "turnbar", reserves: "reserves", weather: "top", factions: "factions", info: "visiting", rules: "howto" };
 interface Line { key: number; f: number; text: string; mark: boolean }
 interface Props { session: AnySession; fresh: boolean; tutorial: boolean; onExit: (how: Exit) => void }
 
@@ -194,6 +195,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
         <Odds state={state} cfg={cfg} />
       </header>
       {lesson && !ended && <Coach step={step!} waiting={!mine} state={state} cfg={cfg} onNext={() => { look(viewer); setStep(step! + 1); }} onStop={() => { setStep(null); look(viewer); }} onLeave={() => onExit("forget")} />}
+      {lesson && mine && <Pointers at={pointersOf(lesson)} />}
 
       <aside className="side" aria-label="Turn order and events" inert={ended || handoff}><Factions state={state} cfg={cfg} seats={setup.seats} people={people} playing={busy === "playing" && frame ? frame.f : active(state)} shown={subject} onLook={look} /><Log lines={log} /></aside>
 
@@ -216,7 +218,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
           {busy === "playing" && <button type="button" onClick={() => { rush.current = true; }}>{watching ? "Skip to the end" : "Skip"}</button>}
           {!busy && !ended && session.now().over && <button type="button" onClick={() => setEnded(true)}>Show the result</button>}
         </div>
-        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} turn={turn} guide={arrowAt(want, picked, state)} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
+        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} turn={turn} guide={(mine ? lesson?.tile : null) ?? arrowAt(want, picked, state)} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
         {card && <div className="roundcard" key={card.round} aria-hidden="true"><b>Round {card.round}, {card.night ? "night" : "day"}</b><span>{WEATHER[card.event].name}{card.event !== "clear" && `. ${WEATHER[card.event].effect}`}</span></div>}
         {handoff && <div className="handoff" role="dialog" aria-label="Next player"><Emblem f={viewer} size={56} /><h2>{FACTIONS[viewer]} is next</h2><p>Pass the device to whoever plays {FACTIONS[viewer]}.</p><button type="button" className="primary" autoFocus onClick={() => setHandoff(false)}>Start turn</button></div>}
       </section>
