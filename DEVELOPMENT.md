@@ -24,7 +24,7 @@ Implementation handoff and decision record.
 | M4 playtest fixes, AI and balance proposals, polish | Not authorized |
 | M5 final validation, article, submission | Not authorized |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 is open and not merged.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. M4 is still not authorized.
 
 ## M3b: what was built
 
@@ -49,7 +49,7 @@ Implementation handoff and decision record.
 | `npm test` | 75 of 75 pass (42 before M3b) |
 | `npm run typecheck` | Clean |
 | Whole matches through clicks, on this laptop | 9 of 9 finished: solo, hot seat, online, each in Chrome, Firefox and WebKit |
-| Whole matches on the live site | Solo and hot seat in all three browsers, online in Chrome (one match, see Q1) |
+| Whole matches on the live site | Solo and hot seat in all three browsers, online in Chrome (one match, since deleted, see Q1) |
 | Live backend from outside | 38 of 38 checks pass (E12b): play, repeats, races, refusals, no secrets in replies, old route gone, and the closing transaction on the real database |
 
 **D4, as listed in `CLAUDE.md` §6:** reordered and extra fields, malformed and illegal actions, short and overlong histories, repeated and simultaneous requests, stale revisions, wrong and expired tokens, lost replies and a failing audit each have a test. The old submission route answers 404 on the live site.
@@ -87,9 +87,9 @@ Suggested order, about 30 minutes: one solo match on The Basin, one online match
 
 | # | Question | My recommendation |
 |---|---|---|
-| Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | Yes, right before you share the address. I did not delete anything without your approval. |
+| Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | **Done.** The owner approved it; the match, its entry in the recent list and the totals it had created were deleted. |
 | Q2 | Authorize M4 for fixes from your playtest? | After you have played |
-| Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | Yes. Expected cost is far below one dollar. |
+| Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | **Done.** `cold-circuit-monthly`: 10 USD a month, email at 10%, 20%, 50% and 100% of actual spending. It covers the whole AWS account and only warns. |
 | Open | D7 HQ-kill share, D9 technology prerequisites, any tuning | After the playtest |
 
 ### Still open or deferred
@@ -146,7 +146,7 @@ R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. **State after M
 
 - **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). Page and backend were deployed on 25 December for the playtest, as authorized in S5.
 - **Changed in the stack:** three session routes, automatic expiry of sessions, a stricter limit on starting matches, more simultaneous runs. **Removed:** the route for finished matches. **Not touched:** existing table data.
-- **Left in the table by my checks:** one public record (Q1), a few unfinished matches that expire within 48 hours, and test entries under the rules name `selftest`, which no page reads.
+- **Left in the table by my checks:** a few unfinished matches that expire within 48 hours, and test entries under the rules name `selftest`, which no page reads.
 - **If deploying fails** with "S3 error: Access Denied" or "The security token included in the request is invalid", the `aws login` session is stale. Log in again.
 - An organization policy denies CloudFormation in us-east-1. The design does not use that region.
 

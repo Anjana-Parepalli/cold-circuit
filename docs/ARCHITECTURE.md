@@ -306,7 +306,7 @@ In a full match played through Chrome, the page waited 55 ms at the median and 1
 | Function stops halfway | Nothing was saved, so a retry starts from the last good state |
 | New rules released during a match | The session names its rules version, which must stay in `RULESETS` |
 
-**Known limits:** rate limits apply to everyone together, not per visitor. There are no alarms and no budget alert; the alert needs the owner's email address.
+**Known limits:** rate limits apply to everyone together, not per visitor. There are no operational alarms. A monthly budget of 10 USD for the whole AWS account sends emails at 10%, 20%, 50% and 100%; it does not stop spending.
 
 ---
 
@@ -338,4 +338,4 @@ The core already handles several humans, because hot seat needs it. Still missin
 | Secret leaks through a careless field or log | Low | Weather predictable in that match | Named fields only, leak test |
 | Page and server run different releases | Medium during a deploy | Refused actions | Deploy the stack first; sessions name their version |
 | Slow first request | Certain after quiet periods | Up to about a second at the start | Happens while the match is being created |
-| A flood of requests | Low | Online play blocked for everyone, small cost | Global rate limits; a budget alert is still to be set up |
+| A flood of requests | Low | Online play blocked for everyone, small cost | Global rate limits and budget emails |

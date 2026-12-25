@@ -462,4 +462,4 @@ Not a balance experiment. `tests/browser/play.ts` plays whole matches through re
 
 **Read with care:** few samples, one place, one time of day. This is not a load test. "Start" was measured mostly on cold functions.
 
-**In the public records:** one match by the browser test (The Basin, defeat in round 6).
+**In the public records:** one match by the browser test (The Basin, defeat in round 6). *Added later:* deleted on 25 December with the owner's approval.
