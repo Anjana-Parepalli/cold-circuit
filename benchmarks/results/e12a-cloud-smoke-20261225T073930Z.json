@@ -1,0 +1,114 @@
+{
+ "experiment": "E12a",
+ "at": "2026-12-25T07:39:30.979Z",
+ "checks": {
+  "seed 9500: stored, and the server's summary equals the local one": true,
+  "seed 9501: stored, and the server's summary equals the local one": true,
+  "seed 9502: stored, and the server's summary equals the local one": true,
+  "seed 9503: stored, and the server's summary equals the local one": true,
+  "seed 9504: stored, and the server's summary equals the local one": true,
+  "seed 9505: stored, and the server's summary equals the local one": true,
+  "seed 9506: stored, and the server's summary equals the local one": true,
+  "seed 9507: stored, and the server's summary equals the local one": true,
+  "seed 9508: stored, and the server's summary equals the local one": true,
+  "seed 9509: stored, and the server's summary equals the local one": true,
+  "seed 9510: stored, and the server's summary equals the local one": true,
+  "seed 9511: stored, and the server's summary equals the local one": true,
+  "a repeat is recognised and not stored twice": true,
+  "an altered replay is refused": true,
+  "an unknown rules version is refused": true,
+  "free-text names are refused": true,
+  "an oversized body is refused": true,
+  "the leaderboard is sorted by score": true
+ },
+ "firstRequestMs": 575,
+ "warmMs": {
+  "median": 150,
+  "max": 253
+ },
+ "verifyMs": {
+  "median": 56,
+  "max": 195
+ },
+ "totals": {
+  "matches": 12,
+  "victories": 1,
+  "defeats": 11,
+  "stalemates": 0,
+  "starved": 7
+ },
+ "requests": [
+  {
+   "status": 201,
+   "ms": 575,
+   "verifyMs": 195,
+   "id": "85cd9624eecf71d1aa44b25ab93cf238"
+  },
+  {
+   "status": 201,
+   "ms": 253,
+   "verifyMs": 67,
+   "id": "0f1ed2fb5fe189eb710176eff716e8d2"
+  },
+  {
+   "status": 201,
+   "ms": 147,
+   "verifyMs": 33,
+   "id": "303004d5df20378789f1a4aa2a4c2970"
+  },
+  {
+   "status": 201,
+   "ms": 114,
+   "verifyMs": 45,
+   "id": "3fe76fd2620e3943c3ac7de1573632ed"
+  },
+  {
+   "status": 201,
+   "ms": 189,
+   "verifyMs": 78,
+   "id": "3c28640d58159065f818c6c4b16c40af"
+  },
+  {
+   "status": 201,
+   "ms": 216,
+   "verifyMs": 108,
+   "id": "64f40e2cf352bf0355920d744520ba00"
+  },
+  {
+   "status": 201,
+   "ms": 162,
+   "verifyMs": 56,
+   "id": "be170cce3c909e5ab5793d50e23e7d9a"
+  },
+  {
+   "status": 201,
+   "ms": 209,
+   "verifyMs": 67,
+   "id": "927b91a2f4670187105a34b49d5afdf0"
+  },
+  {
+   "status": 201,
+   "ms": 135,
+   "verifyMs": 21,
+   "id": "85a7dcf160694a0dd1150f23e889f73b"
+  },
+  {
+   "status": 201,
+   "ms": 115,
+   "verifyMs": 48,
+   "id": "a78ddb40d6b4259a9b1f3101d04e48a4"
+  },
+  {
+   "status": 201,
+   "ms": 128,
+   "verifyMs": 20,
+   "id": "9c266d3dd9264597c705323316f4b78c"
+  },
+  {
+   "status": 201,
+   "ms": 150,
+   "verifyMs": 41,
+   "id": "cf6228955499b271b6e70aa54a0b531d"
+  }
+ ]
+}

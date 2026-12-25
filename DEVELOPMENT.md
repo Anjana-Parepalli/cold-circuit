@@ -2,7 +2,7 @@
 
 Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`; experiment detail lives in `EXPERIMENTS.md`.
 
-## Status (2026-12-25, 12:55 IST)
+## Status (2026-12-25, 13:10 IST)
 
 | Milestone | State |
 |---|---|
@@ -11,7 +11,7 @@ Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`;
 | M2 economy, environment, AI, experiments | Done, **awaiting owner review** |
 | M3 browser vertical slice | Not started |
 | M4 factories, technology, polish | Rules exist in the engine; no UI |
-| M5 deployment, validation, article | Backend code and template written; **nothing is deployed** |
+| M5 deployment, validation, article | Backend deployed early and checked; site, final validation and article to come |
 
 **Process:** the owner reviews this file and `EXPERIMENTS.md` after every milestone, and the next one starts only after that. Said on 2026-12-25; it replaces "do not wait for routine approval between milestones" in `CLAUDE.md` §2.
 
@@ -21,11 +21,12 @@ Implementation handoff and decision record. Rules and goals live in `CLAUDE.md`;
 2. **Recycling is a new action that is not in the specification.** A faction may take apart one of its own robots for half its scrap price, which lowers upkeep by 1. It was added because starving factions almost never recovered. It only doubled recoveries (0.26 to 0.57 per match), against a predicted fivefold gain (X2). Setting `recycleRefund: null` removes it.
 3. **Starvation, not combat, ends most factions.** HQ destruction causes 17% to 23% of eliminations against a target of 40%. Recommendation: play it in the browser before tuning further, because the AI may simply be poor at finishing sieges.
 
-### Blocked: AWS deployment
+### AWS deployment: backend live
 
-Three deployment attempts failed, and an earlier note in the working session that the stack had deployed was wrong. CloudFormation accepts the template, but every service it then calls (S3, DynamoDB, API Gateway, CloudFront) answers "The security token included in the request is invalid". Direct CLI calls with the same login work, and the same account deployed on 20 December. The most likely cause is a stale `aws login` session; this is not proven. **The owner needs to run `aws login` again.** The rolled-back `cold-circuit` stack is empty and has to be deleted before the next attempt; no tables or buckets were left behind.
-
-Separately, an organization policy denies CloudFormation in us-east-1. The design does not use that region.
+- **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). It shows a placeholder page until M3; the match-record API behind it works (E12a).
+- The live backend runs the candidate rules `cc-2`. If the review changes them, redeploy with `cloud/deploy.sh stack`.
+- **Resolved fault:** the first three attempts failed with "S3 error: Access Denied" and "The security token included in the request is invalid". The cause was a stale `aws login` session: direct CLI calls still worked, but CloudFormation could not act with it. After the owner logged in again, the same read succeeded. If it returns, run `aws login` first.
+- An organization policy denies CloudFormation in us-east-1. The design does not use that region.
 
 ## Submission facts (checked 2026-12-25)
 
@@ -76,7 +77,7 @@ Prices are ap-south-1 list prices recorded by the Frost & Foundry project on 202
 |---|---|---|
 | Page load | about 150 KB compressed | A; the previous frontend measured 102 KB |
 | 10,000 page loads, data transfer | about $0.16 | D: $0.109 per GB |
-| Verifying one finished match | 39 ms median, 94 ms worst on the laptop; replay 1.4 KB | M (E11); Lambda not measured |
+| Verifying one finished match | 39 ms median, 94 ms worst on the laptop; replay 1.4 KB. On Lambda: 56 ms median, 195 ms worst | M (E11, E12a) |
 | 10,000 verified matches | about $0.06 | D: Lambda, HTTP API and DynamoDB writes |
 | Server round trip per action, if rules ran in Lambda | 81 ms median, 140 ms p95 | M in the previous project, from India |
 
@@ -87,20 +88,20 @@ Local AWS credentials work in ap-south-1, the account already serves a CloudFron
 - **`engine/`** (config, RNG, grid, maps, state, rules): the whole rule set, including factories, research and events. It has no dependencies.
 - **`ai/policy.ts`**: one utility-based chooser with three rival styles (Warlord, Tycoon, Engineer), plus Turtle, random and passive controls for experiments.
 - **`match/`**: match driver, replay format and verification, scoring, callsigns.
-- **`cloud/`**: Lambda handler, DynamoDB store, CloudFormation template, deploy script. Tested only against an in-memory store.
+- **`cloud/`**: Lambda handler, DynamoDB store, CloudFormation template, deploy script. Checked live by `experiments/cloud-smoke.ts`.
 - **`experiments/`**: plans, parallel runner, performance measurement.
 
 ### Test results (2026-12-25)
 
 `npm test`: 42 tests, all passing. `npm run typecheck`: clean. They cover every item in `CLAUDE.md` §8, including friendly and enemy blockers, sealed corridors, irregular maps, eliminations mid-cycle, blocked spawning, starvation recovery, simultaneous starvation and altered replays. Map tests generate 20 seeds for each of the four maps.
 
-**Not tested:** the DynamoDB code against a real table, the template on AWS, Lambda run time, and anything in a browser. No human has played a match.
+**Not tested:** anything in a browser, and the backend under load. No human has played a match.
 
 ### Decisions made during M1 and M2
 
 - `BASELINE` holds the approved numbers and never changes. `RELEASE` holds the candidate rules. Replays name a rules version, and the server accepts only released ones.
 - The release uses four map types with irregular outlines: Basin, Caldera (a ring around a lake), Crossing (four headlands and a hub) and Shards (broken coast).
-- The template is plain CloudFormation instead of SAM, because the SAM transform also failed with the token error.
+- The template is plain CloudFormation instead of SAM. The change was made while chasing the login fault and turned out not to be its cure; it stays because it works and needs no transform.
 - Policies act on public state and a private random stream, so the server can recompute every AI turn.
 
 ## System architecture
@@ -260,11 +261,11 @@ Only the owner can do these: playtest, publish on Builder Center, and submit the
 - All balance evidence is AI against AI. Human playtesting has not happened.
 - The AI builds almost no factories (0.02 per match) or Bulwarks (0.04), so their value is untested (E06, E07). The Warlord style is the weakest, at 17.5% against a par of 25%.
 - The robot cap of 8 is untested: the AI styles never aim for more than 7 robots.
-- E07, E08, E09, E10 and E12 have not been run. E02 has only a coarse check per map.
+- E07, E08, E09 and E10 have not been run, and E12 only as a sequential check (E12a). E02 has only a coarse check per map.
 - Session length rests on an assumed 10 to 20 s per human action.
 - The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
 - The browser knows the match seed, so a determined player could predict weather or retry seeds. Verification proves a match is legal and reproducible, not that a human played it unaided.
 
 ## Next: M3, after review
 
-Browser vertical slice: board, selection with move and attack ranges, economy and fuel forecast, production, research, event log, new-game and result screens. Then one complete match played through in a real browser. Deployment follows as soon as the AWS login works.
+Browser vertical slice: board, selection with move and attack ranges, economy and fuel forecast, production, research, event log, new-game and result screens. Then one complete match played through in a real browser. The site is then published to the existing stack.

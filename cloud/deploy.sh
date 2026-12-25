@@ -11,8 +11,7 @@ out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "$STA
 
 if [[ "$step" == stack || "$step" == all ]]; then
   npx esbuild cloud/handler.ts --bundle --platform=node --target=node24 --format=cjs --minify --outfile=build/lambda/index.js --log-level=warning
-  # Plain CloudFormation, sent inline. On 2026-12-25 this account rejected templates read from S3 ("S3 error: Access
-  # Denied") and the SAM transform ("security token included in the request is invalid"); neither is needed here.
+  # "Access Denied" or "security token is invalid" here usually means a stale session: run "aws login" again.
   artifacts="$(aws cloudformation describe-stacks --region "$REGION" --stack-name aws-sam-cli-managed-default \
     --query "Stacks[0].Outputs[?OutputKey=='SourceBucket'].OutputValue" --output text)"
   aws cloudformation package --region "$REGION" --template-file cloud/template.yaml --s3-bucket "$artifacts" --s3-prefix "$STACK" \

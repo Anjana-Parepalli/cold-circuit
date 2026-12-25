@@ -212,3 +212,31 @@ Status: pre-registered 2026-12-25 before the first run. Replaces the W0 proxy.
 - The W0 estimate assumed 0.5 ms per real decision (10 times the proxy); the measured median is 0.31 to 0.37 ms.
 
 **Limitations:** one laptop, one run. Lambda has not been measured, because nothing is deployed yet.
+
+---
+
+## E12a. First check of the deployed backend
+
+Status: pre-registered 2026-12-25 before the first request to the live stack. A correctness and latency check, not a load test.
+
+**Question:** does the deployed chain (CloudFront, API Gateway, Lambda, DynamoDB) accept legal matches once, refuse everything else, and answer quickly enough to submit at the end of a match?
+
+**Hypotheses:**
+- H1: verification takes under 200 ms on a 1,024 MB arm64 Lambda (laptop median 39 ms).
+- H2: a warm submission completes in under 1 s end to end from India.
+
+**Method:** `node experiments/cloud-smoke.ts <url>`; 12 recorded matches (seeds 9500 to 9511, all maps and seats) sent one after another, then a repeat, four invalid requests and a read. The test records are deleted afterwards.
+
+**Run** (2026-12-25, 07:39Z): `benchmarks/results/e12a-cloud-smoke-20261225T073930Z.json`. All 18 checks passed.
+
+| Measure | Value |
+|---|---:|
+| Verification inside Lambda, median / max of 12 | 56 ms / 195 ms |
+| First submission, end to end from India | 575 ms |
+| Later submissions, median / max of 11 | 150 ms / 253 ms |
+
+- **H1 supported, narrowly:** the slowest verification took 195 ms against a limit of 200 ms. **H2 supported.**
+- For all 12 matches the server's summary was identical to the one computed locally on a different processor architecture.
+- A repeated match was stored once. An altered replay, an unknown rules version, a free-text name and an oversized body were refused. The API and the bucket both refuse requests that bypass CloudFront.
+
+**Limitations:** one client, one request at a time, no load test. The rest of E12 has not been run.
