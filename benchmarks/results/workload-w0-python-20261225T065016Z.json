@@ -1,0 +1,102 @@
+{
+ "runtime": "CPython 3.15.2",
+ "machine": "x86_64",
+ "rows": [
+  {
+   "side": 12,
+   "robots": 4,
+   "ms": 0.13324,
+   "min_ms": 0.12271,
+   "max_ms": 0.15648,
+   "checksum": 591095555
+  },
+  {
+   "side": 12,
+   "robots": 8,
+   "ms": 0.28625,
+   "min_ms": 0.22724,
+   "max_ms": 0.37476,
+   "checksum": 628506265
+  },
+  {
+   "side": 12,
+   "robots": 12,
+   "ms": 0.45452,
+   "min_ms": 0.41894,
+   "max_ms": 0.51238,
+   "checksum": 607867353
+  },
+  {
+   "side": 16,
+   "robots": 4,
+   "ms": 0.17958,
+   "min_ms": 0.15019,
+   "max_ms": 0.22558,
+   "checksum": 2456176441
+  },
+  {
+   "side": 16,
+   "robots": 8,
+   "ms": 0.42355,
+   "min_ms": 0.36345,
+   "max_ms": 0.43129,
+   "checksum": 1492068033
+  },
+  {
+   "side": 16,
+   "robots": 12,
+   "ms": 0.71693,
+   "min_ms": 0.52624,
+   "max_ms": 0.82599,
+   "checksum": 1744157913
+  },
+  {
+   "side": 24,
+   "robots": 4,
+   "ms": 0.21048,
+   "min_ms": 0.19984,
+   "max_ms": 0.23798,
+   "checksum": 2136915864
+  },
+  {
+   "side": 24,
+   "robots": 8,
+   "ms": 0.54608,
+   "min_ms": 0.49092,
+   "max_ms": 0.63164,
+   "checksum": 3382187884
+  },
+  {
+   "side": 24,
+   "robots": 12,
+   "ms": 0.93672,
+   "min_ms": 0.9095,
+   "max_ms": 1.05584,
+   "checksum": 3791389838
+  },
+  {
+   "side": 32,
+   "robots": 4,
+   "ms": 0.2618,
+   "min_ms": 0.22056,
+   "max_ms": 0.26966,
+   "checksum": 1715404048
+  },
+  {
+   "side": 32,
+   "robots": 8,
+   "ms": 0.65853,
+   "min_ms": 0.60441,
+   "max_ms": 0.80092,
+   "checksum": 943955491
+  },
+  {
+   "side": 32,
+   "robots": 12,
+   "ms": 1.10766,
+   "min_ms": 1.04976,
+   "max_ms": 1.1424,
+   "checksum": 2170674681
+  }
+ ]
+}
