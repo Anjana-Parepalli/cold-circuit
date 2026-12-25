@@ -21,7 +21,11 @@ export interface RobotDef {
   needs: TechId | null;
 }
 
-export interface TechDef { name: string; cost: number; blurb: string }
+export interface TechDef {
+  name: string; cost: number; blurb: string;
+  /** Technology that must be researched first. Rules before cc-3 have none. */
+  needs?: TechId;
+}
 
 export interface Config {
   version: string;
@@ -95,10 +99,26 @@ export const BASELINE: Config = {
   deposits: { homeFuel: 60, homeScrap: 60, fieldFuel: 80, fieldScrap: 60, fieldFuelCount: 4, fieldScrapCount: 3 },
 };
 
-/** Rules cc-2: the current experimental configuration (experiment X3, owner decision D1). Not final balance. */
-export const RELEASE: Config = {
+/** Rules cc-2 (experiment X3, owner decision D1). Kept unchanged: earlier experiments, stored matches and records name it. */
+export const CC2: Config = {
   ...BASELINE,
   version: "cc-2",
   hqHp: 50,
   deposits: { ...BASELINE.deposits, homeFuel: 40, fieldFuel: 160 },
+};
+
+/**
+ * Rules cc-3: the current experimental configuration. The same six technologies, effects and prices as cc-2, now linked:
+ * three starters, each leading to one advanced technology (owner decision after the first playtest). Not final balance.
+ */
+export const RELEASE: Config = {
+  ...CC2,
+  version: "cc-3",
+  techs: {
+    ...CC2.techs,
+    mortar: { ...CC2.techs.mortar, name: "Ballistics I" },
+    rounds: { ...CC2.techs.rounds, name: "Ballistics II", needs: "mortar" },
+    burners: { ...CC2.techs.burners, needs: "drills" },
+    plating: { ...CC2.techs.plating, needs: "treads" },
+  },
 };

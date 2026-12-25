@@ -1,6 +1,6 @@
 /** The shared heart of every match, local or online: pure functions with no network, storage or clock. */
 import type { RivalName } from "../ai/policy.ts";
-import { type Config, RELEASE } from "../engine/config.ts";
+import { CC2, type Config, RELEASE } from "../engine/config.ts";
 import type { GameMap } from "../engine/grid.ts";
 import type { MapName } from "../engine/maps.ts";
 import type { Chance } from "../engine/rng.ts";
@@ -10,7 +10,7 @@ import { aiAction } from "./match.ts";
 import { type Report, report } from "./report.ts";
 
 /** Released rule sets. A match names one; it can never bring its own numbers. */
-export const RULESETS: Record<string, Config> = { [RELEASE.version]: RELEASE };
+export const RULESETS: Record<string, Config> = { [CC2.version]: CC2, [RELEASE.version]: RELEASE };
 export const CURRENT = RELEASE.version;
 
 export type Seat = "human" | RivalName;

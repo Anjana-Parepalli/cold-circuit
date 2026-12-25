@@ -146,6 +146,8 @@ export function validate(s: PublicState, cfg: Config, a: Action): string | null 
     case "research": {
       if (!TECH_IDS.includes(a.tech)) return "Unknown technology";
       if (me.techs.includes(a.tech)) return "Already researched";
+      const first = cfg.techs[a.tech].needs;
+      if (first && !me.techs.includes(first)) return `Needs ${cfg.techs[first].name} first`;
       return me.scrap >= cfg.techs[a.tech].cost ? null : `Needs ${cfg.techs[a.tech].cost} scrap, you have ${me.scrap}`;
     }
     default: return "Unknown action";

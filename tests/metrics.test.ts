@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seeded } from "../engine/rng.ts";
-import { RELEASE } from "../engine/config.ts";
+import { CC2, RELEASE } from "../engine/config.ts";
 import { type Job, type Row, STATS, assertCoverage, difference, estimate, median, play, quantile, share, summarise, winRate } from "../experiments/metrics.ts";
 import { PLANS } from "../experiments/plans.ts";
 import { jobsFor } from "../experiments/run.ts";
@@ -84,7 +84,7 @@ test("X5 plays the same matches in every arm, every seed on every map, and chang
   assert.equal(jobs.length, 4 * 50 * 4 * 4);
   assert.ok([1, 2, 3].every((c) => of(c) === of(0)));
   for (const [on, off] of [[0, 1], [2, 3]]) assert.deepEqual({ ...cells[off].cfg, factory: { ...cells[off].cfg.factory, cap: 2 } }, cells[on].cfg);
-  assert.deepEqual(cells[0].cfg, RELEASE);
+  assert.deepEqual(cells[0].cfg, CC2);
 });
 
 test("switching factories off removes them for everyone", () => {

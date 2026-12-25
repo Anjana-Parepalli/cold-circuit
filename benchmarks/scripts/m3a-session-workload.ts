@@ -2,12 +2,12 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 const R = process.env.REPO!;
-const { RELEASE } = await import(R + "/engine/config.ts"); const { MAP_NAMES } = await import(R + "/engine/maps.ts");
+const { CC2 } = await import(R + "/engine/config.ts"); const { MAP_NAMES } = await import(R + "/engine/maps.ts");
 const { apply } = await import(R + "/engine/rules.ts"); const { active, newMatch, observe } = await import(R + "/engine/state.ts");
 const { aiAction } = await import(R + "/match/match.ts"); const { policyFor, verify } = await import(R + "/match/replay.ts");
 const { POLICIES } = await import(R + "/ai/policy.ts"); const { randFrom } = await import(R + "/engine/rng.ts");
 const q = (v: number[], d = 2) => { const a = v.slice().sort((x, y) => x - y), f = (p: number) => +a[Math.min(a.length - 1, Math.floor(p * a.length))].toFixed(d); return { n: a.length, median: f(.5), p95: f(.95), max: f(1) }; };
-const cfg = RELEASE, step: number[] = [], ai: number[] = [], raw: number[] = [], gz: number[] = [], item: number[] = [], first: number[] = [], acts: number[] = [], ver: number[] = [], viewB: number[] = [], agree: number[] = [], lateItem: number[] = [];
+const cfg = CC2, step: number[] = [], ai: number[] = [], raw: number[] = [], gz: number[] = [], item: number[] = [], first: number[] = [], acts: number[] = [], ver: number[] = [], viewB: number[] = [], agree: number[] = [], lateItem: number[] = [];
 let ctl = 0, unanimous = 0;
 const pub = (s: any) => { const { map, ...v } = observe(s); return v; };
 for (let i = 0; i < 48; i++) {

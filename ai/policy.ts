@@ -291,7 +291,10 @@ function recycleValue(x: Situation, r: Robot): number {
 }
 
 function researchValue(x: Situation, tech: TechId): number {
-  const me = x.s.factions[x.me], next = x.style.techOrder.find((t) => !me.techs.includes(t));
+  const me = x.s.factions[x.me];
+  let next = x.style.techOrder.find((t) => !me.techs.includes(t));
+  // What the style wants may need another technology first.
+  for (let first = next && x.cfg.techs[next].needs; first && !me.techs.includes(first); first = x.cfg.techs[first].needs) next = first;
   if (tech !== next || x.cyclesLeft < 12) return 0;
   const spare = me.scrap - x.cfg.techs[tech].cost;
   return x.style.tech * (spare >= 25 ? 7 : 4) * (me.techs.length > 3 ? 0.6 : 1);

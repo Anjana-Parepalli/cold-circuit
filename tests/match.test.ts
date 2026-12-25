@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { POLICIES, STYLES } from "../ai/policy.ts";
-import { BASELINE, type Config, RELEASE } from "../engine/config.ts";
+import { BASELINE, CC2, type Config, RELEASE, TECH_IDS } from "../engine/config.ts";
 import { MAP_NAMES } from "../engine/maps.ts";
 import { legalActions, validate } from "../engine/rules.ts";
 import { type Action, type GameState, active, newMatch } from "../engine/state.ts";
-import { autoplay } from "../match/match.ts";
+import { aiAction, autoplay } from "../match/match.ts";
 import { type Replay, parseReplay, verify } from "../match/replay.ts";
 import { randFrom, seeded } from "../engine/rng.ts";
 import { apply, record } from "./helpers.ts";
@@ -103,7 +103,36 @@ test("format 1 replays, with one human seat and three rivals, still read the sam
 
 test("seeded matches are unchanged since the experiments: fingerprint taken before randomness became replaceable", () => {
   const h = createHash("sha256");
-  for (const cfg of [BASELINE, RELEASE, { ...RELEASE, factions: 3 }]) for (const map of MAP_NAMES) for (const seed of [11, 4021])
+  for (const cfg of [BASELINE, CC2, { ...CC2, factions: 3 }]) for (const map of MAP_NAMES) for (const seed of [11, 4021])
     h.update(JSON.stringify(autoplay({ cfg, chance: seeded(seed), map }, (["warlord", "tycoon", "engineer", "random"] as const).slice(0, cfg.factions))));
   assert.equal(h.digest("hex"), "17de887886ccc8965c42caeb1b44cdb03f1e3e51f020a4fe1ab555402ecf51a9");
+});
+
+test("cc-3 links the same technologies: only names and prerequisites differ from cc-2", () => {
+  const plain = structuredClone(RELEASE);
+  for (const t of TECH_IDS) { delete plain.techs[t].needs; plain.techs[t].name = CC2.techs[t].name; }
+  assert.deepEqual({ ...plain, version: CC2.version }, CC2);
+  assert.deepEqual(TECH_IDS.map((t) => RELEASE.techs[t].needs ?? null), [null, null, null, "mortar", "treads", "drills"]);
+});
+
+test("an advanced technology needs its starter, for every kind of player", () => {
+  let s = newMatch({ cfg: RELEASE, chance: seeded(3), map: "basin" });
+  s.factions.forEach((f) => { f.scrap = 500; });
+  assert.equal(validate(s, RELEASE, { t: "research", tech: "rounds" }), "Needs Ballistics I first");
+  assert.equal(validate(s, CC2, { t: "research", tech: "rounds" }), null, "cc-2 stays as it was");
+  assert.ok(!legalActions(s, RELEASE).some((a) => a.t === "research" && RELEASE.techs[a.tech].needs));
+  const f = active(s);
+  s = apply(s, RELEASE, { t: "research", tech: "mortar" }).state; s.slot = s.order.indexOf(f);
+  assert.equal(validate(s, RELEASE, { t: "research", tech: "rounds" }), null);
+});
+
+test("rivals reach advanced technologies under cc-3, always after the starter", () => {
+  let advanced = 0;
+  for (const map of MAP_NAMES) for (let seed = 1; seed <= 4; seed++) {
+    let s = newMatch({ cfg: RELEASE, chance: seeded(seed), map });
+    const seats = ["warlord", "tycoon", "engineer", "engineer"] as const;
+    while (!s.result) s = apply(s, RELEASE, aiAction(s, RELEASE, seeded(seed), seats[active(s)])).state;
+    for (const { techs } of s.factions) techs.forEach((t, i) => { const first = RELEASE.techs[t].needs; if (first) { advanced++; assert.ok(techs.indexOf(first) >= 0 && techs.indexOf(first) < i); } });
+  }
+  assert.ok(advanced > 0);
 });

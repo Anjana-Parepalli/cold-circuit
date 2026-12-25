@@ -1,5 +1,5 @@
 import type { PolicyName } from "../ai/policy.ts";
-import { BASELINE, type Config, RELEASE } from "../engine/config.ts";
+import { BASELINE, CC2, type Config, RELEASE } from "../engine/config.ts";
 
 export interface Cell {
   name: string; cfg: Config; seats: PolicyName[]; seeds: [number, number];
@@ -25,15 +25,22 @@ const TURTLE: PolicyName[] = ["turtle", "warlord", "tycoon", "engineer"];
 export const PLANS: Record<string, () => Cell[]> = {
   // Factory ablation. The "off" cells exist for this measurement only; no released rules switch factories off.
   "x5-factories": () => [
-    everyMap(cell("mixed, factories on", () => {}, [6000, 6050], MIXED, RELEASE)),
-    everyMap(cell("mixed, factories off", noFactories, [6000, 6050], MIXED, RELEASE)),
-    everyMap(cell("one turtle, factories on", () => {}, [6000, 6050], TURTLE, RELEASE)),
-    everyMap(cell("one turtle, factories off", noFactories, [6000, 6050], TURTLE, RELEASE)),
+    everyMap(cell("mixed, factories on", () => {}, [6000, 6050], MIXED, CC2)),
+    everyMap(cell("mixed, factories off", noFactories, [6000, 6050], MIXED, CC2)),
+    everyMap(cell("one turtle, factories on", () => {}, [6000, 6050], TURTLE, CC2)),
+    everyMap(cell("one turtle, factories off", noFactories, [6000, 6050], TURTLE, CC2)),
+  ],
+  // Linked technologies: cc-3 against cc-2, with the same AI weights and research wishes.
+  "x8-techtree": () => [
+    everyMap(cell("mixed, cc-2", () => {}, [8000, 8050], MIXED, CC2)),
+    everyMap(cell("mixed, cc-3", () => {}, [8000, 8050], MIXED, RELEASE)),
+    everyMap(cell("one turtle, cc-2", () => {}, [8000, 8050], TURTLE, CC2)),
+    everyMap(cell("one turtle, cc-3", () => {}, [8000, 8050], TURTLE, RELEASE)),
   ],
   // Randomness migration: the same rules and players, seeded against keyed.
   "k1-keyed": () => [
-    everyMap(cell("seeded", () => {}, [7000, 7050], MIXED, RELEASE)),
-    everyMap({ ...cell("keyed", () => {}, [7000, 7050], MIXED, RELEASE), chance: "keyed" }),
+    everyMap(cell("seeded", () => {}, [7000, 7050], MIXED, CC2)),
+    everyMap({ ...cell("keyed", () => {}, [7000, 7050], MIXED, CC2), chance: "keyed" }),
   ],
   "x1-economy": () => [
     cell("baseline", () => {}),
@@ -53,10 +60,10 @@ export const PLANS: Record<string, () => Cell[]> = {
   "x1-cap": () => [4, 6, 8, 12].map((cap) => cell(`cap ${cap}`, (c) => { c.robotCap = cap; })),
   // Confirmation of the released rules on seeds that no tuning run has used.
   "x4-confirm": () => [
-    cell("mixed", () => {}, [5000, 5100], MIXED, RELEASE),
-    cell("one turtle", () => {}, [5000, 5100], ["turtle", "warlord", "tycoon", "engineer"], RELEASE),
-    cell("four turtles", () => {}, [5000, 5060], ["turtle", "turtle", "turtle", "turtle"], RELEASE),
-    cell("identical engineers", () => {}, [5000, 5300], ["engineer", "engineer", "engineer", "engineer"], RELEASE),
+    cell("mixed", () => {}, [5000, 5100], MIXED, CC2),
+    cell("one turtle", () => {}, [5000, 5100], ["turtle", "warlord", "tycoon", "engineer"], CC2),
+    cell("four turtles", () => {}, [5000, 5060], ["turtle", "turtle", "turtle", "turtle"], CC2),
+    cell("identical engineers", () => {}, [5000, 5300], ["engineer", "engineer", "engineer", "engineer"], CC2),
   ],
   // Fuel placement × passive fuel × HQ health, each with a mixed table and a table holding one turtle.
   "x3-grid": () => [80, 120, 160].flatMap((field) => [40, 60].flatMap((home) => [3, 4, 5].flatMap((passive) => [40, 50].flatMap((hp) => {

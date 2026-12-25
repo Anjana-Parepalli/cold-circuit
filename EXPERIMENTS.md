@@ -463,3 +463,20 @@ Not a balance experiment. `tests/browser/play.ts` plays whole matches through re
 **Read with care:** few samples, one place, one time of day. This is not a load test. "Start" was measured mostly on cold functions.
 
 **In the public records:** one match by the browser test (The Basin, defeat in round 6). *Added later:* deleted on 25 December with the owner's approval.
+
+---
+
+# M4 (partial), 25 December 2026: changes after the first playtest
+
+## X8. What do linked technologies change?
+
+**Preregistered before the run.** The owner chose to link the six existing technologies (rules `cc-3`): Ballistics I → Ballistics II (formerly Heavy Rounds), Deep Drills → Lean Burners, Ice Treads → Plating. Effects and prices are the same as in `cc-2`.
+
+- **Question:** does linking change match length, the way factions fall, or the balance between styles?
+- **Hypotheses:** H1: median length changes by at most 1 round. H2: the share of eliminations by HQ changes by less than 5 points. H3: no style's share of decided wins changes by more than 5 points. H4: the Warlord loses most, because it wants Ballistics II first and must now pay for Ballistics I before it.
+- **Independent variable:** the rules version. **Fixed:** AI weights and wishes, seeds, maps, seats, weather, all other rules.
+- **Unavoidable coupling:** the AI now researches a missing prerequisite first. Under `cc-2` this code has no effect, so the comparison is of `cc-3` *with* a player able to use it.
+- **Design:** 50 new seeds (8000 to 8049) × 4 maps × 4 seat rotations × 2 tables (mixed, one turtle) × 2 rules versions = 3,200 matches.
+- **Measures:** as in X5, with 95% intervals from resampling whole seeds; wins of decided and of all matches; every result by map.
+- **Stopping rule:** one run, no extension. **Kind:** confirmatory for H1 to H4, exploratory for the rest.
+- **Use:** a miss is reported to the owner. Nothing is retuned because of this run.
