@@ -44,6 +44,14 @@ Implementation handoff and decision record.
 
 **Deployed** on 25 December from commit `0c1072c` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** tutorial in Chrome, Firefox and WebKit, solo in Chrome, local multiplayer and spectator in WebKit, controls in Firefox.
 
+### Follow-up: arrows in every tutorial step
+
+The owner asked for the pink arrows in every step, not only for pieces on the map. All 14 steps now have one: 6 on the map (the first step points at the player's headquarters) and 8 beside other parts of the page. The step about weather has two. The last step points at "How to play". No rule, number or AI weight changed, and no experiment was run.
+
+**Checks, on this laptop:** 88 of 88 tests; the tutorial in Chrome (1440 × 900 and 1920 × 1080), Firefox (1280 × 720) and WebKit (390 × 844), which checks in every step that the arrow is visible, whole, next to its target and clear of the lesson text. **Known flaw:** on a phone, the last step's arrow slightly overlaps the name of the current weather.
+
+**Deployed** on 25 December from commit `7bccee5` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** the tutorial in Chrome, Firefox and WebKit (phone size), and the controls in Chrome.
+
 ## M4, second round: the owner's playtest feedback
 
 | Request | Done |

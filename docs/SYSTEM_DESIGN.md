@@ -799,7 +799,7 @@ flowchart TB
   PANEL["Panels in Match.tsx<br/>reserves, robot, production, turn order, log"]:::live
   TREE["TechTree.tsx, tree.ts<br/>starters above, advanced below"]:::live
   SPEED["Speed.tsx<br/>seconds per AI turn"]:::live
-  COACH["Coach.tsx, tutorial.ts<br/>guided practice match"]:::live
+  COACH["Coach.tsx, Pointers.tsx, tutorial.ts<br/>guided practice match"]:::live
   ODDS["Odds.tsx<br/>chances for the next round"]:::live
   SKY["Sky.tsx<br/>snow and frost over the map"]:::live
   RES["Result.tsx<br/>outcome and statistics"]:::live
@@ -843,7 +843,7 @@ flowchart TB
 
 **Whose turn it is.** One bar across the top of the map names the faction that acts, in large type. A person's own turn is gold ("Your turn, you are Rust"); a rival's turn takes the rival's colour. The tiles of the acting faction pulse in the same way. The bar also carries hints, reasons for refused choices, and the skip and pause buttons. With reduced motion everything stands still.
 
-**Tutorial.** `web/tutorial.ts` holds a normal match with a fixed seed and 14 lessons. Seven lessons ask for one exact action, one asks to look at a rival, the others only explain. While a lesson is open, `act` refuses every other action, so the match always unfolds the same way and the texts can refer to what really happens: a rival Harvester is destroyed in the fifth turn and a blizzard follows. The rivals are the normal AI. No rule is changed or suspended. A test plays the script under the current rules and fails if a rule change breaks a lesson. The practice match is not saved and leaves a saved match alone.
+**Tutorial.** `web/tutorial.ts` holds a normal match with a fixed seed and 14 lessons. Seven lessons ask for one exact action, one asks to look at a rival, the others only explain. While a lesson is open, `act` refuses every other action, so the match always unfolds the same way and the texts can refer to what really happens: a rival Harvester is destroyed in the fifth turn and a blizzard follows. The rivals are the normal AI. No rule is changed or suspended. Every lesson has a pink arrow: `Board.tsx` draws it for tiles, and `Pointers.tsx` lays it over the page for everything else, follows its target when the page scrolls or changes size, and hides it when the target is out of view. A test plays the script under the current rules and fails if a rule change breaks a lesson. The practice match is not saved and leaves a saved match alone.
 
 **AI speed.** A slider and a box set 0 to 5 seconds per AI turn; the browser remembers it. The wait reads the setting continuously, so a change, a pause or a skip works in the middle of a turn. At 0 a player's rivals move at once, while a spectator still sees every turn for a moment.
 

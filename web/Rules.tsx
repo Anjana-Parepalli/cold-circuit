@@ -7,7 +7,7 @@ import { ROLE } from "./text.ts";
 export function Rules({ cfg, f = 0 }: { cfg: Config; f?: number }) {
   const ref = useRef<HTMLDialogElement>(null), pct = (v: number) => `${Math.round(v * 100)}%`;
   return <>
-    <button type="button" onClick={() => ref.current!.showModal()}>How to play</button>
+    <button type="button" className="howto" onClick={() => ref.current!.showModal()}>How to play</button>
     <dialog ref={ref} className="rules" aria-label="How to play" onClick={(e) => { if (e.target === ref.current) ref.current!.close(); }}>
       <div>
         <header><h2>How to play</h2><button type="button" onClick={() => ref.current!.close()}>Close</button></header>

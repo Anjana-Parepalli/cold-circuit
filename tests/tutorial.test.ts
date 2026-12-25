@@ -5,7 +5,7 @@ import { robotAt, liveDeposit } from "../engine/state.ts";
 import { sameAction } from "../match/action.ts";
 import { localSession } from "../match/local.ts";
 import { rulesFor } from "../match/session.ts";
-import { LESSONS, PRACTICE, arrowAt } from "../web/tutorial.ts";
+import { LESSONS, PRACTICE, arrowAt, pointersOf } from "../web/tutorial.ts";
 
 test("the practice match unfolds exactly as the lessons say, under the current rules", async () => {
   const live = localSession(PRACTICE), cfg = rulesFor(PRACTICE), seen: string[] = [];
@@ -38,6 +38,12 @@ test("the practice match unfolds exactly as the lessons say, under the current r
   }
   assert.deepEqual(seen, ["move", "build", "move", "attack", "attack", "move", "research"]);
   assert.ok(!live.now().over && live.now().view.factions[0].fuel > 40, "the player can go on from a healthy position");
+});
+
+test("every lesson has a pink arrow, on the map or beside a part of the page", () => {
+  for (const l of LESSONS) assert.ok(pointersOf(l).length > 0 !== (l.tile !== undefined || l.want?.t === "move" || l.want?.t === "attack"), l.title);
+  const s = { ...localSession(PRACTICE).now().view, map: localSession(PRACTICE).map };
+  assert.equal(LESSONS[0].tile, s.sites.find((x) => x.owner === 0)!.pos, "the first arrow shows the player's headquarters");
 });
 
 test("every lesson can be completed, and by one thing only", () => {

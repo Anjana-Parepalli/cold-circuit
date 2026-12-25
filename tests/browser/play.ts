@@ -11,7 +11,7 @@ import { legalActions } from "../../engine/rules.ts";
 import { type Action, type GameState, active } from "../../engine/state.ts";
 import { aiAction } from "../../match/match.ts";
 import { parseReplay } from "../../match/replay.ts";
-import { LESSONS } from "../../web/tutorial.ts";
+import { LESSONS, type Lesson, pointersOf } from "../../web/tutorial.ts";
 import { CURRENT, type TurnView, isOver, rebuild } from "../../match/session.ts";
 
 const [url = "http://localhost:5173/", ...names] = process.argv.slice(2), only = process.env.ONLY?.split(","), LAUNCH = {
@@ -198,10 +198,22 @@ async function tutorial(page: Page) {
     for (let still = 0; still < 3; ) { await page.waitForTimeout(60); const now = (await target.boundingBox())!; still = Math.abs(now.y - box.y) + Math.abs(now.x - box.x) < 0.5 ? still + 1 : 0; box = now; }
     check(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".board") !== null, [box.x + box.width / 2, box.y + box.height / 2]), "the arrow's tile can be clicked");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
+  /** Every lesson shows its arrow, whole and close to what it points at. */
+  const arrows = async (l: Lesson) => {
+    const want = pointersOf(l);
+    if (!want.length) { check(await page.locator(".board .guide path").count() === 1, `${l.title}: arrow on the map`); return; }
+    for (let still = "", n = 0; n < 3; ) { await page.waitForTimeout(60); const now = JSON.stringify(await page.locator(want[0].target).first().boundingBox()); n = now === still ? n + 1 : 0; still = now; }
+    const found = await page.evaluate((targets) => [...document.querySelectorAll<SVGElement>(".pointer")].map((a, i) => {
+      const r = a.getBoundingClientRect(), t = document.querySelector(targets[i])!.getBoundingClientRect(), c = document.querySelector(".coach")!.getBoundingClientRect(), away = Math.max(t.left - r.right, r.left - t.right, t.top - r.bottom, r.top - t.bottom);
+      return { shown: a.style.visibility === "visible", inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, away: Math.round(away), hides: r.top < c.bottom && r.bottom > c.top };
+    }), want.map((w) => w.target));
+    check(found.length === want.length && found.every((f) => f.shown && f.inside && f.away >= 0 && f.away < 20 && !f.hides), `${l.title}: arrow beside its target, found ${JSON.stringify(found)}`);
+  };
   for (let i = 0; i < LESSONS.length - 1; i++) {
     const lesson = LESSONS[i];
     await page.locator(".coach h2", { hasText: lesson.title }).waitFor({ timeout: 8000 });
     if (shots) { await page.waitForTimeout(700); await page.screenshot({ path: `${shots}${String(i + 1).padStart(2, "0")}.png` }); }
+    await arrows(lesson);
     if (i === 0 || i === 4) {
       // Anything but the lesson is refused with a reason and changes nothing.
       await page.locator(".pass").click(); await page.locator(".hint.alert", { hasText: i ? "asks for something else" : "press Next" }).waitFor();
@@ -212,9 +224,9 @@ async function tutorial(page: Page) {
     else if (lesson.want!.t === "move" || lesson.want!.t === "attack") { await follow(); await page.locator(".robotpanel").waitFor(); await follow(); }
     else await page.locator(".info button.guide").click();
   }
-  await page.locator(".coach h2", { hasText: LESSONS.at(-1)!.title }).waitFor(); if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}${LESSONS.length}.png` }); }
+  await page.locator(".coach h2", { hasText: LESSONS.at(-1)!.title }).waitFor(); await arrows(LESSONS.at(-1)!); if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}${LESSONS.length}.png` }); }
   check(await page.locator(".visiting").count() === 0, "back at the player's own pane");
-  await page.getByRole("button", { name: "Keep playing this match" }).click(); check(await page.locator(".coach, .guide").count() === 0, "the tutorial is over");
+  await page.getByRole("button", { name: "Keep playing this match" }).click(); check(await page.locator(".coach, .guide").count() === 0 && await page.locator(".pointer").count() === 0, "the tutorial is over");
   await speed(page, "0.4"); await page.locator(".pass").click(); await page.locator(".turnbar.rival", { hasText: /Moss's turn|Cobalt's turn/ }).waitFor(); await page.locator(".turnbar.yours", { hasText: "Your turn" }).waitFor({ timeout: 10000 }); await speed(page, "0");
   await page.getByRole("button", { name: "Start over" }).click(); await page.locator(".coach h2", { hasText: LESSONS[0].title }).waitFor();
   await page.getByRole("button", { name: "Skip tutorial" }).click(); await page.locator(".pass").click(); await ready(page);
