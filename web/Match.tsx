@@ -9,6 +9,7 @@ import { type Frame, type Seat, SessionError, type TurnView, rulesFor } from "..
 import type { AnySession, Exit } from "./App.tsx";
 import { Board, Emblem, type Marks, NO_MARKS, RobotIcon } from "./Board.tsx";
 import { Coach } from "./Coach.tsx";
+import { fuelAlarm } from "./fuel.ts";
 import { Odds } from "./Odds.tsx";
 import { Pointers } from "./Pointers.tsx";
 import { Result } from "./Result.tsx";
@@ -24,7 +25,9 @@ import { LESSONS, type Spot, arrowAt, pointersOf } from "./tutorial.ts";
 
 type RoundEvent = Extract<GameEvent, { k: "round" }>;
 const roundIn = (frames: Frame[]) => frames.flatMap((fr) => fr.events).filter((e): e is RoundEvent => e.k === "round").at(-1) ?? null;
-const SPOTS: Record<Spot, string> = { turn: "turnbar", reserves: "reserves", weather: "top", factions: "factions", info: "visiting", rules: "howto" };
+const SPOTS: Record<Spot, string> = { turn: "turnbar", reserves: "reserves", weather: "top", factions: "factions", info: "visiting", rules: "howto", coach: "coach" };
+/** Seconds a person's own action stays on screen before the rivals answer. */
+const OWN_TURN = 0.7;
 interface Line { key: number; f: number; text: string; mark: boolean }
 interface Props { session: AnySession; fresh: boolean; tutorial: boolean; onExit: (how: Exit) => void }
 
@@ -47,15 +50,15 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
     const add = frames.flatMap((fr) => fr.events.flatMap((e): Line[] => { const text = describe(e, cfg); return text ? [{ key: lines.current++, f: "f" in e ? e.f : -1, text, mark: e.k === "round" || e.k === "eliminated" || e.k === "result" }] : []; }));
     setLog((old) => [...old, ...add]);
   };
-  const person = (f: number) => setup.seats[f] === "human", refuse = (why: string) => { setNote(why); sound([{ sound: "no", gain: 1, wait: 0 }]); };
+  const person = (f: number) => setup.seats[f] === "human";
   /** Waits for one turn's time. The speed, pausing and skipping all take effect at once, also in the middle of a turn. */
-  const beat = (id: number) => new Promise<void>((done) => {
+  const beat = (id: number, own: boolean) => new Promise<void>((done) => {
     let spent = 0, before = performance.now();
     const timer = setInterval(() => {
       const now = performance.now();
       if (!hold.current) spent += now - before;
       before = now;
-      if (run.current === id && !rush.current && !one.current && spent < Math.max(paceNow.current * 1000, watching ? 40 : 0)) return;
+      if (run.current === id && !rush.current && !one.current && spent < 1000 * (own ? Math.min(OWN_TURN, paceNow.current) : paceNow.current)) return;
       if (run.current === id && hold.current && !rush.current && !one.current) return;
       clearInterval(timer); one.current = false; done();
     }, 20);
@@ -66,24 +69,22 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
     setBusy("playing");
     rush.current = quick; one.current = false;
     let i = 0;
-    // At speed 0 a player's rivals move at once. A spectator still sees every turn, only very briefly.
-    for (; i < frames.length && !rush.current && (watching || paceNow.current > 0); i++) {
+    for (; i < frames.length && !rush.current; i++) {
       const fr = frames[i], begins = roundIn([fr]);
       setShown({ view: fr.view, frame: fr });
       write([fr]);
       if (begins) setCard(begins);
-      sound(cuesOf(fr.events, person, paceNow.current < 0.15));
-      await beat(id);
+      sound(cuesOf(fr.events, person));
+      await beat(id, person(fr.f));
       if (run.current !== id) return;
     }
     const rest = frames.slice(i), begins = quick ? null : roundIn(rest);
     write(rest);
     if (begins) setCard(begins);
-    // Turns shown at once: a person still hears their own action, then only what matters.
-    if (!quick) sound([...(i === 0 && rest[0] && person(rest[0].f) ? cuesOf(rest[0].events, person) : []), ...cuesOf(rest.slice(i === 0 ? 1 : 0).flatMap((fr) => fr.events), person, true)]);
     const now = session.now(), next = active(now.view);
-    // The way back to a person after rivals have played is worth a sign, unless it was immediate.
-    if (!quick && !watching && !now.over && i > 1) sound([{ sound: "turn", gain: 1, wait: 0.05 }]);
+    // Skipped turns: only what matters. Then a sign that it is a person's turn again.
+    if (!quick) sound(cuesOf(rest.flatMap((fr) => fr.events), person, true));
+    if (!quick && !watching && !now.over && frames.length > 1) sound([{ sound: "turn", gain: 1, wait: 0.05 }]);
     setShown({ view: now.view, frame: null });
     setBusy(null);
     if (now.over) { setEnded(true); return; }
@@ -104,9 +105,9 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
   const act = async (a: Action) => {
     if (lock.current) return;
     // Lessons build on each other, so each accepts only its own action.
-    if (lesson && !(lesson.want && sameAction(a, lesson.want))) { refuse(lesson.want ? "The tutorial asks for something else first. Follow the pink arrow or frame." : lesson.look ? "First click a rival." : "First press Next in the tutorial."); return; }
+    if (lesson && !(lesson.want && sameAction(a, lesson.want))) { setNote(lesson.want ? "The tutorial asks for something else first. Follow the pink arrow or frame." : lesson.look ? "First click a rival." : "First press Next in the tutorial."); return; }
     const why = validate({ ...session.now().view, map }, cfg, a);
-    if (why) { refuse(`${why}.`); return; }
+    if (why) { setNote(`${why}.`); return; }
     lock.current = true;
     setBusy("sending"); setNote(null); setRetry(null);
     try {
@@ -189,6 +190,9 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
   const title = mine || busy === "sending" ? (people > 1 ? `${FACTIONS[viewer]}'s turn` : "Your turn") : handoff ? `${FACTIONS[viewer]} is next` : actor !== null ? `${FACTIONS[actor]}'s turn` : busy ? "The match begins" : "The match is over";
   const below = mine || busy === "sending" ? (people > 1 ? "Choose one action" : `You are ${FACTIONS[viewer]}`) : paused && busy ? `${plays}, paused` : watching || people > 1 || actor === viewer ? plays : [plays, `you are ${FACTIONS[viewer]}`].filter(Boolean).join(", ").replace(/^y/, "Y");
 
+  // A person's own fuel, also while rivals play. With several people at one device, only the one whose turn it is.
+  const alarm = watching || ended || handoff || (people > 1 && !mine) ? null : fuelAlarm(state, cfg, viewer);
+
   return (
     <main className={`match${watching ? " watching" : ""}${lesson ? " teaching" : ""}`} data-spot={spot}>
       <header className="top" inert={ended}>
@@ -217,17 +221,18 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
         {acting && <button type="button" className="pass" aria-disabled={!mine} onClick={() => void act({ t: "pass" })}>Pass this turn</button>}
       </aside>
 
-      <section className="field" aria-label="Map" inert={ended}>
+      <section className={alarm ? `field fuel-${alarm.level}` : "field"} aria-label="Map" inert={ended}>
         <div className={`turnbar ${mine || busy === "sending" ? "yours" : actor !== null ? `rival f${actor}` : ""}`} key={mine ? `mine${viewer}` : "others"}>
           {actor !== null && <Emblem f={actor} size={34} />}
           <div className="who"><b>{title}</b><small>{below}</small></div>
+          {alarm && <b className="fuelalarm" role="status">{alarm.text}</b>}
           <span className={note ? "hint alert" : "hint"} aria-live={watching ? "off" : "polite"}>{hint}</span>
           {retry && <button type="button" onClick={() => void act(retry)}>Send again</button>}
           {watching && busy === "playing" && <><button type="button" onClick={() => setPaused(!paused)}>{paused ? "Continue" : "Pause"}</button>{paused && <button type="button" onClick={() => { one.current = true; }}>Next turn</button>}</>}
           {busy === "playing" && <button type="button" onClick={() => { rush.current = true; }}>{watching ? "Skip to the end" : "Skip"}</button>}
           {!busy && !ended && session.now().over && <button type="button" onClick={() => setEnded(true)}>Show the result</button>}
         </div>
-        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} turn={turn} guide={(mine ? lesson?.tile : null) ?? arrowAt(want, picked, state)} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
+        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} turn={turn} guide={arrowAt(want, picked, state)} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
         {card && <div className="roundcard" key={card.round} aria-hidden="true"><b>Round {card.round}, {card.night ? "night" : "day"}</b><span>{WEATHER[card.event].name}{card.event !== "clear" && `. ${WEATHER[card.event].effect}`}</span></div>}
         {handoff && <div className="handoff" role="dialog" aria-label="Next player"><Emblem f={viewer} size={56} /><h2>{FACTIONS[viewer]} is next</h2><p>Pass the device to whoever plays {FACTIONS[viewer]}.</p><button type="button" className="primary" autoFocus onClick={() => setHandoff(false)}>Start turn</button></div>}
       </section>

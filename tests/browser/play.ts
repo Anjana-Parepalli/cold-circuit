@@ -11,6 +11,7 @@ import { legalActions } from "../../engine/rules.ts";
 import { type Action, type GameState, active } from "../../engine/state.ts";
 import { aiAction } from "../../match/match.ts";
 import { parseReplay } from "../../match/replay.ts";
+import { fuelAlarm } from "../../web/fuel.ts";
 import { LESSONS, type Lesson, pointersOf } from "../../web/tutorial.ts";
 import { CURRENT, type TurnView, isOver, rebuild } from "../../match/session.ts";
 
@@ -27,6 +28,8 @@ async function local(page: Page) {
 }
 const ready = (page: Page) => page.locator(".info:not(.off), .handoff, .result").first().waitFor({ timeout: 30000 });
 const speed = async (page: Page, seconds: string) => { const box = page.locator(".speed input[inputmode]"); await box.waitFor({ timeout: 20000 }); await box.fill(seconds); await box.press("Enter"); };
+/** Clicks Skip whenever it is there, so whole matches finish soon. The game itself has no instant speed. */
+const fast = async (page: Page, wanted = true) => { await page.locator(".speed").waitFor({ timeout: 20000 }); await page.evaluate((go) => { const w = window as unknown as { skipper?: number }; clearInterval(w.skipper); if (go) w.skipper = window.setInterval(() => document.querySelectorAll<HTMLButtonElement>(".match button").forEach((b) => { if (b.textContent === "Skip") b.click(); }), 15); }, wanted); };
 const tile = (page: Page, pos: number) => page.locator(`.field .touch[data-pos="${pos}"]`);
 
 /** Performs one action the way a person would. */
@@ -58,14 +61,18 @@ async function localMatch(page: Page, mode: "Solo" | "Local multiplayer", seed: 
   await page.getByRole("radio", { name: String(factions), exact: true }).check();
   await page.locator("#seed").fill(seed);
   await page.getByRole("button", { name: "Start match" }).click();
-  await speed(page, "0");
-  const used = new Set<string>(); let n = 0, handoffs = 0, reloaded = false, api = 0;
+  await fast(page);
+  const used = new Set<string>(), alarms = { low: 0, out: 0 }; let n = 0, handoffs = 0, reloaded = false, api = 0;
   page.on("request", (r) => { if (r.url().includes("/api/")) api++; });
   for (;;) {
     await ready(page);
     if (await page.locator(".result").count()) break;
     if (await page.locator(".handoff").count()) { handoffs++; await page.getByRole("button", { name: "Start turn" }).click(); continue; }
     const before = await local(page), s = before.table.state;
+    // The map's background and the bar warn exactly when the player's fuel is low.
+    const alarm = fuelAlarm(s, RELEASE, active(s)), field = await page.locator(".field").getAttribute("class");
+    check(field === (alarm ? `field fuel-${alarm.level}` : "field") && (await page.locator(".fuelalarm").allTextContents()).join() === (alarm?.text ?? ""), `fuel warning ${alarm?.text ?? "off"}, page shows ${field}`);
+    if (alarm) alarms[alarm.level]++;
     if (n === 5) {
       // An impossible choice explains itself and changes nothing.
       const mine = s.robots.find((r) => r.owner === active(s))!, foe = s.sites.find((x) => x.owner !== active(s))!;
@@ -81,7 +88,7 @@ async function localMatch(page: Page, mode: "Solo" | "Local multiplayer", seed: 
     check(JSON.stringify((await local(page)).actions.at(-1)) === JSON.stringify(a), `the page did what was clicked: ${JSON.stringify(a)}`);
     if (++n === 12) {
       await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your match/ }).click(); reloaded = true;
-      check((await local(page)).actions.length === n, "a reload keeps the match"); await speed(page, "0");
+      check((await local(page)).actions.length === n, "a reload keeps the match"); await fast(page);
     }
   }
   const end = await local(page), title = await page.locator(".result h2").textContent();
@@ -91,7 +98,7 @@ async function localMatch(page: Page, mode: "Solo" | "Local multiplayer", seed: 
   await page.getByRole("button", { name: "Watch the match again" }).click(); await page.locator(".result").waitFor({ timeout: 20000 });
   await page.locator(".result").getByRole("button", { name: "New match" }).click();
   check(await page.getByRole("button", { name: /Continue your match on/ }).count() === 0, "a finished match is not offered again");
-  return `${mode.toLowerCase()}, ${factions} factions: ${n} actions (${[...used].join(", ")}), ${handoffs} handoffs, "${title}"`;
+  return `${mode.toLowerCase()}, ${factions} factions: ${n} actions (${[...used].join(", ")}), ${handoffs} handoffs, fuel low ${alarms.low} and out ${alarms.out} times, "${title}"`;
 }
 
 /** Keyboard play, repeated input, skipping, an unreachable server and an expired match. */
@@ -117,16 +124,16 @@ async function controls(page: Page) {
   await page.getByRole("button", { name: "Pass this turn" }).click({ force: true });
   check(await count() === 1, "input during rival turns is ignored");
   const t = Date.now(); await page.getByRole("button", { name: "Skip" }).click(); await ready(page);
-  const took = Date.now() - t; check(took < 1000, `Skip ends all rival turns at once, took ${took} ms`); // unskipped, they take over 2 seconds
+  const took = Date.now() - t; check(took < 1000, `Skip ends all rival turns at once, took ${took} ms`); // unskipped, they take 4.5 seconds
   await page.getByRole("button", { name: "Pass this turn" }).dblclick();
   check(await count() === 2, "a double click passes once");
   // Sound can be turned off, stays off after a reload, and comes back.
   await ready(page); check(await button.getAttribute("aria-pressed") === "true", "sound is on at first"); await button.click();
-  await page.waitForTimeout(100); const quiet = await sounds(), advanced = page.locator(".info").getByRole("button", { name: /^Ballistics II(?!I)/ });
-  await advanced.click({ force: true }); await page.locator(".hint.alert").waitFor(); check(await sounds() === quiet, "nothing sounds when it is off");
+  await page.waitForTimeout(100); const quiet = await sounds();
+  await page.locator(".pass").click(); await ready(page); check(await count() === 3 && await sounds() === quiet, "nothing sounds when it is off");
   await page.reload(); await page.getByRole("button", { name: /Continue your match on/ }).click(); await ready(page);
   check(await button.getAttribute("aria-pressed") === "false" && await sounds() === 0, "it stays off after a reload");
-  await button.click(); await page.waitForTimeout(150); const back = await sounds(); await advanced.click({ force: true }); await page.waitForTimeout(100); check(back > 0 && await sounds() > back, "it comes back");
+  await button.click(); await page.waitForTimeout(150); const back = await sounds(); await page.locator(".pass").click(); await ready(page); check(back > 0 && await sounds() > back, "it comes back, also for rivals");
   // Looking at rivals: by turn order, by clicking a structure, and back.
   await ready(page);
   const info = page.locator(".info"), foe = s.sites.find((x) => x.owner !== me)!;
@@ -136,9 +143,9 @@ async function controls(page: Page) {
   await tile(page, foe.pos).click(); await info.locator(".visiting").waitFor(); await page.keyboard.press("Escape"); await info.locator(".pass").waitFor();
   // The advanced technology is locked and says why.
   await info.getByRole("button", { name: /^Ballistics II(?!I)/ }).click({ force: true }); await page.locator(".hint.alert", { hasText: "Needs Ballistics I first" }).waitFor();
-  check(await count() === 2 && await page.locator(".odds li").count() === 3, "odds are shown and nothing was spent");
+  check(await count() === 4 && await page.locator(".odds li").count() === 3, "odds are shown and nothing was spent");
   const leave = async (name: RegExp) => { await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name }).click(); };
-  await leave(/^Keep playing/); check(await count() === 2, "keep playing changes nothing");
+  await leave(/^Keep playing/); check(await count() === 4, "keep playing changes nothing");
   await leave(/^Restart/); await ready(page);
   const fresh = await local(page); check(fresh.actions.length === 0 && fresh.seed === 4242, "restart returns to the first turn of the same match");
   await leave(/^Save and leave/); await page.getByRole("button", { name: /Continue your match on/ }).click(); await ready(page);
@@ -148,7 +155,7 @@ async function controls(page: Page) {
 
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
-  await speed(page, "0"); await ready(page);
+  await fast(page); await ready(page);
   await page.route("**/api/**", (r) => r.abort());
   await page.getByRole("button", { name: "Pass this turn" }).click();
   await page.getByText(/not confirmed yet/).waitFor({ timeout: 15000 });
@@ -166,26 +173,29 @@ async function controls(page: Page) {
 
 /** A match between AI factions: speed, pause, single turns, looking at factions, and that it leaves a person's saved match alone. */
 async function watchMatch(page: Page) {
+  await page.clock.install(); // runs normally until told to hurry
   await page.goto(url);
-  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await speed(page, "0"); await ready(page); await page.locator(".pass").click(); await ready(page);
+  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await fast(page); await ready(page); await page.locator(".pass").click(); await ready(page);
   const saved = () => page.evaluate(() => localStorage.getItem("cold-circuit/local")), mine = await saved();
   await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name: /^Save and leave/ }).click();
   let api = 0; page.on("request", (r) => { if (r.url().includes("/api/")) api++; });
   await page.getByRole("radio", { name: "Spectator" }).check(); await page.locator("#seed").fill("31");
   check(await page.locator(".seats option[value=human]").count() === 0, "no seat for a person");
   await page.getByRole("button", { name: "Watch match" }).click();
-  // The box takes exact values and keeps them between 0 and 5; the slider follows.
+  // The box takes exact values and keeps them between 1 and 5, so nothing is instant; the slider follows.
   await speed(page, "9"); check(await page.locator(".speed input[inputmode]").inputValue() === "5", "at most 5 seconds");
-  await speed(page, "0.35"); check(await page.locator("#speed").inputValue() === "0.4" || await page.locator("#speed").inputValue() === "0.35", "the slider follows the box");
+  await speed(page, "2.4"); check(await page.locator("#speed").inputValue() === "2.4", "the slider follows the box");
+  await speed(page, "0"); check(await page.locator(".speed input[inputmode]").inputValue() === "1", "at least 1 second");
   const turns = () => page.locator(".log li:not(.mark)").count(), wait = (ms: number) => page.waitForTimeout(ms);
   await wait(500); const a = await turns(); await wait(3500); const b = await turns();
-  check(b - a >= 6 && b - a <= 22, `about ten turns in 3.5 seconds at 0.35 seconds each, saw ${b - a} lines`);
+  check(b - a >= 3 && b - a <= 9, `three or four turns in 3.5 seconds at 1 second each, saw ${b - a} lines`);
   check(await page.locator(".turn rect").count() > 0, "the faction that plays glows");
   await page.getByRole("button", { name: "Pause", exact: true }).click(); await wait(400); const still = await page.locator(".match").textContent(); await wait(900);
   check(await page.locator(".match").textContent() === still, "a paused match stands still");
   const before = await turns(); await page.getByRole("button", { name: "Next turn" }).click(); await wait(300); check(await turns() > before || await page.locator(".match").textContent() !== still, "one turn at a time");
   await page.locator(".factions tbody tr").nth(2).click(); check(await page.locator(".info button.tech, .info .pass, .info .choice, .visiting").count() === 0, "a spectator can look but not act");
-  await page.getByRole("button", { name: "Continue", exact: true }).click(); await page.locator("#speed").focus(); await page.keyboard.press("Home"); check(await page.locator(".speed input[inputmode]").inputValue() === "0", "the box follows the slider");
+  await page.getByRole("button", { name: "Continue", exact: true }).click(); await page.locator("#speed").focus(); await page.keyboard.press("Home"); check(await page.locator(".speed input[inputmode]").inputValue() === "1", "the box follows the slider");
+  await page.clock.runFor(200_000);
   await page.locator(".result").waitFor({ timeout: 40000 }); const title = await page.locator(".result h2").textContent();
   await page.getByRole("button", { name: "Watch the match again" }).click(); await speed(page, "2"); await page.getByRole("button", { name: "Skip to the end" }).click(); await page.locator(".result").waitFor({ timeout: 3000 });
   check(await page.locator(".result h2").textContent() === title, "the same match ends the same way");
@@ -200,25 +210,35 @@ async function tutorial(page: Page) {
   const shots = process.env.SHOTS;
   await page.goto(url);
   // A match in progress must survive the tutorial.
-  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await speed(page, "0"); await ready(page); await page.locator(".pass").click(); await ready(page);
+  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await fast(page); await ready(page); await page.locator(".pass").click(); await ready(page);
   const saved = () => page.evaluate(() => localStorage.getItem("cold-circuit/local")), mine = await saved();
   await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name: /^Save and leave/ }).click();
   await page.getByRole("button", { name: "Play the tutorial" }).click(); await page.locator(".coach").waitFor();
+  let astray = 0;
   const follow = async () => { const target = page.locator(".board .guide rect"); let box = (await target.boundingBox())!;
-    // The page may still be scrolling to the arrow. Then the tile itself must be on top, not hidden behind a bar.
-    for (let still = 0; still < 3; ) { await page.waitForTimeout(60); const now = (await target.boundingBox())!; still = Math.abs(now.y - box.y) + Math.abs(now.x - box.x) < 0.5 ? still + 1 : 0; box = now; }
+    // The page may still be scrolling to the arrow, or start to a moment later on a busy computer. Then the tile itself must be on top, not hidden behind a bar.
+    for (let still = 0; still < 7; ) { await page.waitForTimeout(60); const now = (await target.boundingBox())!; still = Math.abs(now.y - box.y) + Math.abs(now.x - box.x) < 0.5 ? still + 1 : 0; box = now; }
     check(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".board") !== null, [box.x + box.width / 2, box.y + box.height / 2]), "the arrow's tile can be clicked");
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
+    // On a busy computer the test tool's WebKit sometimes delivers a click far from where it was aimed, even outside the window. Only then is it repeated, and the result says so.
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    for (let tries = 0; ; tries++) {
+      await page.evaluate(() => { const w = window as unknown as { got: { x: number; y: number; on: string } | null }; w.got = null; const hear = (e: MouseEvent) => { if (!e.isTrusted) return; const t = e.target as Element; w.got = { x: e.clientX, y: e.clientY, on: `${t.tagName}.${t.getAttribute("class")}` }; removeEventListener("click", hear, true); }; addEventListener("click", hear, true); });
+      await page.mouse.click(x, y);
+      const got = () => page.evaluate(() => (window as unknown as { got: { x: number; y: number; on: string } | null }).got); let g = await got();
+      for (let i = 0; i < 10 && !g; i++) { await page.waitForTimeout(50); g = await got(); }
+      if (g && Math.abs(g.x - x) < 3 && Math.abs(g.y - y) < 3) { check(/touch/.test(g.on), `a click on the arrow's tile reaches it, not ${g.on}`); return; }
+      astray++; check(tries < 4, `a click aimed at ${Math.round(x)},${Math.round(y)} arrives there, not ${JSON.stringify(g)}`);
+    } };
   /** Every lesson shows its arrow, whole and close to what it points at. */
   const arrows = async (l: Lesson) => {
     const want = pointersOf(l);
     if (!want.length) { check(await page.locator(".board .guide path").count() === 1, `${l.title}: arrow on the map`); return; }
-    for (let still = "", n = 0; n < 3; ) { await page.waitForTimeout(60); const now = JSON.stringify(await page.locator(want[0].target).first().boundingBox()); n = now === still ? n + 1 : 0; still = now; }
+    for (let still = "", n = 0; n < 7; ) { await page.waitForTimeout(60); const now = JSON.stringify(await page.locator(want[0].target).first().boundingBox()); n = now === still ? n + 1 : 0; still = now; }
     const found = await page.evaluate((targets) => [...document.querySelectorAll<SVGElement>(".pointer")].map((a, i) => {
       const r = a.getBoundingClientRect(), t = document.querySelector(targets[i])!.getBoundingClientRect(), c = document.querySelector(".coach")!.getBoundingClientRect(), away = Math.max(t.left - r.right, r.left - t.right, t.top - r.bottom, r.top - t.bottom);
       return { shown: a.style.visibility === "visible", inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, away: Math.round(away), hides: r.top < c.bottom && r.bottom > c.top };
     }), want.map((w) => w.target));
-    check(found.length === want.length && found.every((f) => f.shown && f.inside && f.away >= 0 && f.away < 20 && !f.hides), `${l.title}: arrow beside its target, found ${JSON.stringify(found)}`);
+    check(found.length === want.length && found.every((f) => f.shown && f.inside && f.away >= 0 && f.away < 20 && (!f.hides || l.spot === "coach")), `${l.title}: arrow beside its target, found ${JSON.stringify(found)}`);
   };
   for (let i = 0; i < LESSONS.length - 1; i++) {
     const lesson = LESSONS[i];
@@ -238,12 +258,12 @@ async function tutorial(page: Page) {
   await page.locator(".coach h2", { hasText: LESSONS.at(-1)!.title }).waitFor(); await arrows(LESSONS.at(-1)!); if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}${LESSONS.length}.png` }); }
   check(await page.locator(".visiting").count() === 0, "back at the player's own pane");
   await page.getByRole("button", { name: "Keep playing this match" }).click(); check(await page.locator(".coach, .guide").count() === 0 && await page.locator(".pointer").count() === 0, "the tutorial is over");
-  await speed(page, "0.4"); await page.locator(".pass").click(); await page.locator(".turnbar.rival", { hasText: /Moss's turn|Cobalt's turn/ }).waitFor(); await page.locator(".turnbar.yours", { hasText: "Your turn" }).waitFor({ timeout: 10000 }); await speed(page, "0");
+  await fast(page, false); await speed(page, "1"); await page.locator(".pass").click(); await page.locator(".turnbar.rival", { hasText: /Moss's turn|Cobalt's turn/ }).waitFor(); await page.locator(".turnbar.yours", { hasText: "Your turn" }).waitFor({ timeout: 10000 }); await fast(page);
   await page.getByRole("button", { name: "Start over" }).click(); await page.locator(".coach h2", { hasText: LESSONS[0].title }).waitFor();
   await page.getByRole("button", { name: "Skip tutorial" }).click(); await page.locator(".pass").click(); await ready(page);
   await page.getByRole("button", { name: "Leave", exact: true }).click(); await page.getByRole("button", { name: /Continue your match on/ }).waitFor();
   check(await saved() === mine, "the tutorial leaves the saved match alone");
-  return `tutorial: ${LESSONS.length} lessons, wrong actions refused, played on, started over, skipped`;
+  return `tutorial: ${LESSONS.length} lessons, wrong actions refused, played on, started over, skipped${astray ? ` (the test tool misplaced ${astray} clicks, repeated)` : ""}`;
 }
 
 async function onlineMatch(page: Page) {
@@ -260,7 +280,7 @@ async function onlineMatch(page: Page) {
   await page.goto(url);
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
-  await speed(page, "0");
+  await fast(page);
   let n = 0;
   for (;;) {
     await ready(page);
@@ -269,7 +289,7 @@ async function onlineMatch(page: Page) {
     await perform(page, s, aiAction(s, RELEASE, seeded(n), "engineer"));
     for (let i = 0; view!.turn === turn && i < 400; i++) await page.waitForTimeout(25);
     check(view!.turn > turn, "the server answered");
-    if (++n === 7) { await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click(); await speed(page, "0"); }
+    if (++n === 7) { await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click(); await fast(page); }
   }
   const text = await page.locator(".result").textContent();
   check(/added it to the records/.test(text!), "the server verified the match");
