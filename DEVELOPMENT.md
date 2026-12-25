@@ -5,72 +5,87 @@ Implementation handoff and decision record.
 | Document | Content |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Specification and approved direction |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, trust, deployment, why the game runs in the browser |
-| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, proposed M3 frontend |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, who is trusted, the proposed server-run design, what is live |
+| [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, proposed sessions, API and frontend |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses and measured results |
 | [README.md](README.md) | Overview and instructions |
 
-## Status (2026-12-25, 14:00 IST)
+## Status (2026-12-25, 16:10 IST)
 
 | Milestone | State |
 |---|---|
 | M0 requirements, estimates, architecture, design | Done |
 | M1 headless rules engine | Done |
-| M2 economy, environment, AI, experiments | Done, **awaiting owner review** |
-| M3 browser vertical slice | Not started. **Design proposed, awaiting approval** |
-| M4 factories, technology, polish | Rules exist in the engine; no UI |
-| M5 deployment, validation, article | Backend deployed early and checked; site, final validation and article to come |
+| M2 economy, environment, AI, experiments | Done and reviewed. PR #1 is open, not merged. |
+| **M3a revised architecture and methodology plan** | **Design finished, awaiting owner review.** No code written. |
+| M3b session service and browser game | Not started, not authorized |
+| M4 factories, balance, polish | Not authorized. Rules exist in the engine. |
+| M5 deployment, validation, article | Not authorized. Backend was deployed earlier; the page is a placeholder. |
 
-**Process:** the owner reviews this file and `EXPERIMENTS.md` after every milestone, and the next one starts only after that. Said on 2026-12-25; it replaces "do not wait for routine approval between milestones" in `CLAUDE.md` §2.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review.
 
-**Current gate:** a design review by the owner and ChatGPT. No implementation, deployment or merge happens before explicit approval.
+### M3a in short
 
-### Decisions needed
+- **Recommendation:** AWS runs the match. The browser sends one action at a time and receives only what a player may see ([ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-the-decision-who-runs-the-match)).
+- **The hybrid** (browser runs the rules, server deals random numbers) needs the same stored session and the same number of requests. It saves about 1.2 ms of server time per action and is harder to get right.
+- **Holding back today's seed is not enough.** It also produces the public map. In a test, one match's seed was recovered from the map and turn order in 6 minutes, and all its weather was then predicted. The proposal uses a 256-bit key per match and derives every random word separately ([§6](docs/ARCHITECTURE.md#6-state-secrets-and-trust)).
+- **No new AWS service.** Same function and table, three new routes, about $3 per 10,000 matches (derived).
+- **Main cost:** the game cannot be played while the API is unreachable.
 
-**Before M3 can start**
-
-| # | Question | Recommendation |
-|---|---|---|
-| D1 | Accept the rule numbers `cc-2`? Contested fuel 160 (was 80), home fuel 40 (was 60), HQ health 50 (was 60). | Yes. With the old fuel amounts, staying home won about 43% of matches. With these it wins 25%, a fair share (X3, X4). |
-| D2 | Keep the added **recycle** action (take apart your own robot for half its price, upkeep falls by 1)? | Yes. The gain was modest (recoveries 0.26 to 0.57 per match), but it is a starving player's only direct way to lower upkeep. |
-| D3 | Accept that the browser knows the match seed, so a determined player could predict future weather? | Yes for this release. The fix is server-run matches, which is future work. |
-| D4 | Fix the duplicate-record defect (R1 below) and redeploy the backend? | Yes, first thing in M3. It changes a few lines in `parseReplay`. |
-| D5 | Include research and recycling in the M3 interface, and leave factories for M4? | Yes. Otherwise the human has fewer options than the AI, which researches regularly (about 6 technologies per four-AI match) but almost never builds factories. |
-| D6 | Approve the proposed M3 design below? | Yes |
-
-**Can wait until after the first human playtest**
+### Decisions needed before M3b
 
 | # | Question | Recommendation |
 |---|---|---|
-| D7 | HQ destruction causes only 17% to 23% of eliminations, against a target of 40%. Tune further? | Play first. The AI sees only one step ahead and may just be poor at sieges. |
-| D8 | Keep the scoring formula and the public leaderboard? Both are my additions. | Keep both, and look at the formula again after playing. |
-| D9 | Should technologies have prerequisites? They have none today. | Not for this release |
-| D10 | Update `CLAUDE.md` §2 and §10, which still say not to wait for approval between milestones? | Yes. It contradicts the review gate. Only the owner edits that file. |
+| S1 | Approve server-run matches with a secret key per match, as designed? | Yes |
+| S2 | Remove the public `POST /api/matches` route when sessions are deployed? | Yes. It accepts matches whose seed the sender knows. Nothing is stored there, so nothing is lost. |
+| S3 | The leaderboard needs a score, and the formula is still pending (D8). Use the provisional one, labelled "provisional" in the game? | Yes. The alternative is to leave out score and leaderboard until it is approved. |
+| S4 | Fix runner problems 1 to 6 during M3b, so that the factory switch-off can be measured (run X5)? | Yes. The rest can wait until after the release. |
+| S5 | May M3b be deployed as soon as its tests pass, so your playtest happens at the public address? | Yes, given the time. Otherwise I stop and ask again before deploying. |
+| S6 | Leave factories (M4) out of today's release? | Yes. Spend the time on your playtest and the article. |
+
+**My smaller choices, unless you object:** rival styles are shown by name; sessions expire after 48 hours; there is no practice mode for when the API is down; unexpected fields in an action are refused, not ignored.
+
+### Decisions already made by the owner (`CLAUDE.md` §4)
+
+| # | Decision |
+|---|---|
+| D1 | `cc-2` is the next experimental configuration, not final balance |
+| D2 | Recycling approved |
+| D3 | The browser must **not** know the random seed. This led to M3a. |
+| D4 | Fix duplicate records and input checks in the source, after the M3a review. Deployment needs its own approval. |
+| D5 | M3 includes research and recycling. Factories may wait if switched off for human and AI alike. |
+| D6 | React and SVG frontend approved, within the new trust boundary |
+| D11 | One match-session boundary for local and remote play approved |
+| Open | D7 HQ-kill share, D8 scoring formula, D9 technology prerequisites |
 
 ### Discrepancies found in the design review
 
-Found by reading every source file against the specification and the earlier documents, then testing each suspicion. Nothing was changed in the code.
+R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. Nothing has been changed in the code.
 
 | # | Finding | Kind | Proposed action |
 |---|---|---|---|
 | R1 | **One match can be recorded several times.** The record id is a hash of the actions exactly as sent, so reordering or adding fields inside an action gives a new id. A test without AWS stored one match three times. | Defect, on the live backend | Rebuild each action from its known fields in `parseReplay`, add a test, redeploy (D4) |
 | R2 | Through the same gap, arbitrary text inside an action is stored in DynamoDB. This record used to claim that no free text is stored. It is never displayed. | Defect | Same fix |
-| R3 | `BASELINE` is described as exactly the approved numbers, but `recycleRefund: 0.5` was added to it after X1. | Code and documents disagree | Correct the comment, or set it to `null` if D2 is no |
+| R3 | `BASELINE` is described as exactly the approved numbers, but `recycleRefund: 0.5` was added to it after X1. | Code and documents disagree | D2 is approved. Correct the comment in M3b. |
 | R4 | The comparison "43.8% before, 25.2% after" for stay-at-home play mixes two versions of the AI. The like-for-like figures are in X3: 42.9% to 21.7%, both at HQ 50. The conclusion still holds. | Overstated evidence | Corrected here and in the README |
 | R5 | X1 and X2 cannot be rerun exactly, because the AI version they used was never committed. X3 and X4 reproduce exactly (290 of 290 sampled matches). | Reproducibility | In future, commit before running |
-| R6 | `EXPERIMENTS.md` gives revision `ec21b63` for X1. The result files say `02a0ba6` with uncommitted changes, and they are right. | Record error | Left as it is, since the file is to be preserved. Add a correction if the owner agrees. |
+| R6 | `EXPERIMENTS.md` gives revision `ec21b63` for X1. The result files say `02a0ba6` with uncommitted changes, and they are right. | Record error | Correction appended on the owner's instruction; the original entry is unchanged |
 | R7 | X4 says the AI "finds no use" for Bulwarks and factories. In fact its weights almost rule them out. | Misread evidence | Treat their value as unknown |
-| R8 | `CLAUDE.md` §3 says future random outcomes are not revealed, and §5 says not to expose random state to clients. A game that runs in the browser cannot fully keep this. | Requirement against approved design | D3 |
-| R9 | §10 asks for free movement at zero fuel to be tested for exploits. Tests cover that it is legal and that recovery works, but not whether staying at zero is a good strategy. | Gap in testing | Watch for it in the playtest |
+| R8 | `CLAUDE.md` §3 says future random outcomes are not revealed, and §5 says not to expose random state to clients. A game that runs in the browser cannot fully keep this. | Requirement against approved design | Resolved in design by M3a |
+| R9 | §10 asks for free movement at zero fuel to be tested for exploits. Tests cover that it is legal and that recovery works, but not whether staying at zero is a good strategy. | Gap in testing | Watch for it in the playtest; run X7 proposed |
 | R10 | Earlier documents left out the `recycle` action and three map rules: HQs at least 5 steps apart, every deposit reachable, and at least 38% land. | Documentation | Corrected in the new documents |
-| R11 | `experiments/cloud-smoke.ts` imports from `tests/`, against the stated module rules. | Structure | Move the recorder into `match/` during M3 |
-| R12 | The Caldera map text says "frozen-over lake", though the lake cannot be crossed. Two code comments and one unused parameter are also misleading (`depositAccess`, `replayId`, `danger`). | Wording | Fix during M3 |
+| R11 | `experiments/cloud-smoke.ts` imports from `tests/`, against the stated module rules. | Structure | Move the recorder into `match/` during M3b |
+| R12 | The Caldera map text says "frozen-over lake", though the lake cannot be crossed. Two code comments and one unused parameter are also misleading (`depositAccess`, `replayId`, `danger`). | Wording | Fix during M3b |
+| R13 | All X1 to X4 result files are marked `02a0ba6-dirty`. X3 and X4 still match the committed code. | Reproducibility | Recorded in `EXPERIMENTS.md`; the runner should refuse uncommitted code |
+| R14 | One 32-bit seed feeds the public map and the secret weather, and can be worked out from the map | Design weakness, matters once the seed must be secret | Separate key per match (S1) |
+| R15 | **Staying at home still wins 34% to 37% on Basin and Caldera** (fair share 25%), and 5% on Crossing. The 25% average in X4 hides this. | Overlooked result, exploratory | Watch in the playtest, then run X6. No tuning now. |
+| R16 | The documents gave win rates as if they covered all matches; they cover decided matches only | Imprecise reporting | Report both from now on |
 
 **Checked and found sound:** Chrome's and Safari's JavaScript engines produced identical results for 600 maps and 60 full matches. Firefox is untested.
 
 ### AWS deployment: backend live
 
-- **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). It shows a placeholder page until M3; the match-record API behind it works (E12a).
+- **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). It shows a placeholder page until M3b is deployed; the match-record API behind it works (E12a).
 - The live backend runs the candidate rules `cc-2` and has defect R1. Its address is not advertised in any game yet, and the leaderboard is empty.
 - It was deployed before the owner paused deployments. Nothing has been deployed since.
 - **Resolved fault:** the first three attempts failed with "S3 error: Access Denied" and "The security token included in the request is invalid". The cause was a stale `aws login` session: direct CLI calls still worked, but CloudFormation could not act with it. After the owner logged in again, the same read succeeded. If it returns, run `aws login` first.
@@ -164,11 +179,11 @@ These sections moved to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/S
 | Strengths | One rules implementation for browser, experiments and Lambda. No wait per action. The game stays playable if the API fails. | Familiar from the previous project. Server is authoritative from day one, which suits multiplayer. |
 | Costs | Less AWS surface to write about. Multiplayer later needs the engine hosted on a server, which the replay function already demonstrates. | Two languages, a state codec, session storage and concurrency control before the first playable match. Highest deadline risk. |
 
-**Decision: A, approved by the owner on 2026-12-25.** Deterministic replay is already a requirement (CLAUDE.md §4), so verification adds little work and gives AWS a real job.
+**Decision: A, approved by the owner on 2026-12-25, then revised the same day.** The owner kept the single TypeScript engine but ruled out a browser that knows the seed. M3a therefore proposes a third shape: the TypeScript engine running on Lambda. It has the strengths of B without a second language.
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
-Approved as the experimental baseline, with the owner's corrections applied. Recycling is the exception: it was added later and awaits decision D2. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
+Approved as the experimental baseline, with the owner's corrections applied. Recycling was added later and approved as D2. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
 
 | Topic | Rule |
 |---|---|
@@ -189,7 +204,7 @@ Approved as the experimental baseline, with the owner's corrections applied. Rec
 | Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
 | Starting fleet | Harvester next to the HQ on the side of its home fuel; Raider and Bulwark two steps out, towards the middle †. |
 | Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile that is not a live deposit †. |
-| Recycling (not approved, D2) | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |
+| Recycling | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |
 | Dismantling | One action; returns half the factory's scrap †. An HQ cannot be dismantled. |
 | Production | One order per site, paid at the start, no refund. The cycle in which it is ordered counts as the first †. |
 | Spawning | In the cycle the order finishes, on the first free passable neighbour in the order north, east, south, west †; otherwise it waits and tries again each paid cycle. Sites are processed by faction order, then age †. |
@@ -217,42 +232,51 @@ Sitting at home fails well before round 15, and one contested deposit buys two m
 
 ## Plan for today
 
-These are latest acceptable times, not predictions. If one slips, cut P1 scope, with the owner's approval.
+These are latest acceptable times, not predictions. They leave little room for a slow review at 17:00 or 19:00.
 
 | Latest | Checkpoint |
 |---|---|
-| 14:30 | M1 and M2: headless engine, tests, AI, smoke runs of E01, E03 and E04 |
-| 15:00 | A placeholder page live on CloudFront, to flush out deployment problems early |
-| 17:00 | M3: a full match playable at the public URL; first owner playtest |
-| 19:30 | M4: factories, technology, polish; then feature freeze |
-| 20:30 | Final checks on the live site; article draft ready |
-| 22:00 | Owner has published the article |
-| 22:30 | Owner has submitted the form, leaving about 90 minutes spare |
+| 17:00 | Owner decides S1 to S6 |
+| 18:30 | M3b on the branch: session service, D4 fix, browser game, tests, a full match in a real browser |
+| 19:00 | Deployed, if approved; owner's playtest starts |
+| 20:30 | Fixes from the playtest done; feature freeze |
+| 21:15 | Final checks on the live site; article draft ready |
+| 22:30 | Owner has published the article |
+| 23:00 | Owner has submitted the form, leaving about an hour spare |
 
-Only the owner can do these: playtest, publish on Builder Center, and submit the form.
+I expect M3b to take me about 90 minutes: 25 for the session service and D4, 45 for the interface, 20 for browser checks and fixes. This is an estimate; M1 and M2 together took about 25 minutes.
+
+**If time runs short, I would propose cutting in this order:** animation polish, leaderboard screen, event log detail. Session security, the D4 fix and clear results should not be cut.
+
+Only the owner can do these: playtest, publish on Builder Center, submit the form.
 
 ## Limitations and open risks
 
-- All balance evidence is AI against AI. Human playtesting has not happened.
-- The AI builds almost no factories (0.02 per match) or Bulwarks (0.04), so their value is untested (E06, E07). The Warlord style is the weakest, at 17.5% against a par of 25%.
+- No human has played a match. All balance evidence is AI against AI.
+- Nothing has run in a browser, and no session request has been measured. Latency and cost figures for sessions are derived.
+- Staying at home still pays on two of four maps (R15).
+- The AI builds almost no factories (0.02 per match) or Bulwarks (0.04), so their value is unknown. The Warlord style is the weakest, at 17.5% against a fair share of 25%.
 - The robot cap of 8 is untested: the AI styles never aim for more than 7 robots.
-- E07, E08, E09 and E10 have not been run, and E12 only as a sequential check (E12a). E02 has only a coarse check per map.
-- Session length rests on an assumed 10 to 20 s per human action.
+- E07 to E10 have not been run, and E12 only as a sequential check (E12a).
+- A public game that depends on the API stops when the API does. There are no alarms and no per-visitor limits.
+- The live backend still has defect R1. No page links to it, and its leaderboard is empty.
 - The owner's Challenge 1 and 2 status is unknown to this record; it may affect eligibility.
-- The browser knows the match seed, so a determined player could predict weather or retry seeds. Verification proves a match is legal and reproducible, not that a human played it unaided.
 
-## Proposed M3 design (not implemented)
+## Proposed M3b scope (not started)
 
-The full design, with diagrams, is in [docs/SYSTEM_DESIGN.md §10](docs/SYSTEM_DESIGN.md#10-proposed-m3-frontend).
+Design: [SYSTEM_DESIGN.md §10 to §13](docs/SYSTEM_DESIGN.md#10-proposed-match-sessions-m3a).
 
-- **Shape:** one React page. A match controller is the only owner of the full state. The board, panels and log receive the public view and send back actions.
-- **No rules in the interface:** highlights, disabled buttons and the fuel outlook come from the engine's own functions.
-- **Rivals** run on the main thread, paced at about 0.6 s per turn, with a skip button.
-- **Records:** the finished match is sent to the existing API. If that fails, the game still shows the result and offers a retry.
-- **Resume:** the unfinished replay is kept in the browser and replayed on return.
-- **Order of work:** (1) fix R1 with a test, (2) controller with tests, (3) board and selection, (4) panels, (5) results and API, (6) a complete match in a real browser, (7) publish after approval.
-- **Done when** a person can finish a match against three rivals at the public URL, can see why any action is unavailable, gets a clear result, and the match is recorded.
+1. Strict action parser with the tests listed under D4.
+2. `Chance` source in the engine, with proof that X3 and X4 sample matches stay identical.
+3. `match/session.ts`: `open`, `step`, `audit`, plus `LocalSession` for tests.
+4. Session routes, storage and secret source in `cloud/`. Tests for lost replies, races, wrong tokens, expiry and leaks.
+5. Rules version `cc-3` with factories off, runner fixes 1 to 6, then run X5.
+6. Browser game, then a complete match in a real browser, including reload and network loss.
+7. Stop and report. Deploy only if S5 allows it.
 
-## Next
+## M3a handoff
 
-Stopped for the design review. Work resumes only when the owner approves D1 to D6 or changes them.
+- **Changed:** documents only. `CLAUDE.md` is the owner's own update, committed as received.
+- **Checks:** all 42 tests pass and the type check is clean, on unchanged code.
+- **Exploratory measurements** are listed in `EXPERIMENTS.md` under "Design checks" and "Second look".
+- **Next:** nothing until the owner decides S1 to S6.

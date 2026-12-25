@@ -240,3 +240,97 @@ Status: pre-registered 2026-12-25 before the first request to the live stack. A 
 - A repeated match was stored once. An altered replay, an unknown rules version, a free-text name and an oversized body were refused. The API and the bucket both refuse requests that bypass CloudFront.
 
 **Limitations:** one client, one request at a time, no load test. The rest of E12 has not been run.
+
+---
+
+# Additions of 25 December 2026, 16:00 IST (M3a)
+
+Everything above this line is unchanged. This part adds corrections, a second look at stored data, design checks and a plan. **No balance experiment was run and no game number was changed.**
+
+## Corrections to earlier entries
+
+| Id | Entry | Correction |
+|---|---|---|
+| R6 | X1 names revision `ec21b63` | The result files say `02a0ba6-dirty`, and they are right |
+| R13 | X2, X3 and X4 do not mention their revision | All eight X1 to X4 files say `02a0ba6-dirty`: every balance run so far started with uncommitted work. X3 and X4 match the code later committed (290 of 290 sampled matches). X1 and X2 do not, so they are **historical and exploratory**. |
+| R4 | X4: "One turtle won 25.2% … The baseline gave 43.8%" | These two numbers come from different versions of the AI. The controlled comparison is inside X3: 42.9% with the old fuel layout, 21.7% with the new one, both at HQ 50. X4's 25.2% is a separate confirmation on fresh seeds. |
+| R7 | X4: "The AI finds no use for" factories and Bulwarks | The AI's fixed weights almost rule them out. X4 says nothing about their value. |
+| R15 | X4: "T5 is borderline" | The average hides large differences between maps; see below |
+
+## Second look at the stored results
+
+**Method:** the stored rows of X3 and X4 were read again; no match was played. Intervals are 95% bootstrap intervals from 4,000 resamples of whole seeds, because matches that share a seed are not independent. **Exploratory:** these questions were asked after seeing the data. The script is not in the repository; it belongs in the runner changes proposed below.
+
+**Share of decided matches won by the stay-at-home AI** (fair share 25%)
+
+| Comparison | Result | 95% interval | Seeds |
+|---|---:|---:|---:|
+| X3, old fuel layout (80 / 60, HQ 50) | 42.9% | 27.5 to 59.0 | 12 |
+| X3, new fuel layout (160 / 40, HQ 50) | 21.7% | 6.7 to 39.6 | 12 |
+| X3, difference on the same seeds | −21.1 points | −31.7 to −10.1 | 12 |
+| X3, difference over all six passive-fuel and HQ settings | −23.4 points | −32.5 to −14.5 | 12 |
+| X4, new layout on fresh seeds | 25.2% | 20.3 to 30.2 | 100 |
+
+The improvement is real for these AI players. Its size is uncertain.
+
+**X4 by map**
+
+| Map | Stay-at-home wins | 95% interval | Seeds |
+|---|---:|---:|---:|
+| Caldera | **36.7%** | 28.3 to 44.4 | 25 |
+| Basin | **34.0%** | 23.5 to 44.8 | 25 |
+| Shards | 25.3% | 15.2 to 36.0 | 25 |
+| Crossing | 5.1% | 1.0 to 9.1 | 25 |
+
+**Staying at home still pays on Caldera and probably on Basin.** Crossing pulls the average down to a fair share. Criterion T5 (a turtle wins less than its share) should be treated as **not met on every map**. Each map used different seeds, so a planned run has to confirm this. No tuning is proposed before a human has played.
+
+## Design checks for the session proposal
+
+**Exploratory, not preregistered.** Scratch scripts, not in the repository, ran the committed engine at `cfb177d` on the same laptop as E11 (Node 24). They informed the architecture and say nothing about balance.
+
+| Question | Method | Result |
+|---|---|---|
+| Can today's seed be worked out from the public map and turn order? | Try all 32-bit seeds on two test matches, 8 threads | **Yes.** One was recovered in 360 s, and all 14 weather draws were then predicted. The other search stopped at 23 s on a different seed with the same map; it was not continued. |
+| Does an isolated 32-bit weather word leak? | Try all 2^32 words against six simulated weather histories | The published odds shift by at most 0.43 points |
+| What does one session action cost? | 48 matches, one AI playing the human, in memory | 1.2 ms median, 5.1 ms worst; reply 0.8 KB compressed; stored item 4.2 KB, at most 5.1 KB |
+| How far does randomness decide AI moves? | 306 positions, 16 random words each, Engineer style | The same move every time in 79% |
+
+## Methodology remediation plan (proposed)
+
+**Awaiting approval. No runner code has been changed.**
+
+### What the audit of `experiments/run.ts` found
+
+| # | Problem | Effect on stored results (checked) | Proposed fix |
+|---|---|---|---|
+| 1 | A worker that exits early counts as success, and rows are never counted | None: all 105 cells hold exactly the expected 7,240 rows, with no duplicates | Fail on a non-zero exit. Before writing, require every job exactly once. |
+| 2 | Uncommitted code is only labelled | All X1 to X4 runs were affected (R13) | Refuse to start. Record the full commit, lockfile hash, OS, CPU, workers and command. Check at the end that nothing changed. |
+| 3 | For even counts, the median takes the upper middle value | 9 of 105 median lengths are 0.5 rounds too high; no X4 value changes | Average the two middle values |
+| 4 | "No attack" is stored as round 0 and enters the median | 34 matches, all with four turtles. Two X1 medians should be 3, not 2. | Store "none" and report how many |
+| 5 | A share of nothing is reported as 0% | "0% HQ" can mean "no eliminations" | Report "no data" |
+| 6 | Win rates count decided matches only | X4 turtle: 25.2% of decided, 24.8% of all | Report both, with both counts |
+| 7 | "At the robot cap" averages over matches, ignores robots on order although the cap includes them, and is read after the turn has fully resolved | Always 0% so far, so no conclusion changes | Count faction-cycles at upkeep time, with orders |
+| 8 | Fuel by round assumes 15 rounds and averages only matches still running | Late rounds describe survivors only | Use the configured length and show the count |
+| 9 | The map is the seed modulo 4 | Each map sees different seeds and a quarter of the sample | Play every seed on every map and always report by map |
+| 10 | No uncertainty is reported | Small differences looked firmer than they were | Seed-clustered intervals for every headline number |
+
+**Tests to add:** made-up rows with known answers for every summary, including no rows, no eliminations, no attacks, all stalemates, a missing job, a duplicated job, a crashing worker and uncommitted files.
+
+### Steps for every future run
+
+1. Write the question, hypothesis, variables, controls, sample size, seeds, measures with denominators, stopping rule and pass criteria in this file.
+2. Commit that text together with all code. The runner refuses anything uncommitted.
+3. Run once. Keep every output, failed runs included.
+4. Report effect size, interval and count, by map. Mark the run as exploratory or confirmatory.
+5. Tune and confirm on different seeds. Change the rules or the AI, never both.
+
+### Proposed runs
+
+| Run | Question | Design | When |
+|---|---|---|---|
+| X5 | Does switching factories off (`cc-3`) change anything? | X4's plan and seeds under `cc-2` and `cc-3`, paired | In M3b, after fixes 1 to 6 |
+| X6 | Does staying at home pay on some maps? | New seeds, every seed on every map, rotated seats | After the first human playtest |
+| X7 | Is living at zero fuel a good strategy? | Needs a new test-only AI | Owner approval first |
+| E12b | Session latency and simultaneous players | Against the deployed service | At an approved deployment |
+
+Larger sweeps wait until a person has played.

@@ -1,10 +1,10 @@
 # Cold Circuit: High-Level System Design
 
-How each part works inside, taken from the code as it stands after milestone M2. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+How each part works inside. Sections 1 to 9 and 14 describe the code as it stands after milestone M2. Sections 10 to 13 are the M3a proposal, awaiting approval. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Colours:** blue is built and tested, green is running on AWS, dashed yellow is proposed and not written.
 
-**Numbers:** values are for `cc-2`, the candidate rules in `RELEASE`, unless a line says otherwise. `cc-2` has not been approved yet. All numbers live in [`engine/config.ts`](../engine/config.ts).
+**Numbers:** values are for `cc-2`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
 
 | Section | Content |
 |---|---|
@@ -17,8 +17,10 @@ How each part works inside, taken from the code as it stands after milestone M2.
 | [7](#7-map-generation-and-fairness-checks) | Map generation and fairness |
 | [8](#8-ai-architecture) | AI: features, formulas, weights, cost |
 | [9](#9-headless-experiments) | Headless experiments |
-| [10](#10-proposed-m3-frontend) | Proposed M3 frontend |
-| [11](#11-sequence-a-human-action), [12](#12-sequence-verifying-a-finished-match) | Sequence diagrams |
+| [10](#10-proposed-match-sessions-m3a) | **Proposed** match sessions: functions, types, API, storage, access |
+| [11](#11-proposed-m3b-frontend) | **Proposed** M3b frontend |
+| [12](#12-sequence-one-action-including-a-lost-reply), [13](#13-sequence-start-finish-and-resume) | **Proposed** sequences |
+| [14](#14-live-today-verifying-a-submitted-match) | Live today: verifying a submitted match |
 
 ---
 
@@ -50,14 +52,13 @@ flowchart BT
   replay --> drive
   cloud --> replay
   exp --> drive
-  web -.-> drive
-  web -.-> rules
+  web -.->|"read-only helpers"| rules
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
   classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-**Arrows** mean "imports from", drawn upwards from the foundation. For readability, only the nearest dependency is drawn. For example, `rules.ts` also imports `grid.ts`, and nearly every file imports `config.ts`.
+**Arrows** mean "imports from", drawn upwards from the foundation. For readability, only the nearest dependency is drawn. For example, `rules.ts` also imports `grid.ts`, and nearly every file imports `config.ts`. The proposed `match/session.ts` is shown in [section 10](#101-components).
 
 | Module | Responsibility | Main exports |
 |---|---|---|
@@ -123,6 +124,8 @@ flowchart TB
 | `order` | Turn order | Before the match |
 | `events` | Weather | Once at the start of every round after the first. Its current word is `GameState.rng`. |
 | `ai`, turn, seat | Small variation in one AI decision | During that decision |
+
+These streams keep experiments repeatable. They do **not** keep secrets: all of them come from one 32-bit seed, which can be worked out from the public map ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-state-secrets-and-trust)). Section 10 proposes a secret source for public matches.
 
 ---
 
@@ -206,8 +209,8 @@ erDiagram
 
 | Set | Meaning | Differences |
 |---|---|---|
-| `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and is not approved | None |
-| `RELEASE` (`cc-2`) | Candidate rules, live on the backend, not approved | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
+| `RELEASE` (`cc-2`) | Next experimental configuration (D1), live on the backend; not final balance | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
 
 **Invariants.** None is asserted while playing. Each holds because of how the code is written, and tests check it.
 
@@ -279,7 +282,7 @@ flowchart TB
 | Shield | Covers a Bulwark and its four neighbours. Several do not stack. | `shielded` |
 | Production | Paid at the start, one order per site. Appears on the first free neighbour in the order north, east, south, west, or waits. | `produce` |
 | HQ destroyed | Attacker takes half of each reserve, rounded down. The loser's pieces disappear. | `strike`, `eliminate` |
-| Recycle (not approved) | One action; removes your own robot and returns half its price | `apply` |
+| Recycle | One action; removes your own robot and returns half its price | `apply` |
 
 | Robot | Health | Move | Range | Damage | Scrap | Cycles | Special |
 |---|---:|---:|---|---:|---:|---:|---|
@@ -572,6 +575,7 @@ flowchart LR
 
 - **Paired comparison:** cells in a plan use the same seeds, and each seed is played with the policies rotated through every seat.
 - **Separate seeds:** 1000 to 1999 for tuning, 5000 and up for confirmation.
+- **Known weaknesses of the runner** and the plan to fix them are in [EXPERIMENTS.md](../EXPERIMENTS.md#methodology-remediation-plan-proposed).
 - **No overwriting:** files carry a timestamp, and writing fails if the name exists.
 - **`play` only watches.** It reads events and states from `autoplay` and cannot affect the match.
 
@@ -588,151 +592,336 @@ X1 and X2 ran with an earlier version of the AI that was never committed. Their 
 
 ---
 
-## 10. Proposed M3 frontend
+## 10. Proposed match sessions (M3a)
 
-**Nothing in this section is built.** It is the design to review before M3 starts.
+**Nothing in sections 10 to 13 is built.** They are the design to approve before M3b starts. The reasons for running the match on the server are in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-the-decision-who-runs-the-match).
+
+### 10.1 Components
 
 ```mermaid
 flowchart TB
-  subgraph Web["web/ (proposed)"]
-    SETUP["Setup screen<br/>map, new match"]:::proposed
-    CTRL["Match controller<br/>the only owner of full state"]:::proposed
-    BOARD["Board, SVG<br/>terrain, pieces, highlights"]:::proposed
-    PANEL["Side panels<br/>selected unit, economy, production, research"]:::proposed
-    LOG["Event log and turn order"]:::proposed
-    ANIM["Animation queue"]:::proposed
-    RES["Result screen<br/>outcome, score, leaderboard"]:::proposed
-    API["API client"]:::proposed
-    SAVE[("Browser storage<br/>unfinished replay")]:::proposed
+  subgraph web["web/"]
+    UI["Match screen"]:::proposed
+    REM["RemoteSession"]:::proposed
   end
-  ENG["engine: validate, legalActions,<br/>apply, reachable, forecast, observe"]:::built
-  AI["match: aiAction"]:::built
-  SRV["/api on AWS"]:::live
+  subgraph cloud["cloud/"]
+    H["handler.ts<br/>checks, routes, replies"]:::proposed
+    ST["store.ts<br/>create, load, save, finish"]:::proposed
+    KEY["keyed(key)<br/>secret random source"]:::proposed
+  end
+  subgraph match["match/"]
+    PA["parseAction"]:::proposed
+    OP["open"]:::proposed
+    SP["step"]:::proposed
+    AU["audit"]:::proposed
+    AI["aiAction"]:::built
+  end
+  R["rules.ts<br/>validate, apply"]:::built
+  DB[("DynamoDB")]:::live
 
-  SETUP -->|"seed, map, seat"| CTRL
-  BOARD -->|"chosen action"| CTRL
-  PANEL -->|"chosen action"| CTRL
-  CTRL -->|"check and apply"| ENG
-  CTRL -->|"rival turns"| AI
-  CTRL -->|"public state"| BOARD
-  CTRL -->|"public state"| PANEL
-  CTRL -->|"events"| ANIM
-  ANIM --> BOARD
-  CTRL -->|"events"| LOG
-  CTRL -->|"replay so far"| SAVE
-  CTRL -->|"match over"| RES
-  RES --> API
-  API --> SRV
+  UI --> REM -->|"HTTPS"| H
+  H --> PA
+  H --> OP
+  H --> SP
+  H --> AU
+  H --> ST --> DB
+  H --> KEY
+  OP --> AI
+  SP --> AI
+  SP --> R
+  AU --> SP
+  AI --> R
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
   classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-**Arrows** show who sends what to whom. Player choices flow into the controller, and states and events flow out.
+**Arrows** are calls. `open`, `step` and `audit` are pure functions: no network, no storage, no clock. The handler does all input and output around them.
 
-| Part | Responsibility | Uses |
+| Function | Does |
+|---|---|
+| `open(setup, chance)` | Creates the match and plays any rivals who come before the human |
+| `step(table, action, chance)` | Applies one human action, then rivals until the human's next turn or the end. Throws `IllegalAction` with the reason. |
+| `audit(table, chance)` | Replays the whole action list through `open` and `step`, compares the final state, returns the scored summary |
+
+### 10.2 Types
+
+```ts
+/** Where random words come from. */
+interface Chance { word(...labels: (string | number)[]): number }
+// seeded(seed): today's stream(), for tests and experiments. Results stay identical.
+// keyed(key):   HMAC-SHA-256 with a 256-bit key. Exists only in cloud/.
+
+/** Everything about a match. Contains the weather word, so it never leaves the server. */
+interface Table { v: string; map: MapName; seat: number; rivals: RivalName[]; state: GameState; actions: Action[] }
+
+type TurnView = Omit<PublicState, "map">;                          // about 2 KB; the map is sent once
+interface Frame { f: number; events: GameEvent[]; view: TurnView } // one faction's turn, ready to animate
+
+/** The only thing the interface knows about where a match runs (D11). */
+interface MatchSession {
+  readonly info: { v: string; map: GameMap; seat: number; rivals: RivalName[] };
+  readonly rev: number;                 // human actions accepted so far
+  readonly view: TurnView;
+  readonly summary: Verified | null;    // set when the match is over
+  act(action: Action): Promise<Frame[]>; // rejects with Refused, OutOfDate or Offline
+}
+```
+
+The revision is simply the number of human actions, so there is no separate counter to keep in step.
+
+### 10.3 API
+
+All calls are JSON through CloudFront. After creation, every call carries the match token in the `x-match-token` header.
+
+| Call | Request | Success |
 |---|---|---|
-| Setup screen | Choose a map, create a seed, start | `MAP_INFO`, `newMatch` |
-| Match controller | Hold the state, apply actions, run rivals, record the replay | `apply`, `aiAction`, `observe`, `Replay` |
-| Board | Draw tiles and pieces, show legal moves and targets, report clicks | `reachable`, `inRange`, `damageTo` |
-| Side panels | Explain the selected unit, economy, production and research | `validate`, `forecast`, `upkeep` |
-| Animation queue and log | Play back and list what happened | `GameEvent` |
-| Result screen and API client | Show the outcome, send the replay, show the leaderboard | `Verified`, the two API routes |
+| `POST /api/sessions` | `{ map, callsign: [n, n] }` | 201 `{ id, token, v, map, seat, rivals, rev, status, view, frames }` |
+| `GET /api/sessions/{id}` | | 200, the same without `token` and `frames`, plus `summary` if finished |
+| `POST /api/sessions/{id}/actions` | `{ rev, action }` | 200 `{ rev, status, frames, summary? }` |
+| `GET /api/records` | | Unchanged |
+
+The server picks the seat and gives the player one rival of each style, the same line-up as in the recorded test matches.
+
+| Status | Meaning | Browser should |
+|---|---|---|
+| 400 | Malformed request, unknown action or unexpected field | Treat as a bug |
+| 404 | No such match, wrong token, or expired (deliberately not told apart) | Offer a new match |
+| 409 | Out of date. The body holds the current revision, status and view. | Show the current view |
+| 413 | Body too large (limit 1 KB) | Treat as a bug |
+| 422 | Not allowed by the rules, with the reason. Nothing changed. | Show the reason |
+| 429, 5xx, no answer | Busy or unreachable | Send the same request again |
+
+### 10.4 Identity and access
+
+- **Id:** 128 random bits, used in the address and in logs.
+- **Token:** 256 random bits, returned once at creation. The server stores only its SHA-256 hash and compares in constant time.
+- **No accounts.** Whoever holds the token controls that one match. A leaked token exposes no personal data.
+- **Storage in the browser:** id and token in local storage, so a reload can resume. The content security policy allows only our own scripts, and no player text is ever displayed.
+
+### 10.5 Stored items
+
+| Partition key | Sort key | Holds | Kept |
+|---|---|---|---|
+| `SESSION#<id>` | `SESSION` | Status, **secret key**, token hash, rules version, map name, seat, rivals, callsign, revision, actions, **full state**, expiry time | 48 hours after the last action |
+| `MATCH#<id>` | `MATCH` | Rules version, secret key, setup, actions, summary, callsign, time | Kept, never served |
+| `BOARD#<version>` | `<score>#<id>` | Leaderboard row | Kept, public |
+| `STATS#<version>` | `STATS` | Totals | Kept, public |
+
+- **Every save is conditional:** revision unchanged and status still active. Two requests can never both apply.
+- **Expiry:** DynamoDB deletes expired items late, sometimes by days, so the handler also checks the time itself.
+- **Why keep the full state as well as the actions?** With the state, an action needs about 1 ms of computing instead of replaying the match so far. The final audit then compares two independent records of the same match.
+
+### 10.6 Life of a session
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: created, rivals before the human have played
+  Active --> Active: action accepted, revision + 1
+  Active --> Active: refused, repeated or out of date, nothing changes
+  Active --> Finished: victory, stalemate, or human eliminated
+  Active --> Expired: 48 hours without an action
+  Finished --> Expired: 48 hours later
+  Expired --> [*]
+  note right of Finished
+    The record was written in the
+    same transaction, exactly once
+  end note
+```
+
+**Arrows** are the only allowed changes. As in the current `verify`, a match ends for the player when they are eliminated, even if rivals are still fighting.
+
+### 10.7 Action checking (D4)
+
+`parseAction` replaces the cast in [`match/replay.ts`](../match/replay.ts), for sessions and for seed-based replays alike.
+
+| Action | Exact fields |
+|---|---|
+| `move` | `unit`, `to` |
+| `attack` | `unit`, `target` |
+| `boost`, `recycle` | `unit` |
+| `build` | `site`, `robot` |
+| `construct` | `unit`, `at` |
+| `dismantle` | `site` |
+| `research` | `tech` |
+| `pass` | none |
+
+- Ids and tiles must be whole numbers in range, and robot and technology names must be known.
+- **Unexpected fields are refused**, so arbitrary text can never be stored.
+- The action is rebuilt with a fixed field order before it is stored, compared or hashed.
+
+**Tests planned with it:** reordered fields, extra fields, wrong types and ranges, illegal actions, replays that are too short or too long, repeated and simultaneous submissions, and totals that count each match once.
+
+### 10.8 Factories in M3 (D5)
+
+A new rules version, `cc-3`, would be `cc-2` with `factory.cap: 0`. `validate` then refuses `construct` for everyone and `legalActions` stops offering it, so human and AI follow the same rule with no change to code or AI weights.
+
+**Expected effect:** small. AI factions built factories in 11 of the 1,160 matches in X4. The real effect must be measured, because the AI also spends random numbers on factory options it does not choose. That is run X5 in the [remediation plan](../EXPERIMENTS.md#methodology-remediation-plan-proposed).
+
+---
+
+## 11. Proposed M3b frontend
+
+React and SVG, as approved in D6. The change from the earlier proposal is that the interface no longer holds the match.
+
+```mermaid
+flowchart TB
+  subgraph Web["web/ (proposed)"]
+    SETUP["Setup screen<br/>map, callsign"]:::proposed
+    CTRL["Match controller<br/>selection, waiting, playback"]:::proposed
+    BOARD["Board, SVG"]:::proposed
+    PANEL["Panels<br/>unit, economy, production, research"]:::proposed
+    LOG["Turn order and event log"]:::proposed
+    RES["Result and leaderboard"]:::proposed
+  end
+  SES["MatchSession<br/>RemoteSession in the published page"]:::proposed
+  ENG["Engine, read-only<br/>reachable, inRange, validate, forecast"]:::built
+
+  SETUP -->|"start or resume"| CTRL
+  BOARD -->|"click"| CTRL
+  PANEL -->|"choice"| CTRL
+  CTRL -->|"act"| SES
+  SES -->|"frames"| CTRL
+  CTRL -->|"view being shown"| BOARD
+  CTRL -->|"view being shown"| PANEL
+  CTRL -->|"events"| LOG
+  CTRL -->|"summary"| RES
+  BOARD --> ENG
+  PANEL --> ENG
+  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
+  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+```
+
+**Arrows** show who sends what to whom.
 
 **Rules for the frontend**
 
 1. **No game rules in the interface.** Highlights come from `reachable` and `inRange`, disabled buttons show the text from `validate`, and the fuel outlook comes from `forecast`.
-2. **Only the controller holds the full state.** Every component receives `observe(state)`.
-3. **The controller records only human actions**, in the exact form the server expects, and stops when the human is eliminated.
-4. **The API is optional.** If sending fails, the result still shows, with a retry button.
-
-**The controller's states**
+2. **The server's view always wins.** The interface never predicts a result. It shows the frames it received.
+3. **One action at a time.** Input is locked while a request is open, so a double click cannot send two.
+4. **Animation only replays the past.** Skipping jumps to the last frame.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Setup
-  Setup --> HumanTurn: start, human is first
-  Setup --> RivalTurn: start, rival is first
-  HumanTurn --> HumanTurn: select, preview, illegal click
-  HumanTurn --> Animating: legal action applied
-  RivalTurn --> Animating: AI action applied
-  Animating --> HumanTurn: human is next
-  Animating --> RivalTurn: rival is next
-  Animating --> Finished: match over or human out
-  Finished --> Submitting: send replay
-  Submitting --> Recorded: verified
-  Submitting --> Finished: failed, may retry
-  Recorded --> Setup: play again
+  Setup --> Playback: match created
+  Setup --> YourTurn: match resumed
+  YourTurn --> YourTurn: select, preview
+  YourTurn --> Sending: confirm action
+  Sending --> Playback: accepted
+  Sending --> YourTurn: refused, or out of date
+  Sending --> NotConnected: no answer after 3 tries
+  NotConnected --> Sending: retry
+  Playback --> YourTurn: last frame shown or skipped
+  Playback --> Result: match over
+  Result --> Setup: play again
 ```
-
-**Arrows** are the only allowed changes of state. "Animating" shows a result that is already decided, so skipping it is always safe.
-
-**Proposed choices**
 
 | Choice | Proposal | Reason |
 |---|---|---|
-| Drawing | SVG | 225 tiles is small. Scales cleanly and is easy to click and label. |
-| Where the AI runs | Main thread | 0.35 ms per decision needs no background worker |
-| State library | None; React's own reducer | One owner, few events |
-| Resuming | Save the replay in the browser and replay it on load | Tens of milliseconds, and no new format |
-| Pace of rival turns | About 0.6 s each, with a skip button | A guess, to be judged by playing |
+| Rival playback | About 0.6 s each, with a skip button | A guess, to be judged by playing |
 | Colour | Every faction also has a shape or letter | Readable without relying on colour |
-| Seat and rivals | Random seat, one rival of each style | Matches the tested mix most closely |
+| Rival styles | Shown by name | All other information is public, and it helps players learn |
+| Actions in M3 | Move, attack, boost, build at HQ, research, recycle, pass | D5 |
+| State library | None; React's own reducer | One owner, few events |
 
-**Scope question.** In matches between four AIs, the factions research about 6 technologies in total and also recycle robots (X4). If M3 left those out of the interface, the human would play with fewer options than the AI. Recommendation: include move, attack, boost, build, research, recycle (if approved) and pass in M3, and leave constructing and dismantling factories for M4.
-
-**M3 is done when** a person can play a full match against three rivals at the public URL, understand why any action is unavailable, see an unmistakable result, and have it recorded.
+**M3b is done when** a person can finish a match against three rivals in a real browser, can see why any action is unavailable, gets a clear result, can reload without losing the match, and the match is recorded once. A public URL also needs an approved deployment.
 
 ---
 
-## 11. Sequence: a human action
+## 12. Sequence: one action, including a lost reply
 
 ```mermaid
 sequenceDiagram
   actor H as Human
-  participant UI as Interface (proposed)
-  participant C as Controller (proposed)
-  participant R as rules.ts
-  participant M as match.ts
-  participant P as policy.ts
+  participant W as Match screen
+  participant R as RemoteSession
+  participant L as handler.ts
+  participant S as session.ts
+  participant D as DynamoDB
 
-  H->>UI: Select a robot
-  UI->>R: reachable, inRange
-  R-->>UI: Tiles to highlight
-  H->>UI: Click a tile
-  UI->>C: move, unit, to
-  C->>R: validate(state, config, action)
-  alt Not allowed
-    R-->>C: Reason
-    C-->>UI: Show the reason, nothing changes
-  else Allowed
-    R-->>C: null
-    C->>C: Add the action to the replay
-    C->>R: apply(state, config, action)
-    Note over R: Pay, move, then advance.<br/>End the cycle if all have acted.
-    R-->>C: New state and events
-    C-->>UI: Animate events, show public state
-    loop Until it is the human's turn or the match ends
-      C->>M: aiAction(state, config, seed, policy)
-      M->>P: public state and private random stream
-      P-->>M: One action
-      M-->>C: Action
-      C->>R: apply(state, config, action)
-      R-->>C: New state and events
-      C-->>UI: Animate events
-    end
-  end
+  H->>W: Click a highlighted tile
+  W->>R: act(move)
+  R->>L: rev 12, move, token
+  L->>L: parseAction
+  L->>D: Load session
+  D-->>L: Key, state, rev 12
+  L->>L: Check token and expiry
+  L->>S: step(table, move, keyed(key))
+  Note over S: Validate and apply the move,<br/>then rivals choose and act.<br/>Weather is drawn if a round ends.
+  S-->>L: New table, up to 4 frames
+  L->>D: Save as rev 13, only if still rev 12
+  D-->>L: Saved
+  L--xR: Reply lost
+  R->>L: Same request again: rev 12, move
+  L->>D: Load session
+  D-->>L: rev 13, last action = move
+  Note over L: Already applied, so rebuild<br/>the same frames from the action list
+  L-->>R: rev 13, same frames
+  R-->>W: Frames
+  W-->>H: Play them back
 ```
 
-**Solid arrows** are calls, **dashed arrows** are replies. The last three columns exist today; the interface and controller do not. `autoplay` already runs the inner loop for experiments.
+**Solid arrows** are requests, **dashed arrows** are replies, the crossed arrow is a reply that never arrived.
+
+| Incoming revision | Stored action at that point | Answer |
+|---|---|---|
+| Equal to the stored one | | Apply it |
+| One behind | The same action | 200 with the same frames |
+| One behind | A different action | 409 with the current view |
+| Anything else | | 409 with the current view |
+
+If two requests race, one conditional save fails. That request loads the session again and follows the same table.
+
+Rebuilding frames costs up to one full replay (56 ms at the median on Lambda). It happens only on retries, so nothing extra has to be stored.
 
 ---
 
-## 12. Sequence: verifying a finished match
+## 13. Sequence: start, finish and resume
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser (proposed)
+  participant R as RemoteSession
+  participant L as handler.ts
+  participant S as session.ts
+  participant D as DynamoDB
+
+  R->>L: POST /api/sessions: map, callsign
+  L->>L: New id, token and 256-bit key
+  L->>S: open(setup, keyed(key))
+  S-->>L: Table, and frames of rivals who go first
+  L->>D: Create SESSION item
+  L-->>R: id, token, map, view, frames
+
+  Note over R,D: ... actions as in section 12 ...
+
+  R->>L: Last action
+  L->>S: step
+  S-->>L: Match over
+  L->>S: audit(table, keyed(key))
+  S-->>L: Same final state, summary with score
+  L->>D: One transaction: close SESSION if rev unchanged,<br/>add MATCH, add BOARD row, add to STATS
+  L-->>R: Frames and summary
+
+  Note over R,D: After a reload at any point
+  R->>L: GET /api/sessions/{id} with token
+  L->>D: Load session
+  L-->>R: Map, current view, revision, status
+```
+
+- **A repeated last action** finds the session finished and gets the same frames and summary. Totals cannot count twice, because the transaction needs an active session.
+- **If the audit disagrees,** the session closes without a record, the reply says so, and an error is logged with the id only.
+- **A lost reply to "create"** leaves an unused session, which expires.
+
+---
+
+## 14. Live today: verifying a submitted match
+
+This route runs on AWS now. The M3a proposal removes it from the public API, because the sender knows the match seed. The function `verify` stays for tests and experiments.
+
+```mermaid
+sequenceDiagram
+  participant B as Sender (test script)
   participant G as CloudFront and API Gateway
   participant H as handler.ts
   participant V as replay.ts
@@ -768,7 +957,7 @@ sequenceDiagram
   end
 ```
 
-**Solid arrows** are calls, **dashed arrows** are replies. Everything except the browser column is live. For E12a a script stood in for the browser.
+**Solid arrows** are calls, **dashed arrows** are replies. Everything here is live. No page has ever called it; for E12a a script was the sender.
 
 **Score** (`scoreOf`), which the server computes and which is **my provisional formula, not an approved rule**:
 

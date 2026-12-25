@@ -2,11 +2,9 @@
 
 What runs where, what talks to what, who is trusted, and why. The internals of each part are in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). Rules and goals are in [CLAUDE.md](../CLAUDE.md), and measurements are in [EXPERIMENTS.md](../EXPERIMENTS.md).
 
-Written on 2026-12-25 from the source code of milestones M0 to M2 and the live AWS stack.
+> **M3a proposal, 25 December 2026. Awaiting owner approval; nothing marked "proposed" is written.** The owner rejected the earlier design, in which the browser ran the match and therefore knew its random seed. This document now proposes that **AWS runs the match** and the browser only shows it. Section 11 describes what is live today. The earlier version is in Git at commit `cfb177d`.
 
 ## How to read the diagrams
-
-Every diagram uses the same three states:
 
 ```mermaid
 flowchart LR
@@ -20,17 +18,7 @@ flowchart LR
   classDef ext fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 
-**State of the system today**
-
-| Part | Code | On AWS |
-|---|---|---|
-| Rules engine, AI policies, replay and verification | Built, 42 tests pass | Running inside the Lambda function |
-| Match-record API (HTTP API, Lambda, DynamoDB) | Built | **Live**, checked end to end one request at a time (E12a) |
-| CloudFront and the private S3 site bucket | Built (template) | **Live**, serving a one-line placeholder page |
-| Browser game (`web/`) | **Not written** (M3) | Not deployed |
-| Online multiplayer | **Not written** (future) | Not deployed |
-
-So the backend is deployed, but the game is not. Nobody can play Cold Circuit at the public URL yet.
+Numbers are labelled **M** (measured), **D** (derived from measurements by arithmetic) or **A** (assumed).
 
 ---
 
@@ -42,379 +30,361 @@ flowchart LR
   Owner(["Owner and developer"]):::ext
   Judges(["Hackathon judges"]):::ext
   subgraph CC["Cold Circuit"]
-    Game["Browser game"]:::proposed
-    Records["Match-record service"]:::live
+    Game["Browser game<br/>shows the match, sends choices"]:::proposed
+    Match["Match service<br/>runs the match, keeps the secret"]:::proposed
+    Records["Leaderboard and totals"]:::live
     Lab["Headless experiments and tests"]:::built
   end
   Builder["AWS Builder Center article"]:::proposed
-  GitHub["GitHub repository"]:::ext
 
-  Player -->|"plays against 3 AI factions"| Game
-  Game -->|"sends a finished match"| Records
-  Records -->|"returns verified result and leaderboard"| Game
-  Owner -->|"runs"| Lab
-  Lab -->|"informs the rule numbers"| Game
-  Owner -->|"deploys"| Records
-  Owner -->|"pushes code"| GitHub
-  Owner -->|"writes"| Builder
-  Judges -->|"open the public URL"| Game
+  Player -->|"plays"| Game
+  Judges -->|"play"| Game
   Judges -->|"read"| Builder
+  Game -->|"one action at a time"| Match
+  Match -->|"what happened, public state"| Game
+  Match -->|"checked result"| Records
+  Records -->|"top scores"| Game
+  Owner -->|"runs"| Lab
+  Owner -->|"deploys"| Match
+  Owner -->|"writes"| Builder
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
   classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
   classDef ext fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 
-**Arrows** are uses or information flows, labelled with what happens.
-
-- **Players** need only a browser. There are no accounts and no personal data. A leaderboard name is picked from a fixed word list ([`match/callsign.ts`](../match/callsign.ts)).
-- **The owner** is the only person who deploys, publishes the article and submits the entry.
-- **There are no third-party services** at run time: no analytics, no external fonts, no language model.
+**Arrows** are information flows. Players need only a browser: no account and no personal data. There are no third-party services at run time.
 
 ---
 
-## 2. Overall system architecture
+## 2. The decision: who runs the match?
 
-```mermaid
-flowchart TB
-  subgraph Browser["Player's browser"]
-    UI["React interface"]:::proposed
-    B1["Rules engine and AI policies<br/>same TypeScript files"]:::built
-    UI <--> B1
-  end
+**Requirement.** Public play must not give the browser anything from which future weather or rival randomness can be worked out ([CLAUDE.md](../CLAUDE.md) §5).
 
-  subgraph AWS["AWS account, ap-south-1 (Mumbai)"]
-    CF["CloudFront<br/>HTTPS, security headers"]:::live
-    S3[("S3 site bucket<br/>private")]:::live
-    GW["API Gateway HTTP API<br/>10 requests/s, burst 20"]:::live
-    L["Lambda verifier<br/>Node.js 24, arm64, 1024 MB"]:::live
-    B2["Rules engine and AI policies<br/>same TypeScript files, bundled"]:::live
-    DB[("DynamoDB table<br/>matches, leaderboard, totals")]:::live
-    CW["CloudWatch Logs<br/>kept 14 days"]:::live
-    CF -->|"page files"| S3
-    CF -->|"/api/* plus secret header"| GW
-    GW --> L
-    L --- B2
-    L -->|"one transaction per match"| DB
-    L --> CW
-  end
-
-  subgraph Laptop["Developer's laptop, Node.js 24"]
-    T["Tests"]:::built
-    X["Experiments, 8 worker threads"]:::built
-    B3["Rules engine and AI policies<br/>same TypeScript files"]:::built
-    R[("benchmarks/results/*.json")]:::built
-    T --> B3
-    X --> B3
-    X --> R
-  end
-
-  Browser -->|"HTTPS"| CF
-  Laptop -->|"cloud/deploy.sh"| AWS
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
-  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
-```
-
-**Arrows** are calls or data transfers, pointing from the caller. The plain line between Lambda and the engine means "contains".
-
-The main idea is that **one rules engine appears three times**: in the browser for play, on the laptop for experiments, and in Lambda for verification. It is the same source, not three versions. That is why the engine may not use anything specific to browsers, Node.js or AWS.
-
-| Component | Responsibility | Source |
-|---|---|---|
-| CloudFront | The only public entrance. Serves the page and forwards `/api/*`, so both share one origin and need no CORS. Adds the security headers and the secret origin header. | [`cloud/template.yaml`](../cloud/template.yaml): `Distribution`, `Headers` |
-| S3 site bucket | Holds the built page. Readable only by this CloudFront distribution. | `SiteBucket`, `SiteBucketPolicy`, `SiteAccess` |
-| API Gateway | Two routes, `POST /api/matches` and `GET /api/records`. Limits the request rate. | `Api`, `ApiStage`, `SubmitRoute`, `RecordsRoute` |
-| Lambda verifier | Checks input, replays the match, stores the result. At most 10 copies run at once, with a 10 s timeout. | [`cloud/handler.ts`](../cloud/handler.ts): `createHandler` |
-| DynamoDB | One on-demand table with point-in-time recovery. Kept if the stack is deleted. | [`cloud/store.ts`](../cloud/store.ts): `dynamoStore` |
-
-If the API is down, the game must still be playable and only the record is lost. That is a design rule for M3, not something shown to work yet.
-
----
-
-## 3. Execution environments and who computes what
-
-```mermaid
-flowchart LR
-  subgraph E1["Browser: interactive, one match"]
-    a1["Generate the map"]:::proposed
-    a2["Check and apply every action"]:::proposed
-    a3["Choose every AI turn"]:::proposed
-    a4["Draw and animate"]:::proposed
-  end
-  subgraph E2["Lambda: once per finished match"]
-    b1["Generate the map again"]:::live
-    b2["Re-check the human's actions"]:::live
-    b3["Choose every AI turn again"]:::live
-    b4["Compute outcome and score"]:::live
-  end
-  subgraph E3["Laptop: thousands of matches"]
-    c1["Play AI against AI"]:::built
-    c2["Summarise and store results"]:::built
-  end
-  E1 -->|"seed and human actions, about 1.4 KB"| E2
-  E3 -->|"chosen rule numbers, as code"| E1
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
-  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
-```
-
-**Arrows** show what crosses between environments. Browser boxes are marked proposed because, although the engine functions exist, no page calls them yet.
-
-| Work | Median | Worst | Where measured |
-|---|---:|---:|---|
-| Apply one action, including the end of a cycle | 0.009 ms | 0.27 ms | Laptop (E11) |
-| List all legal actions (median 63) | 0.032 ms | 0.79 ms | Laptop (E11) |
-| One AI decision | 0.31 to 0.37 ms | 7.9 ms | Laptop (E11) |
-| Generate a map | 3.7 ms | 37 ms | Laptop (E11) |
-| Verify a whole match | 39 ms | 94 ms | Laptop (E11) |
-| Verify a whole match | 56 ms | 195 ms | Lambda (E12a, 12 matches) |
-
-None of this has been measured in a browser or on a phone.
-
----
-
-## 4. Software component boundaries and communication
-
-```mermaid
-flowchart TB
-  web["web/<br/>interface"]:::proposed
-  cloud["cloud/<br/>HTTP and storage"]:::live
-  exp["experiments/<br/>runners and plans"]:::built
-  match["match/<br/>drive a match, record it, verify it"]:::built
-  ai["ai/<br/>choose an action"]:::built
-  engine["engine/<br/>rules, state, maps, randomness"]:::built
-
-  web -.-> match
-  web -.-> engine
-  cloud --> match
-  exp --> match
-  exp --> ai
-  exp --> engine
-  match --> ai
-  match --> engine
-  ai --> engine
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
-  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
-```
-
-**Arrows** mean "imports". Dashed arrows are proposed. Nothing points back up, so the engine never knows who is using it.
-
-| Boundary | What crosses it | Contract |
-|---|---|---|
-| anything → engine | Function calls with plain data | `apply(state, config, action)` returns `{ state, events }`; `validate(...)` returns a reason or `null` |
-| match → AI | The public state, the config, the seat, a private random stream | `Policy` returns one `Action` |
-| browser → API | JSON over HTTPS | `{ callsign: [n, n], replay: { v, seed, map, seat, rivals, actions } }` |
-| API → browser | JSON | `{ id, fresh, verifyMs, summary }`, or `{ error }` with status 400, 403, 404, 413, 422 or 500 |
-| handler → storage | The `Store` interface: `save`, `records` | Lets the tests replace DynamoDB with memory |
-
-**One exception:** `experiments/cloud-smoke.ts` imports a match recorder from `tests/helpers.ts`. It works, but a runner should not depend on test code. It is listed as a cleanup in [DEVELOPMENT.md](../DEVELOPMENT.md).
-
----
-
-## 5. State ownership, persistence and trust
-
-```mermaid
-flowchart LR
-  subgraph U["Untrusted: the player's device"]
-    GS["Full match state<br/>in memory only"]:::proposed
-    SD["Match seed"]:::proposed
-    HA["Human action list"]:::proposed
-  end
-  subgraph G["Gate: refuse or recompute"]
-    P["parseReplay<br/>checks shape and limits"]:::live
-    V["verify<br/>replays under server-side rules"]:::live
-  end
-  subgraph T["Trusted: AWS"]
-    RS["Released rule sets<br/>part of the Lambda code"]:::live
-    M[("MATCH: replay and summary")]:::live
-    BD[("BOARD: score rows")]:::live
-    ST[("STATS: totals")]:::live
-  end
-  SD --> P
-  HA --> P
-  P --> V
-  RS --> V
-  V --> M
-  V --> BD
-  V --> ST
-  GS -.->|"never sent"| G
-  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
-```
-
-**Arrows** show data crossing the trust boundary from left to right. The dashed arrow marks something that deliberately does not cross.
-
-| State | Owner | Where it lives | Lifetime |
+| | **A. Server runs the match** (recommended) | B. Hybrid: browser runs the rules, server deals random numbers | C. Earlier design (rejected) |
 |---|---|---|---|
-| Match in progress | Browser | Memory | Until the tab closes. Saving and resuming is proposed for M3. |
-| Rules and numbers | Repository | [`engine/config.ts`](../engine/config.ts), shipped with page and Lambda | Until the next release. A replay names its version. |
-| Finished match, leaderboard, totals | DynamoDB | One table | Kept indefinitely |
-| Experiment results | Repository | `benchmarks/results/` | Permanent, never overwritten |
+| Future weather and rival randomness | Hidden | Hidden, if dealt one turn at a time | Known to the browser |
+| Illegal or altered play | Refused at once | Found only by replaying the finished match | Found only by replaying |
+| Requests in a 50-action match (D) | 51 | 51 | 1 |
+| Stored session, revisions, safe retries | Needed | **Also needed** | Not needed |
+| Server computing per action | About 1.2 ms (M, laptop) | Almost none | None |
+| Change to the rules engine | Three lines choose where random numbers come from | The same, plus a way for `apply` to stop and wait for the server when weather is due | None |
+| Who holds the true state | One place: DynamoDB | Two places that must agree | The browser |
+| If the API is down | No play | No play | Play continues |
 
-**What the server takes on trust:** nothing about the result. The client sends no score, no config and no AI moves. The server builds the map and rules itself, recomputes every AI turn, and rejects the record at the first illegal human action.
+**Why the hybrid does not pay.** Random numbers may be released only after the player has committed an action. Rivals act after every human action, so the hybrid also needs a request per action, with the same stored session behind it. All it saves is about 1.2 ms of computing. Dealing numbers for a whole round at once would cut 51 requests to about 11, but it would reveal up to five cycles of rival randomness in advance, which is what the owner ruled out.
 
-**What verification does not prove**
+**Recommendation: A.** It is the smallest design that meets the requirement, and it makes cheating by altering state impossible instead of merely detectable.
 
-1. **That a human played unaided.** A program could choose the actions.
-2. **That the player did not peek or retry.** The browser holds the seed, so a determined player could predict the weather and the rivals' choices, or replay a seed until it goes well. `observe()` hides the random state from AI policies and will hide it from the interface, but on the player's own machine that is a convention and not security. Closing this gap needs a server that keeps the seed (section 7).
-3. **That each match is stored only once.** This is a **defect found in this review**. The record id is a hash of the action list exactly as it was sent. Changing the order of the fields inside an action, or adding an extra field, gives the same match a new id. A test without AWS stored one match three times, and an extra text field was saved with it. The text is never shown, but leaderboard rows can be duplicated. The fix is small (rebuild each action from its known fields in `parseReplay`) and awaits approval.
+**What A costs us:** play stops if the API or the player's connection fails, each action waits for the network, and M3 grows by a session service. Sections 7 to 9 put numbers on these.
 
-**Other protections:** a 16 KB body limit, at most 75 human actions, no more than 10 verifications at once, and a role that can touch only this one table. The origin header stops casual use of the API behind CloudFront's back. It is not user authentication, and there is no limit per visitor.
+**Why TypeScript still matters.** The same rules files run in Lambda (to decide), in the browser (to highlight legal moves) and in Node.js (for experiments).
 
 ---
 
-## 6. Match replay submission and verification
+## 3. Overall architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser["Player's browser: untrusted"]
+    UI["React and SVG interface"]:::proposed
+    RS["Remote match session<br/>sends actions, holds the public view"]:::proposed
+    HL["Rules engine, read-only use<br/>highlights, costs, forecast"]:::built
+    UI <--> RS
+    UI --> HL
+  end
+  subgraph AWS["AWS, ap-south-1 (Mumbai): trusted"]
+    CF["CloudFront<br/>HTTPS, security headers"]:::live
+    S3[("S3 site bucket")]:::live
+    GW["API Gateway HTTP API"]:::live
+    subgraph L["Lambda function, Node.js 24, arm64, 1024 MB"]
+      H["Request handler<br/>new session routes"]:::proposed
+      SC["Match session core"]:::proposed
+      EN["Rules engine and AI policies"]:::live
+      H --> SC --> EN
+    end
+    DB[("DynamoDB table<br/>new: sessions<br/>existing: matches, leaderboard, totals")]:::live
+    CW["CloudWatch Logs"]:::live
+    CF -->|"page files"| S3
+    CF -->|"/api/*"| GW --> H
+    H <-->|"load, save if unchanged"| DB
+    H --> CW
+  end
+  Browser <-->|"HTTPS"| CF
+  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
+  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
+  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+```
+
+**Arrows** are calls, pointing from the caller; double arrows carry a reply that matters.
+
+**No new AWS service is needed.** The change to [`cloud/template.yaml`](../cloud/template.yaml) is three routes in, one route out, and automatic expiry on the existing table. The function's current permissions already cover the reads, writes and transactions.
+
+---
+
+## 4. Who computes what
+
+| Work | Browser | Lambda | Laptop (experiments) |
+|---|---|---|---|
+| Create the secret, map and turn order | | ✔ | seeded, for repeatability |
+| Decide whether an action is legal | hint only | ✔ **decides** | ✔ |
+| Apply the action, run rivals, draw weather | | ✔ | ✔ |
+| Highlights, costs, fuel forecast | ✔ from public state | | |
+| Animation, sound, layout | ✔ | | |
+| Check and score a finished match | | ✔ | ✔ |
+
+The browser may import the engine's read-only functions (`reachable`, `validate`, `inRange`, `forecast`). It never calls `apply` for a real match and never receives a state it could continue from.
+
+---
+
+## 5. Software components
+
+```mermaid
+flowchart TB
+  subgraph W["web/"]
+    ui["Interface"]:::proposed
+    remote["RemoteSession"]:::proposed
+  end
+  subgraph C["cloud/"]
+    handler["handler.ts<br/>routes, limits, tokens"]:::proposed
+    store["store.ts<br/>conditional writes"]:::proposed
+    keyed["Secret random source<br/>HMAC-SHA-256"]:::proposed
+  end
+  subgraph M["match/"]
+    core["session.ts<br/>open, step, audit"]:::proposed
+    parse["Strict action parser (D4)"]:::proposed
+    local["LocalSession<br/>tests and development"]:::proposed
+  end
+  ai["ai/policy.ts"]:::built
+  engine["engine/"]:::built
+
+  ui -->|"MatchSession"| remote
+  ui -.->|"MatchSession"| local
+  remote -->|"HTTPS"| handler
+  handler --> parse
+  handler --> core
+  handler --> store
+  handler --> keyed
+  local --> core
+  core --> ai --> engine
+  core --> engine
+  ui -->|"read-only helpers"| engine
+  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
+  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+```
+
+**Arrows** mean "uses". The dashed arrow is a development-only path that the published page would not contain.
+
+**One boundary, two implementations (D11).** The interface talks only to `MatchSession`: it asks for an action and receives frames. `RemoteSession` sends the action to AWS. `LocalSession` runs the same `session.ts` in the same process. Both end in the same `open` and `step` functions, so no rule is written twice. Contracts are in [SYSTEM_DESIGN.md §10](SYSTEM_DESIGN.md#10-proposed-match-sessions-m3a).
+
+---
+
+## 6. State, secrets and trust
+
+```mermaid
+flowchart LR
+  subgraph U["Untrusted: browser"]
+    V["Public view and past events"]:::proposed
+    T["Match id and access token"]:::proposed
+    A["Chosen action and revision"]:::proposed
+  end
+  subgraph G["Gate: Lambda"]
+    P["Check token, shape and revision"]:::proposed
+    R["Rules decide"]:::built
+    O["Public view only<br/>observe, minus the map"]:::proposed
+  end
+  subgraph S["Trusted: DynamoDB"]
+    K[("Secret key")]:::proposed
+    ST[("Full state, including<br/>the weather word")]:::proposed
+    LOG[("Human action list")]:::proposed
+  end
+  T --> P
+  A --> P
+  P --> R
+  K --> R
+  ST <--> R
+  R --> LOG
+  R --> O --> V
+  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
+  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+```
+
+**Arrows** are data flows. The only path back to the browser goes through the public view.
+
+| State | Owner | Lifetime |
+|---|---|---|
+| Secret key, full state, action list | Server, one DynamoDB item per match | Expires 48 hours after the last action |
+| Finished match: key, setup, actions, summary | Server, `MATCH#` item | Kept, never served publicly |
+| Leaderboard row, totals | Server | Kept, public |
+| Public view, past events | Browser copy, replaceable at any time | Until the tab closes |
+| Match id and token | Browser storage; the server keeps only a hash of the token | Until the match ends or expires |
+
+### Holding back the seed is not enough
+
+Today one 32-bit seed produces the map, the turn order, the weather and the rivals' random numbers. The map and turn order are public. So I tested whether a player could work backwards from them (M, exploratory, laptop with 8 threads):
+
+- For one of two test matches, a brute-force script recovered the exact seed in **6 minutes** and then predicted **all 14 weather draws**.
+- For the other, it stopped after 23 seconds at a different seed that produces the same map. A real attacker would keep searching and use the observed weather to tell candidates apart.
+
+**Moving today's seed to the server would therefore not meet the requirement.**
+
+### Proposed: one key, separate outputs
+
+Each match gets a random 256-bit key. Every random word is computed as HMAC-SHA-256 of that key and a label, cut to 32 bits.
+
+| Label | Use | What a player can learn |
+|---|---|---|
+| `map`, name, size, factions, attempt | Terrain and deposits | At most this one word, which only describes the map they already see |
+| `order` | Turn order | Public from the start |
+| `events` | Starting word for weather | Too little to help (see below) |
+| `ai`, turn, seat | One fresh word per rival turn | That turn only, once it is over |
+
+Knowing one output says nothing about another without the key, and a 256-bit key cannot be searched.
+
+**Weather check** (M, exploratory). The engine draws all 14 weather events from one 32-bit word. I tried all 4.3 billion words against six simulated matches. Even a player who did this would shift the published odds by at most **0.43 percentage points** at any draw, because 14 weather results carry too little information. The engine's weather code can stay as it is.
+
+**In the code**, the seed is used in three places: `generateMap`, `newMatch` and `aiAction`. Each would ask a small `Chance` object for its word. Experiments and tests keep the current seeded source, so stored results stay reproducible. Only `cloud/` has the keyed source, so the engine stays free of Node.js features.
+
+### Rules against leaks
+
+1. Responses are built from an allow-list: `observe(state)` without the map, plus events.
+2. The key, the weather word and the token never appear in responses, logs or error messages. A test would search every response and log line for them.
+3. Finished matches do not reveal their key either.
+
+### What secrecy does not cover
+
+- **Rival behaviour is mostly predictable by design.** The AI code is public and largely deterministic. In 306 decisions by one style, 79% came out the same under 16 different random words (M). A player who runs that code can guess most rival moves. No secret is leaking; it is a property of the AI, and changing it would be a gameplay decision.
+- **Assistance.** A player can still use a program to choose actions.
+- **Retries.** A player can abandon a bad start and begin again. Abandoned matches never reach the leaderboard.
+
+---
+
+## 7. Checking a finished match
+
+The server ran every step, so the result is already trusted. It is still replayed once from the key and the action list, for two reasons: it proves that the stored history explains the result, and it catches server mistakes before they reach the leaderboard.
 
 ```mermaid
 flowchart TD
-  A["Match ends in the browser"]:::proposed --> B["POST /api/matches"]:::proposed
-  B --> C{"Origin header present?"}:::live
-  C -->|no| E403["403 Forbidden"]:::ext
-  C -->|yes| D{"16 KB or less?"}:::live
-  D -->|no| E413["413 Too large"]:::ext
-  D -->|yes| F{"Valid JSON, callsign and shape?"}:::live
-  F -->|no| E400["400 with the reason"]:::ext
-  F -->|yes| G["Rebuild map and state<br/>from version, seed and map name"]:::live
-  G --> H{"Whose turn?"}:::live
-  H -->|AI| I["Recompute the AI's action"]:::live
-  H -->|human| J{"Next recorded action legal?"}:::live
-  J -->|"no, or none left"| E422["422 with the reason"]:::ext
-  J -->|yes| K["Apply it"]:::live
-  I --> K
-  K --> L{"Match over or human out?"}:::live
-  L -->|no| H
-  L -->|"yes, but actions remain"| E422
-  L -->|yes| M["Compute outcome and score"]:::live
-  M --> N{"Already stored?"}:::live
-  N -->|yes| O["200, fresh: false"]:::live
-  N -->|no| Q["201, fresh: true"]:::live
-  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
+  A["Last action applied<br/>match over, or human out"]:::proposed --> B["Start again from key, setup and actions"]:::proposed
+  B --> C["Replay every turn, rivals included"]:::proposed
+  C --> D{"Same final state?"}:::proposed
+  D -->|yes| E["One transaction:<br/>close session, store match,<br/>leaderboard row, totals"]:::proposed
+  D -->|no| F["Close session, log an error,<br/>record nothing"]:::proposed
+  E --> G["Reply with the result"]:::proposed
+  F --> G
+  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
+```
+
+- **Later checks:** the owner can repeat this at any time from the stored `MATCH#` item, with any copy of the released rules.
+- **No duplicates:** the record id is the session id. A session closes once, in the same transaction that writes the record.
+- **Cost:** replaying took 56 ms at the median and 195 ms at worst on Lambda (M, E12a), added to the last action only.
+
+### Moving from the current records
+
+| Item | Situation | Proposal |
+|---|---|---|
+| Stored matches | None. The live leaderboard and totals are empty (checked today, read-only). | Nothing to convert or delete |
+| `POST /api/matches` | Accepts matches whose seed the browser knew | Remove the route in the same deployment that adds sessions |
+| `verify` and seed-based replays | Used by tests and experiments | Keep for those uses only |
+| Rules version | Live: `cc-2` | M3 uses `cc-3`: `cc-2` with factories switched off. Each version has its own leaderboard, so old and new never mix. |
+
+---
+
+## 8. Workload, waiting time and cost
+
+**Per action** (three rival turns included)
+
+| Quantity | Median | Worst | Basis |
+|---|---:|---:|---|
+| Load, apply, three rivals, save as text | 1.2 ms | 5.1 ms | M, laptop, 1,453 actions, no network |
+| The same on Lambda | about 1.7 ms | | D: Lambda took 1.44 times as long as the laptop (E11, E12a) |
+| Reply size, compressed | 0.8 KB | 1.0 KB | M |
+| Stored session | 4.2 KB | 5.1 KB | M |
+| Whole request from India | 80 to 110 ms | | D: see below |
+| First request after a quiet period | 575 ms | | M, E12a |
+
+The request estimate rests on three measurements: 81 ms per action in Frost & Foundry, 94 ms for E12a submissions without the replay, and 63 to 164 ms for eight reads of the live leaderboard today. **No session request has been measured, because none exists.**
+
+**What the player notices** (D): about 4 to 5 seconds of network time across a 50-action match. Each action is followed by about 1.8 seconds of rival animation (A), so a 0.1-second wait should be hard to notice.
+
+**Cost of 10,000 matches** at today's Mumbai list prices, without CloudFront or credits (D):
+
+| Part | Cost |
+|---|---:|
+| DynamoDB: about 6 write and 2 read units per action | $2.40 |
+| API Gateway: 51 requests per match | $0.54 |
+| Lambda | $0.20 |
+| **Total** | **about $3** |
+
+The earlier design cost about $0.06 on the same basis. Both are negligible at this scale.
+
+**Capacity** (D): the current limit of 10 requests per second supports about 100 to 200 people playing at once, if each acts every 10 to 20 seconds (A). If someone flooded the API at that limit for a whole day, it would cost about $6.
+
+---
+
+## 9. When things go wrong
+
+| Event | What happens |
+|---|---|
+| Reply lost on the way back | The browser sends the same action and revision again. The server sees it was already applied and returns the same reply. |
+| Double click, or two tabs | One write wins. The other gets the same reply if the action was identical, otherwise "out of date" with the current view. |
+| Page reloaded | The browser sends its id and token and gets the current view |
+| Connection or API down | The match waits. The page shows "not connected" with a retry button. Nothing is lost for 48 hours. |
+| Player leaves | The session expires. Nothing is recorded. |
+| Function stops halfway | Nothing was saved, so a retry starts from the last good state |
+| New rules released during a match | The session keeps its rules version, which stays in `RULESETS` |
+
+**Known limits:** there is no per-visitor rate limit and no alarm. If the API is unavailable while a judge visits, the game cannot be played. A local practice mode could cover that, but it would know its own randomness, so it needs separate approval.
+
+---
+
+## 10. Later: local play and multiplayer
+
+**Not authorized and not part of M3.** This only shows that the boundary holds.
+
+```mermaid
+flowchart LR
+  UI["Interface"]:::proposed -->|"MatchSession"| X{" "}:::ext
+  X -->|"M3"| R["RemoteSession<br/>one human, HTTP"]:::proposed
+  X -->|"development"| L["LocalSession<br/>same process"]:::proposed
+  X -->|"future"| N["Multiplayer session<br/>several humans, WebSocket"]:::proposed
+  R --> C["session.ts: open, step, audit"]:::proposed
+  L --> C
+  N --> C
+  C --> E["Rules engine and AI"]:::built
+  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
   classDef ext fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 
-**Arrows** show the order of checks, cheapest first. Grey boxes are refusals.
-
-- The size, callsign and shape checks run before any game code. The function is `parseReplay` in [`match/replay.ts`](../match/replay.ts).
-- The replay loop is `verify` in the same file. It calls the same `validate`, `apply` and `aiAction` functions as a live match.
-- Storage is one DynamoDB transaction that writes the match, its leaderboard row and the totals together, only if the match id is new.
-- The time-ordered version, with function names, is in [SYSTEM_DESIGN.md, section 12](SYSTEM_DESIGN.md#12-sequence-verifying-a-finished-match).
-
-**Why replays agree across machines.** The rules use whole numbers. Map generation uses sine, cosine and square roots, which the JavaScript standard does not define to the last digit, so different browsers could in theory build different maps. For this review, 600 maps and 60 full matches were compared between the engines behind Chrome and Safari, and all were identical. E12a showed the same between the laptop and Lambda. Firefox has not been checked.
+Multiplayer would still need sign-in, a token per seat, messages pushed to waiting players, turn timers, and rules for absent players. The stored session, the revision check and the hidden key would carry over. An offline or hot-seat mode can never promise secrecy, because the device's owner controls it. It must be labelled as untrusted and kept off the leaderboard.
 
 ---
 
-## 7. Future: server-authoritative multiplayer
+## 11. What is live today
 
-**Nothing in this section exists.** It shows that the current design leads there without rewriting the rules.
+Stack `cold-circuit` in ap-south-1: https://dk8lykm3b87vq.cloudfront.net
 
-```mermaid
-flowchart LR
-  P1["Player A's browser"]:::proposed
-  P2["Player B's browser"]:::proposed
-  subgraph AWS["AWS, future"]
-    WS["API Gateway WebSocket API"]:::proposed
-    AUTH["Sign-in"]:::proposed
-    TURN["Turn function<br/>validate, apply, run AI seats"]:::proposed
-    ENG["Same rules engine"]:::built
-    SES[("Match sessions<br/>state, seed, revision")]:::proposed
-    CLK["Turn timer<br/>AI takes over absent players"]:::proposed
-  end
-  P1 -->|"action"| WS
-  P2 -->|"action"| WS
-  WS --> AUTH
-  WS --> TURN
-  TURN --- ENG
-  TURN <-->|"load, then save if revision unchanged"| SES
-  CLK --> TURN
-  TURN -->|"public state and events only"| WS
-  classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
-```
-
-**Arrows** are messages. The server decides, and the browsers only ask and display.
-
-| Need | Already there | Missing |
-|---|---|---|
-| Rules on a server | The engine runs in Lambda today | A function that applies one turn |
-| Saving a match between turns | State is plain JSON, 3.8 KB at most (E11) | Session table, revision check |
-| Hiding the future | `observe()` removes the random state | Keeping the seed on the server |
-| Fog of war | One function decides what is visible | A version of it per faction |
-| Absent players | AI policies share the action contract | Timers, reconnection, sign-in |
-
----
-
-## 8. Why the game runs in the browser
-
-Frost & Foundry, the previous project, runs its rules and AI on Lambda and stores every game in DynamoDB. Cold Circuit runs them in the browser and uses AWS to verify results. The owner approved this direction in [CLAUDE.md §10](../CLAUDE.md).
-
-**The projects have different workloads**
-
-| | Frost & Foundry | Cold Circuit |
-|---|---|---|
-| Rules language | Python, which a page cannot run directly | TypeScript, which runs in the page as it is |
-| AI method | Timed search, 0.5 to 3 s of computing per move | One-step scoring, about 0.35 ms per move |
-| AI turns between human turns | 1 | Up to 3 |
-| What the server must ration | Scarce, heavy search time | Nothing comparable |
-| Server work needed | Sessions, revisions, search leases, admission limits, cleanup job | One stateless check per finished match |
-
-Heavy search is what justified a server there. It does not exist here.
-
-**Arithmetic for one match** (10 rounds, 50 human actions; derived from measured figures):
-
-| | In the browser | On the server |
-|---|---:|---:|
-| Requests per match | 1 | 50 |
-| Waiting on the network | about 0.15 s, once | about 4 s in total, at 81 ms per action |
-| Works if the API fails | Yes, by design | No |
-
-**Speed is not the deciding argument.** At 81 ms per action, a server version would still feel responsive. The deciding reasons are:
-
-1. **Delivery risk.** The server version needs sessions, concurrency control and saved state before the first playable match, all before tonight's deadline.
-2. **One implementation of the rules.** The requirement is a single authoritative engine for play, experiments and the server. TypeScript runs in all three places.
-3. **Replay was required anyway.** Matches must be reproducible from a seed, so verification costs little extra and gives AWS a real job.
-4. **Fewer things that can fail** while judges are playing.
-
-**What this choice costs**
-
-| Cost | Consequence | Way out |
-|---|---|---|
-| The browser holds the seed | Future events can be predicted by a determined player | Multiplayer design in section 7 |
-| No online opponents | Single player only | Section 7 |
-| No saved games on the server | Closing the tab loses the match | Save the replay locally (M3 proposal) |
-| Speed depends on the player's device | Unknown on slow phones | Measure in M3 |
-| Less AWS to describe in the article | Smaller cloud story than Frost & Foundry | Verification by replay is the distinctive part |
-
-**Alternatives set aside:** Python on Lambda, as before (two languages and the highest deadline risk); C++ or Rust compiled for the browser (no measured need, since an AI turn takes a third of a millisecond).
-
----
-
-## 9. What is deployed
-
-Stack `cold-circuit` in ap-south-1, all 15 resources created. Public address: https://dk8lykm3b87vq.cloudfront.net
-
-| Checked live | Result |
+| Part | State |
 |---|---|
-| Page through CloudFront | 200, placeholder text only |
-| API or bucket reached directly, not through CloudFront | 403 |
-| 12 recorded matches submitted | All stored, with results identical to local ones |
-| Same match again, altered seed, unknown version, typed name, oversized body | Recognised or refused as intended |
-| Leaderboard now | Empty; the test records were deleted |
+| CloudFront, private S3 bucket, API Gateway, Lambda, DynamoDB | Live, checked one request at a time (E12a) |
+| Page | One-line placeholder. **The game cannot be played yet.** |
+| `POST /api/matches`, `GET /api/records` | Live, running rules `cc-2`. The first has the duplicate-record defect (R1). |
+| Sessions, secret key, browser game | **Not written** |
 
-**Not checked:** simultaneous users, alarms, cost under real traffic, and restoring the table. There are no CloudWatch alarms or budget alerts for this stack.
+**How the live check works:** the handler checks the origin header, size and shape, then `verify` replays the match from its seed and recomputes every rival turn. The step-by-step sequence is in [SYSTEM_DESIGN.md §14](SYSTEM_DESIGN.md#14-live-today-verifying-a-submitted-match).
 
-**Deployment depends on** a valid `aws login` session, and on an artifact bucket that belongs to the account's AWS SAM setup and not to this stack. Both appear in [`cloud/deploy.sh`](../cloud/deploy.sh). An organization rule blocks CloudFormation in us-east-1, which this design does not need.
+**Not checked:** simultaneous users, alarms, cost under real traffic, restoring the table. Nothing has been deployed since E12a.
 
 ---
 
-## 10. Architectural risks
+## 12. Architectural risks
 
 | Risk | Likelihood | Effect | Response |
 |---|---|---|---|
-| Duplicate leaderboard rows through altered replays | Certain if tried | Spoiled leaderboard | Small fix, awaiting approval |
-| Rule numbers change after players have records | High during tuning | Old replays no longer verify | Give every change a new version. `RULESETS` can hold several. |
-| Browser and server run different releases | Medium at deploy time | "Unknown rules version" or a refused replay | Deploy the stack before the page |
-| Maps differ on an untested browser | Very low | A valid match is refused | Test Firefox in M3 |
-| Someone floods the API | Low | Records unavailable while play continues | Rate and concurrency limits exist |
+| The session service takes longer than planned today | Medium | Less time for playtest and article | Build it first, behind tests. Leave M4 out of the release if needed. |
+| API trouble while judges play | Low | No play | Clear message and retry; optional practice mode |
+| Secret leaks through a careless field or log | Low | Weather predictable in that match | Allow-list, automated leak test |
+| Browser and server run different releases | Medium at deploy time | Refused actions | Deploy the stack before the page; sessions name their version |
+| Slow first request | Certain after quiet periods | About half a second at the start | The setup screen covers it |
+| Duplicate records through the live route | Certain if tried | Spoiled leaderboard | D4 fix and removal of the route; awaiting an approved deployment |
