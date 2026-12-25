@@ -1,5 +1,6 @@
 /**
  * Plays whole matches in real browsers, only through clicks and keys: `node tests/browser/play.ts <url> [browser...]`.
+ * `ONLY=solo,hotseat,online,controls` limits it. A finished online match enters the statistics of the server it was played on.
  * The choices come from an AI player that sees what the page shows. Exits with an error on any page error or wrong ending.
  */
 import { type Browser, type Page, chromium, firefox, webkit } from "playwright-core";
@@ -12,7 +13,7 @@ import { aiAction } from "../../match/match.ts";
 import { parseReplay } from "../../match/replay.ts";
 import { CURRENT, type TurnView, isOver, rebuild } from "../../match/session.ts";
 
-const [url = "http://localhost:5173/", ...names] = process.argv.slice(2), LAUNCH = {
+const [url = "http://localhost:5173/", ...names] = process.argv.slice(2), only = process.env.ONLY?.split(","), LAUNCH = {
   chrome: () => chromium.launch({ channel: "chrome" }), chromium: () => chromium.launch(), firefox: () => firefox.launch(), webkit: () => webkit.launch(),
 } as Record<string, () => Promise<Browser>>;
 const check = (ok: unknown, what: string) => { if (!ok) throw new Error(what); };
@@ -175,7 +176,8 @@ if (import.meta.main) {
       try { console.log(`${name}: ${await job(page)}`); } catch (e) { bad = true; console.log(`${name}: FAILED ${e instanceof Error ? e.message : e}`); await page.screenshot({ path: `.playwright-mcp/failed-${name}.png` }).catch(() => {}); }
       await context.close();
     };
-    await Promise.all([run((p) => localMatch(p, "Solo", String(4242 + i), 4)), run((p) => localMatch(p, "Hot seat", String(777 + i), 3)), run(onlineMatch), run(controls)]);
+    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), hotseat: (p) => localMatch(p, "Hot seat", String(777 + i), 3), online: onlineMatch, controls };
+    await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, job]) => run(job)));
     if (errors.length) { bad = true; console.log(`${name}: page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`); }
     await browser.close();
   }));
