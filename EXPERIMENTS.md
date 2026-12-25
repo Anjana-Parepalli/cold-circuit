@@ -517,3 +517,44 @@ Run once at commit `6d0d264`: 3,200 matches in 40 seconds. Files: `x8-techtree-2
 - **Looked at before writing this** (exploratory, seeds 1 to 30, a table with one Turtle): rivals never reached the merged technologies with the first order of wishes, so Pack Tactics, Ballistics III, Winter Gear and Reinforced Walls were moved forward once. H1, H4 and H5 are informed by that look; the seeds of the run are untouched. The matches seen there ended by round 14.
 - **Limits known in advance:** rivals do not seek places beside other Raiders and do not value the scrap they could salvage, so they use both only by accident. A person can do better.
 - **Stopping rule:** one run each, no extension. **Kind:** confirmatory for H1 to H5, exploratory for the rest. **Use:** surprises are reported to the owner; nothing is retuned because of this run.
+
+### Results of X9 (added after the run)
+
+Run once at commit `6011f71`: 6,400 matches in 72 seconds. Files: `x9-bundle-20261225T133904Z.json`, `x9-single-20261225T133941Z.json` and their `-analysis.json`. Brackets are 95% intervals over 50 seeds.
+
+| All maps | Mixed: cc-3 | cc-4 | Difference | One turtle: cc-3 | cc-4 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Median length, rounds | 10 | 9 | −1 [−1, 0] | 11 | 10 | −1 [−1, 0] |
+| Mean length, rounds | 9.5 | 9.2 | −0.3 [−0.5, −0.1] | 10.1 | 9.9 | −0.2 [−0.3, 0.0] |
+| Eliminations by HQ | 23.7% | 21.1% | −2.6 [−4.1, −0.8] | 20.9% | 18.8% | −2.1 [−3.8, −0.4] |
+| Stalemates | 3.0% | 3.0% | 0 [−1.8, 1.6] | 2.5% | 3.8% | 1.3 [−0.3, 2.8] |
+| Robots destroyed per match | 6.8 | 6.4 | −0.4 [−0.5, −0.2] | 6.4 | 6.1 | −0.3 [−0.5, −0.2] |
+
+| Wins of decided matches, per seat | Mixed: cc-3 | cc-4 | Difference | One turtle: cc-3 | cc-4 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Engineer | 30.4% | 26.8% | −3.5 [−5.7, −1.4] | 32.2% | 27.1% | −5.0 [−8.3, −1.9] |
+| Tycoon | 21.3% | 25.8% | 4.5 [0.9, 7.9] | 28.5% | 32.2% | 3.8 [1.0, 6.5] |
+| Warlord | 18.0% | 20.6% | 2.6 [−0.8, 5.7] | 18.9% | 18.3% | −0.5 [−3.6, 2.2] |
+| Turtle | | | | 20.5% | 22.3% | 1.8 [−0.4, 4.1] |
+
+**Which change does it** (each alone on top of `cc-3`, mixed table, difference from `cc-3`):
+
+| Only this change | Matches that differ | Mean rounds | Eliminations by HQ, points | Engineer wins | Tycoon wins | Technologies per match |
+|---|---:|---:|---:|---:|---:|---:|
+| 25 rounds | 70 of 800 | 0.0 [0.0, 0.0] | 0.0 [−0.3, 0.3] | −0.3 [−0.9, 0.2] | 0.2 [−0.5, 0.9] | 0.05 [0.02, 0.09] |
+| Raider health and pack bonus | 533 | 0.0 [−0.2, 0.1] | −0.2 [−1.3, 1.0] | 0.7 [−1.2, 2.8] | −1.9 [−5.0, 1.2] | −0.11 [−0.28, 0.07] |
+| Salvage | 709 | 0.1 [−0.1, 0.3] | −1.2 [−2.6, 0.2] | 0.6 [−1.0, 2.2] | −0.9 [−3.9, 2.1] | 0.73 [0.53, 0.93] |
+| New technologies and wishes | 590 | −0.3 [−0.4, −0.2] | −1.3 [−2.7, 0.0] | −3.2 [−4.6, −1.7] | 4.6 [1.8, 7.3] | −0.99 [−1.14, −0.83] |
+
+| Matches in which it was researched | Ballistics III | Rapid Assembly | Winter Gear | Reinforced Walls | Pack Tactics |
+|---|---:|---:|---:|---:|---:|
+| Mixed table | 42% | 30% | 1.5% | 0.6% | 0.4% |
+| One turtle | 32% | 41% | 21% | 37% | 1.1% |
+
+- **H1: the limit holds, the direction was wrong.** Matches became slightly shorter, not longer.
+- **H2 and H3 are wrong.** Fewer factions fall with their HQ, and the Tycoon gains instead of the Warlord. The Raider changes alone show no clear effect, which fits the limit stated in advance: rivals do not pair Raiders on purpose.
+- **H4 holds, more strongly than expected.** No match in any arm went past round 15. Upkeep rises by 1 every other round and ends matches long before round 25. **The higher limit alone therefore does not make matches longer.** It changes a few matches only because rivals stop researching 12 cycles before the limit, which now comes later.
+- **H5 holds at the mixed table and fails with a Turtle**, whose wishes start with defence. Pack Tactics is hardly ever researched, so this run says nothing about its worth.
+- **The style shift comes from the new technologies together with the rivals' new wishes.** The run cannot separate the two.
+- **To watch:** on The Basin the Turtle rose from 27% to 33% (6.7 [0.8, 12.4]). It is one of many comparisons by map, so it may be chance.
+- Nothing was retuned.

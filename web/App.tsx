@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { type LocalSession, localSession } from "../match/local.ts";
 import type { Replay } from "../match/replay.ts";
-import { SessionError } from "../match/session.ts";
+import { type Seat, SessionError } from "../match/session.ts";
 import { Match } from "./Match.tsx";
 import { type OnlineSession, resumeOnline, startOnline } from "./online.ts";
 import { saveLocal, saveOnline, savedLocal, savedOnline } from "./saved.ts";
@@ -10,6 +10,8 @@ import { type Choice, Setup } from "./Setup.tsx";
 export type AnySession = LocalSession | OnlineSession;
 /** Ways out of a match: keep it for later, drop it, or begin again with the same setup. */
 export type Exit = "keep" | "forget" | "restart";
+/** A match that is only watched never replaces, or deletes, the one a person could continue. */
+const played = (m: { seats: Seat[] }) => m.seats.includes("human");
 interface Playing { session: AnySession; fresh: boolean; key: number }
 
 export function App() {
@@ -25,7 +27,7 @@ export function App() {
     }
     setWaiting(false);
   };
-  const local = (r: Replay, fresh: boolean) => { saveLocal(r); enter(localSession(r), fresh); };
+  const local = (r: Replay, fresh: boolean) => { if (played(r)) saveLocal(r); enter(localSession(r), fresh); };
   const start = (c: Choice) => { if (c.mode === "online") void online(() => startOnline(c.map), true); else local(c.replay, true); };
   const resume = (which: "local" | "online") => {
     const r = savedLocal(), t = savedOnline();
@@ -38,7 +40,7 @@ export function App() {
     if (how === "restart" && s.kind === "local") { local({ ...s.replay(), actions: [] }, true); return; }
     // The old online match stays available until the server has really started the new one.
     if (how === "restart") void online(() => startOnline(s.setup.map), true);
-    if (how === "forget") { if (s.kind === "local") saveLocal(null); else saveOnline(null); }
+    if (how === "forget" && played(s.setup)) { if (s.kind === "local") saveLocal(null); else saveOnline(null); }
     setPlaying(null);
   };
   return playing ? <Match key={playing.key} session={playing.session} fresh={playing.fresh} onExit={exit} /> : <Setup waiting={waiting} trouble={trouble} onStart={start} onResume={resume} />;

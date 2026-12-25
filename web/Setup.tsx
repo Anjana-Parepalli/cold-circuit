@@ -10,16 +10,17 @@ import { Rules } from "./Rules.tsx";
 import { savedLocal, savedOnline } from "./saved.ts";
 import { FACTIONS, SEATS } from "./text.ts";
 
-type Mode = "solo" | "hotseat" | "online";
+type Mode = "solo" | "hotseat" | "online" | "watch";
 export type Choice = { mode: "online"; map: MapName } | { mode: "local"; replay: Replay };
 
 const MODES: { id: Mode; name: string; blurb: string }[] = [
   { id: "solo", name: "Solo", blurb: "You against two or three rivals, on this device." },
   { id: "hotseat", name: "Hot seat", blurb: "Several people take turns on this device. Rivals can fill the other seats." },
   { id: "online", name: "Online", blurb: "You against three rivals. The server runs the match, so nobody can look ahead, and the result joins the records." },
+  { id: "watch", name: "Spectator", blurb: "Watch AI factions fight each other. Pause, step through turns or change the speed." },
 ];
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-const CASTS: Record<"solo" | "hotseat", Seat[]> = { solo: ["human", "warlord", "tycoon", "engineer"], hotseat: ["human", "human", "warlord", "engineer"] };
+const CASTS: Record<"solo" | "hotseat" | "watch", Seat[]> = { watch: ["warlord", "tycoon", "engineer", "warlord"], solo: ["human", "warlord", "tycoon", "engineer"], hotseat: ["human", "human", "warlord", "engineer"] };
 
 interface Props { waiting: boolean; trouble: string | null; onStart: (c: Choice) => void; onResume: (which: "local" | "online") => void }
 
@@ -67,7 +68,7 @@ export function Setup({ waiting, trouble, onStart, onResume }: Props) {
           <ul className="seats">{seats.map((seat, i) => <li key={i}>
             <Emblem f={i} size={20} /><label htmlFor={`seat${i}`}>{FACTIONS[i]}</label>
             <select id={`seat${i}`} value={seat} onChange={(e) => cast(i, e.target.value as Seat)}>
-              {(Object.keys(SEATS) as Seat[]).map((s) => <option key={s} value={s} disabled={s !== "human" && seat === "human" && people === 1}>{s === "human" && mode === "solo" ? "You" : SEATS[s].name}</option>)}
+              {(Object.keys(SEATS) as Seat[]).filter((s) => mode !== "watch" || s !== "human").map((s) => <option key={s} value={s} disabled={s !== "human" && seat === "human" && people === 1}>{s === "human" && mode === "solo" ? "You" : SEATS[s].name}</option>)}
             </select><small>{seat === "human" && mode === "solo" ? "Your faction" : SEATS[seat].blurb}</small>
           </li>)}</ul>
           <div className="seed"><label htmlFor="seed">Seed</label><input id="seed" inputMode="numeric" value={seed} onChange={(e) => setSeed(Math.min(0xffffffff, Number(e.target.value.replace(/\D/g, "")) || 0))} /><button type="button" onClick={() => setSeed(newSeed())}>New seed</button><small>The same seed and seats give the same map, turn order and weather.</small></div>
@@ -75,8 +76,8 @@ export function Setup({ waiting, trouble, onStart, onResume }: Props) {
         {mode === "online" && <RecordsPanel records={records} />}
         {trouble && <p className="trouble" role="alert">{trouble}</p>}
         <div className="go">
-          <button type="button" className="primary" disabled={waiting || wrong !== null} onClick={start}>{waiting ? "Contacting the server" : "Start match"}</button><Rules cfg={cfg} />
-          <small>{wrong ?? ((mode === "online" ? saved.online : saved.local) ? "Starting a new match replaces the one you can continue." : "")}</small>
+          <button type="button" className="primary" disabled={waiting || wrong !== null} onClick={start}>{waiting ? "Contacting the server" : mode === "watch" ? "Watch match" : "Start match"}</button><Rules cfg={cfg} />
+          <small>{wrong ?? (mode === "watch" ? "" : (mode === "online" ? saved.online : saved.local) ? "Starting a new match replaces the one you can continue." : "")}</small>
         </div>
       </section>
       <figure className="preview"><Board state={preview} cfg={cfg} label={`Map preview: ${MAP_INFO[map].title}`} /><figcaption><b>{MAP_INFO[map].title}</b> {MAP_INFO[map].blurb}{mode === "online" && " This is an example. The server draws a new version for each match."}</figcaption></figure>

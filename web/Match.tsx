@@ -2,33 +2,34 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type Config, ROBOT_TYPES } from "../engine/config.ts";
 import { neighbours, pathTo, passable } from "../engine/grid.ts";
 import { MAP_INFO, type MapName } from "../engine/maps.ts";
-import { attackRange, damageTo, inRange, mobility, moveBudget, reachable, shielded, validate } from "../engine/rules.ts";
-import { type Action, type GameState, type Robot, type Site, active, extractionFor, fleetSize, forecast, isNight, liveDeposit, pending, robotAt, siteAt, upkeepParts } from "../engine/state.ts";
+import { type GameEvent, attackRange, damageTo, inRange, mobility, moveBudget, packBonus, power, reachable, shielded, validate } from "../engine/rules.ts";
+import { type Action, type GameState, type Robot, type Site, active, buildCycles, extractionFor, fleetSize, forecast, isNight, liveDeposit, pending, robotAt, siteAt, upkeepParts } from "../engine/state.ts";
 import { type Frame, type Seat, SessionError, type TurnView, rulesFor } from "../match/session.ts";
 import type { AnySession, Exit } from "./App.tsx";
 import { Board, Emblem, type Marks, NO_MARKS, RobotIcon } from "./Board.tsx";
 import { Odds } from "./Odds.tsx";
 import { Result } from "./Result.tsx";
 import { Rules } from "./Rules.tsx";
-import { saveLocal } from "./saved.ts";
+import { saveLocal, saveSpeed, savedSpeed } from "./saved.ts";
 import { Sky } from "./Sky.tsx";
+import { Speed } from "./Speed.tsx";
 import { TechTree } from "./TechTree.tsx";
 import { FACTIONS, ROLE, SEATS, WEATHER, describe } from "./text.ts";
 
-const PACE = { Normal: 650, Fast: 250, Instant: 0 } as const;
-type Pace = keyof typeof PACE;
+type RoundEvent = Extract<GameEvent, { k: "round" }>;
+const roundIn = (frames: Frame[]) => frames.flatMap((fr) => fr.events).filter((e): e is RoundEvent => e.k === "round").at(-1) ?? null;
 interface Line { key: number; f: number; text: string; mark: boolean }
 interface Props { session: AnySession; fresh: boolean; onExit: (how: Exit) => void }
 
 export function Match({ session, fresh, onExit }: Props) {
-  const { setup, map } = session, cfg = useMemo(() => rulesFor(setup), [setup]), people = setup.seats.filter((s) => s === "human").length;
+  const { setup, map } = session, cfg = useMemo(() => rulesFor(setup), [setup]), people = setup.seats.filter((s) => s === "human").length, watching = people === 0;
   const [shown, setShown] = useState<{ view: TurnView; frame: Frame | null }>(() => ({ view: fresh ? session.start ?? session.opening[0]?.view ?? session.now().view : session.now().view, frame: null }));
-  const [busy, setBusy] = useState<"playing" | "sending" | null>("playing"), [viewer, setViewer] = useState(() => setup.seats.indexOf("human")), [handoff, setHandoff] = useState(false), [ended, setEnded] = useState(false);
+  const [busy, setBusy] = useState<"playing" | "sending" | null>("playing"), [viewer, setViewer] = useState(() => Math.max(0, setup.seats.indexOf("human"))), [handoff, setHandoff] = useState(false), [ended, setEnded] = useState(false);
   const [log, setLog] = useState<Line[]>([]), [picked, setPicked] = useState<number | null>(null), [placing, setPlacing] = useState(false), [point, setPoint] = useState<number | null>(null), [sure, setSure] = useState<string | null>(null), [rival, setRival] = useState<number | null>(null);
-  const [note, setNote] = useState<string | null>(null), [retry, setRetry] = useState<Action | null>(null), [pace, setPace] = useState<Pace>("Normal");
-  const run = useRef(0), hurry = useRef<() => void>(() => {}), lock = useRef(true), lines = useRef(0), paceNow = useRef<Pace>(pace), last = useRef(-1);
+  const [note, setNote] = useState<string | null>(null), [retry, setRetry] = useState<Action | null>(null), [pace, setPace] = useState(savedSpeed), [paused, setPaused] = useState(false), [card, setCard] = useState<RoundEvent | null>(null);
+  const run = useRef(0), rush = useRef(false), one = useRef(false), hold = useRef(false), lock = useRef(true), lines = useRef(0), paceNow = useRef(pace), last = useRef(-1);
   const history = useRef<{ frames: Frame[]; whole: boolean }>({ frames: [], whole: true });
-  paceNow.current = pace;
+  paceNow.current = pace; hold.current = paused;
 
   const { view, frame } = shown, state: GameState = useMemo(() => ({ ...view, map }), [view, map]), mine = busy === null && !handoff && !ended && !session.now().over;
   useEffect(() => { const page = document.documentElement.dataset; page.time = isNight(state) ? "night" : "day"; page.weather = state.event; }, [state]);
@@ -37,19 +38,36 @@ export function Match({ session, fresh, onExit }: Props) {
     const add = frames.flatMap((fr) => fr.events.flatMap((e): Line[] => { const text = describe(e, cfg); return text ? [{ key: lines.current++, f: "f" in e ? e.f : -1, text, mark: e.k === "round" || e.k === "eliminated" || e.k === "result" }] : []; }));
     setLog((old) => [...old, ...add]);
   };
+  /** Waits for one turn's time. The speed, pausing and skipping all take effect at once, also in the middle of a turn. */
+  const beat = (id: number) => new Promise<void>((done) => {
+    let spent = 0, before = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (!hold.current) spent += now - before;
+      before = now;
+      if (run.current === id && !rush.current && !one.current && spent < Math.max(paceNow.current * 1000, watching ? 40 : 0)) return;
+      if (run.current === id && hold.current && !rush.current && !one.current) return;
+      clearInterval(timer); one.current = false; done();
+    }, 20);
+  });
   /** Shows turns one by one, then hands over to whoever is next. Leaving the page or starting anew cancels it. */
   const play = async (frames: Frame[], quick = false) => {
     const id = ++run.current;
     setBusy("playing");
-    let i = 0, rush = quick;
-    for (; i < frames.length && !rush && PACE[paceNow.current]; i++) {
-      const fr = frames[i], slow = fr.events.some((e) => e.k === "round" || e.k === "eliminated") ? 2.2 : fr.events.some((e) => e.k === "attack") ? 1.4 : 1;
+    rush.current = quick; one.current = false;
+    let i = 0;
+    // At speed 0 a player's rivals move at once. A spectator still sees every turn, only very briefly.
+    for (; i < frames.length && !rush.current && (watching || paceNow.current > 0); i++) {
+      const fr = frames[i], begins = roundIn([fr]);
       setShown({ view: fr.view, frame: fr });
       write([fr]);
-      await new Promise<void>((ok) => { const t = setTimeout(ok, PACE[paceNow.current] * slow); hurry.current = () => { rush = true; clearTimeout(t); ok(); }; });
+      if (begins) setCard(begins);
+      await beat(id);
       if (run.current !== id) return;
     }
-    write(frames.slice(i));
+    const rest = frames.slice(i), begins = quick ? null : roundIn(rest);
+    write(rest);
+    if (begins) setCard(begins);
     const now = session.now(), next = active(now.view);
     setShown({ view: now.view, frame: null });
     setBusy(null);
@@ -89,7 +107,7 @@ export function Match({ session, fresh, onExit }: Props) {
       if (kind === "stale") { drop(); history.current.whole = false; void play([], true); }
     }
   };
-  const again = () => { setEnded(false); setLog([]); drop(); setShown({ view: session.start ?? history.current.frames[0].view, frame: null }); void play(history.current.frames); };
+  const again = () => { setEnded(false); setPaused(false); setCard(null); setLog([]); drop(); setShown({ view: session.start ?? history.current.frames[0].view, frame: null }); void play(history.current.frames); };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { drop(); setNote(null); } };
@@ -100,31 +118,36 @@ export function Match({ session, fresh, onExit }: Props) {
   // ---- what is chosen, and what could be done with it
   const robot = state.robots.find((r) => r.id === picked), site = state.sites.find((x) => x.id === picked), own = (robot ?? site)?.owner === viewer && mine;
   const marks = useMemo((): Marks => {
-    if (!robot || !mine) return NO_MARKS;
+    if (!robot) return NO_MARKS;
     const near = reachable(state, cfg, robot), stops = near.reduce<number[]>((out, d, p) => (d > 0 ? [...out, p] : out), []);
-    if (robot.owner !== viewer) {
+    if (watching || robot.owner !== viewer) {
       const from = [robot.pos, ...stops], threat = map.terrain.flatMap((_, p) => (passable(map, p) && from.some((q) => inRange(state, cfg, robot, p, q)) ? [p] : []));
       return { ...NO_MARKS, threat };
     }
+    if (!mine) return NO_MARKS;
     if (placing) return { ...NO_MARKS, sites: neighbours(robot.pos, map.size).filter((at) => validate(state, cfg, { t: "construct", unit: robot.id, at }) === null) };
     const targets = [...state.robots, ...state.sites].filter((x) => validate(state, cfg, { t: "attack", unit: robot.id, target: x.pos }) === null).map((x) => ({ pos: x.pos, damage: damageTo(state, cfg, robot, x) }));
     return { ...NO_MARKS, moves: stops, targets, path: point !== null && near[point] > 0 ? [robot.pos, ...pathTo(map, near, point)] : [] };
-  }, [state, cfg, map, robot, viewer, placing, point, mine]);
+  }, [state, cfg, map, robot, viewer, placing, point, mine, watching]);
 
   const tile = (p: number) => {
-    if (!mine) return;
-    setNote(null); setSure(null);
+    if (ended || handoff) return;
+    // While others play, a click only looks at what is there.
     const here = robotAt(state, p) ?? siteAt(state, p);
+    if (mine) { setNote(null); setSure(null); }
     if (robot && own) {
       if (placing) { void act({ t: "construct", unit: robot.id, at: p }); return; }
       if (here?.id === robot.id) { drop(); return; }
       if (here && here.owner !== viewer && marks.targets.some((t) => t.pos === p)) { void act({ t: "attack", unit: robot.id, target: p }); return; }
       if (!here) { void act({ t: "move", unit: robot.id, to: p }); return; }
     }
-    if (here && here.id !== picked) { setPicked(here.id); setPlacing(false); setRival(here.owner === viewer ? null : here.owner); } else drop();
+    if (here && here.id !== picked) { setPicked(here.id); setPlacing(false); setRival(here.owner === viewer && !watching ? null : here.owner); } else drop();
   };
   /** Whose information the middle pane shows. Everything in it is public. */
-  const subject = rival ?? viewer, look = (f: number) => { drop(); setNote(null); setRival(f === viewer ? null : f); };
+  const subject = rival ?? (watching ? state.order.find((f) => state.factions[f].alive) ?? 0 : viewer), acting = rival === null && !watching;
+  const look = (f: number) => { drop(); setNote(null); setRival(f === viewer && !watching ? null : f); };
+  /** Whose turn is on screen, or null when nobody is about to act. */
+  const turn = ended || busy === "sending" || (state.result && !frame) ? null : { f: busy === "playing" && frame ? frame.f : active(state), person: mine };
   const tileText = (p: number): string => {
     const r = robotAt(state, p), x = siteAt(state, p), i = liveDeposit(state, p), parts: string[] = [];
     if (r) parts.push(`${FACTIONS[r.owner]} ${cfg.robots[r.type].name}, ${r.hp} of ${cfg.robots[r.type].hp} health`);
@@ -136,43 +159,48 @@ export function Match({ session, fresh, onExit }: Props) {
     if (marks.path.at(-1) === p) parts.push(state.factions[viewer].fuel ? `Move here: ${marks.path.length - 1} ${marks.path.length === 2 ? "tile" : "tiles"}, ${cfg.fuelCost.move} fuel` : "Move here: one tile, free without fuel");
     return parts.join(". ");
   };
-  const hint = note ?? (busy === "sending" ? "Waiting for the server" : busy ? `${frame ? FACTIONS[frame.f] : "The match"} ${frame ? "is playing" : "begins"}` : ended || !mine ? "" : point !== null ? tileText(point)
-    : placing ? "Pick a free tile beside the Harvester." : robot && own ? "Pick a marked tile to move there, or a marked target to attack." : robot ? "Shaded tiles are those it could hit after one move." : `${people > 1 ? `${FACTIONS[viewer]}, it is your turn` : "Your turn"}. Choose a robot or a structure on the map, build, or research.`);
-  const roundCard = frame?.events.find((e) => e.k === "round");
+  const hint = note ?? (busy === "sending" ? "Waiting for the server" : point !== null && (mine || watching) ? tileText(point) : busy ? `${frame ? FACTIONS[frame.f] : "The match"} ${frame ? "is playing" : "begins"}` : ended || !mine ? ""
+    : placing ? "Pick a free tile beside the Harvester." : robot && own ? "Pick a marked tile to move there, or a marked target to attack." : robot ? "Shaded tiles are those it could hit after one move." : "Choose a glowing robot or structure, build, or research.");
 
   return (
-    <main className="match">
+    <main className={watching ? "match watching" : "match"}>
       <header className="top" inert={ended}>
         <div className="when"><b>Round {state.round} of {cfg.maxRounds}</b><span className="cycles" role="img" aria-label={`Cycle ${state.cycle + 1} of ${cfg.cyclesPerRound}`}>{Array.from({ length: cfg.cyclesPerRound }, (_, i) => <i key={i} className={i < state.cycle ? "past" : i === state.cycle ? "now" : ""} />)}</span><span>{isNight(state) ? "Night" : "Day"}</span></div>
+        <div className="tools">
+          <Speed value={pace} onChange={(v) => { setPace(v); saveSpeed(v); }} />
+          <Rules cfg={cfg} f={subject} />
+          {watching ? <><button type="button" onClick={again}>Start over</button><button type="button" onClick={() => onExit("forget")}>Leave</button></>
+            : session.now().over ? <button type="button" onClick={() => onExit("forget")}>New match</button> : <Leave online={session.kind === "online"} onExit={onExit} />}
+        </div>
         <div className={`weather ${state.event}`}><small>Weather now</small><b>{WEATHER[state.event].name}</b> <span>{WEATHER[state.event].effect}</span></div>
         <Odds state={state} cfg={cfg} />
-        <div className="tools">
-          <label>Rival turns <select value={pace} onChange={(e) => setPace(e.target.value as Pace)}>{Object.keys(PACE).map((p) => <option key={p}>{p}</option>)}</select></label>
-          <Rules cfg={cfg} f={viewer} />{session.now().over ? <button type="button" onClick={() => onExit("forget")}>New match</button> : <Leave online={session.kind === "online"} onExit={onExit} />}
-        </div>
       </header>
 
-      <section className="field" aria-label="Map" inert={ended}>
-        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
-        {roundCard?.k === "round" && <div className="roundcard" key={roundCard.round}><b>Round {roundCard.round}, {roundCard.night ? "night" : "day"}</b><span>{WEATHER[roundCard.event].name}{roundCard.event !== "clear" && `. ${WEATHER[roundCard.event].effect}`}</span></div>}
-        <div className={note ? "hint alert" : "hint"}><span aria-live="polite">{hint}</span>
+      <aside className="side" aria-label="Turn order and events" inert={ended || handoff}><Factions state={state} cfg={cfg} seats={setup.seats} people={people} playing={busy === "playing" && frame ? frame.f : active(state)} shown={subject} onLook={look} /><Log lines={log} /></aside>
+
+      <aside className={`info f${subject} ${mine || watching ? "" : "off"}`} aria-label={acting ? "Your faction" : `${FACTIONS[subject]}, ${watching ? "a faction" : "a rival"}`} inert={ended || handoff}>
+        {rival !== null && !watching && <div className="visiting"><span>You are looking at a rival.</span><button type="button" onClick={() => look(viewer)}>Back to {FACTIONS[viewer]}</button></div>}
+        <Reserves state={state} cfg={cfg} f={subject} seat={setup.seats[subject]} own={acting} />
+        {robot && <RobotPanel state={state} cfg={cfg} robot={robot} own={own} placing={placing} sure={sure} onPlacing={() => { setPlacing(!placing); setNote(null); }} onSure={setSure} onAct={act} />}
+        {state.sites.filter((x) => x.owner === subject).sort((a, b) => Number(b.id === picked) - Number(a.id === picked) || a.id - b.id).map((x, i) => <Production key={x.id} state={state} cfg={cfg} site={x} number={i} own={acting} picked={x.id === picked} sure={sure} onSure={setSure} onAct={act} />)}
+        <TechTree cfg={cfg} me={state.factions[subject]} own={acting} onResearch={(tech) => void act({ t: "research", tech })} />
+        {acting && <button type="button" className="pass" aria-disabled={!mine} onClick={() => void act({ t: "pass" })}>Pass this turn</button>}
+      </aside>
+
+      <section className={mine ? "field yours" : "field"} aria-label="Map" inert={ended}>
+        <div className="stage"><Board state={state} cfg={cfg} frame={frame} marks={marks} turn={turn} selected={robot?.pos ?? site?.pos ?? null} label={`Map of ${MAP_INFO[map.name as MapName].title}. Use the arrow keys to look around and Enter to choose.`} onTile={tile} onPoint={setPoint} tileText={tileText} /><Sky event={state.event} night={isNight(state)} /></div>
+        {card && <div className="roundcard" key={card.round} aria-hidden="true"><b>Round {card.round}, {card.night ? "night" : "day"}</b><span>{WEATHER[card.event].name}{card.event !== "clear" && `. ${WEATHER[card.event].effect}`}</span></div>}
+        <div className={note ? "hint alert" : "hint"}>
+          {mine && !note && <b className="yourturn">{people > 1 ? `${FACTIONS[viewer]}'s turn` : "Your turn"}</b>}
+          {watching && busy === "playing" && paused && <b className="yourturn">Paused</b>}
+          <span aria-live={watching ? "off" : "polite"}>{hint}</span>
           {retry && <button type="button" onClick={() => void act(retry)}>Send again</button>}
-          {busy === "playing" && <button type="button" onClick={() => hurry.current()}>Skip</button>}
+          {watching && busy === "playing" && <><button type="button" onClick={() => setPaused(!paused)}>{paused ? "Continue" : "Pause"}</button>{paused && <button type="button" onClick={() => { one.current = true; }}>Next turn</button>}</>}
+          {busy === "playing" && <button type="button" onClick={() => { rush.current = true; }}>{watching ? "Skip to the end" : "Skip"}</button>}
           {!busy && !ended && session.now().over && <button type="button" onClick={() => setEnded(true)}>Show the result</button>}
         </div>
         {handoff && <div className="handoff" role="dialog" aria-label="Next player"><Emblem f={viewer} size={56} /><h2>{FACTIONS[viewer]} is next</h2><p>Pass the device to whoever plays {FACTIONS[viewer]}.</p><button type="button" className="primary" autoFocus onClick={() => setHandoff(false)}>Start turn</button></div>}
       </section>
-
-      <aside className={`info f${subject} ${mine ? "" : "off"}`} aria-label={rival === null ? "Your faction" : `${FACTIONS[rival]}, a rival`} inert={ended || handoff}>
-        {rival !== null && <div className="visiting"><span>You are looking at a rival.</span><button type="button" onClick={() => look(viewer)}>Back to {FACTIONS[viewer]}</button></div>}
-        <Reserves state={state} cfg={cfg} f={subject} seat={setup.seats[subject]} own={rival === null} />
-        {robot && <RobotPanel state={state} cfg={cfg} robot={robot} own={own} placing={placing} sure={sure} onPlacing={() => { setPlacing(!placing); setNote(null); }} onSure={setSure} onAct={act} />}
-        {state.sites.filter((x) => x.owner === subject).sort((a, b) => Number(b.id === picked) - Number(a.id === picked) || a.id - b.id).map((x, i) => <Production key={x.id} state={state} cfg={cfg} site={x} number={i} own={rival === null} picked={x.id === picked} sure={sure} onSure={setSure} onAct={act} />)}
-        <TechTree cfg={cfg} me={state.factions[subject]} own={rival === null} onResearch={(tech) => void act({ t: "research", tech })} />
-        {rival === null && <button type="button" className="pass" aria-disabled={!mine} onClick={() => void act({ t: "pass" })}>Pass this turn</button>}
-      </aside>
-
-      <aside className="side" aria-label="Turn order and events" inert={ended || handoff}><Factions state={state} cfg={cfg} seats={setup.seats} people={people} playing={busy === "playing" && frame ? frame.f : active(state)} shown={subject} onLook={look} /><Log lines={log} /></aside>
 
       {ended && session.now().report && <div className="veil"><Result setup={setup} report={session.now().report!} verified={session.kind === "online" ? session.verified() : null} seed={session.kind === "local" ? session.replay().seed : null}
         onAgain={history.current.whole && history.current.frames.length ? again : null} onClose={() => setEnded(false)} onLeave={() => onExit("forget")} /></div>}
@@ -216,10 +244,10 @@ function Reserves({ state, cfg, f, seat, own }: { state: GameState; cfg: Config;
 
 function RobotPanel({ state, cfg, robot, own, placing, sure, onPlacing, onSure, onAct }: { state: GameState; cfg: Config; robot: Robot; own: boolean; placing: boolean; sure: string | null; onPlacing: () => void; onSure: (s: string) => void; onAct: (a: Action) => void }) {
   const d = cfg.robots[robot.type], [lo, hi] = attackRange(state, cfg, robot), refund = Math.floor(d.scrap * (cfg.recycleRefund ?? 0)), gain = extractionFor(state, cfg, robot), key = `recycle${robot.id}`;
-  const factories = state.sites.filter((x) => x.owner === robot.owner && x.kind === "factory").length, poor = state.factions[robot.owner].scrap < cfg.factory.scrap;
+  const bonus = packBonus(state, cfg, robot), factories = state.sites.filter((x) => x.owner === robot.owner && x.kind === "factory").length, poor = state.factions[robot.owner].scrap < cfg.factory.scrap;
   return <section className="robotpanel"><h2><RobotIcon type={robot.type} f={robot.owner} /> {!own && `${FACTIONS[robot.owner]} `}{d.name}</h2>
     <p>{ROLE[robot.type]}</p>
-    <p>{robot.hp} of {d.hp} health. Moves {mobility(state, cfg, robot)}, reaches {lo === hi ? lo : `${lo} to ${hi}`}, hits for {d.damage + (state.factions[robot.owner].techs.includes("rounds") ? 1 : 0)}.{shielded(state, cfg, robot.owner, robot.pos) && ` Shielded: takes ${cfg.shield} less.`}{gain > 0 && ` Extracts ${gain} at the end of this cycle.`}</p>
+    <p>{robot.hp} of {d.hp} health. Moves {mobility(state, cfg, robot)}, reaches {lo === hi ? lo : `${lo} to ${hi}`}, hits for {power(state, cfg, robot)}.{bonus > 0 ? ` ${bonus} of that comes from the Raider beside it.` : robot.type === "raider" && cfg.pack > 0 ? " Hits harder with another Raider beside it." : ""}{shielded(state, cfg, robot.owner, robot.pos) && ` Shielded: takes ${cfg.shield} less.`}{gain > 0 && ` Extracts ${gain} at the end of this cycle.`}</p>
     {own && moveBudget(state, cfg, robot) === 1 && state.factions[robot.owner].fuel === 0 && <p>Without fuel it can move one tile and cannot attack.</p>}
     {own && <div className="row">
       {d.extracts && <><Choice action={{ t: "boost", unit: robot.id }} state={state} cfg={cfg} onAct={onAct}>Boost<small>+{cfg.extraction.boost} fuel this cycle</small></Choice>
@@ -231,10 +259,10 @@ function RobotPanel({ state, cfg, robot, own, placing, sure, onPlacing, onSure, 
 
 /** Orders at one structure. The headquarters and factories use the same controls. */
 function Production({ state, cfg, site, number, own, picked, sure, onSure, onAct }: { state: GameState; cfg: Config; site: Site; number: number; own: boolean; picked: boolean; sure: string | null; onSure: (s: string) => void; onAct: (a: Action) => void }) {
-  const hq = site.kind === "hq", key = `dismantle${site.id}`, order = site.order, total = order ? cfg.robots[order.type].cycles : 0;
+  const hq = site.kind === "hq", key = `dismantle${site.id}`, order = site.order, total = order ? Math.max(order.left, buildCycles(state, cfg, site.owner, order.type)) : 0, ready = (t: Robot["type"]) => { const n = buildCycles(state, cfg, site.owner, t); return `${n} ${n === 1 ? "cycle" : "cycles"}`; };
   return <section className={picked ? "production picked" : "production"}><h2>{hq ? "Headquarters" : `Factory ${number || ""}`}<small>{site.hp} of {hq ? cfg.hqHp : cfg.factory.hp} health</small></h2>
     {order ? <div className="ordered"><RobotIcon type={order.type} f={site.owner} /><div><b>{cfg.robots[order.type].name}</b> {order.left ? `ready in ${order.left} ${order.left === 1 ? "cycle" : "cycles"}` : "waits for a free tile beside it"}<progress max={total} value={total - order.left} /></div></div>
-      : !own ? <p>Nothing on order.</p> : <div className="grid">{ROBOT_TYPES.map((t) => <Choice key={t} action={{ t: "build", site: site.id, robot: t }} state={state} cfg={cfg} onAct={onAct}><RobotIcon type={t} f={site.owner} /><span>{cfg.robots[t].name}<small>{cfg.robots[t].scrap} scrap<br />{cfg.robots[t].cycles} cycles</small></span></Choice>)}</div>}
+      : !own ? <p>Nothing on order.</p> : <div className="grid">{ROBOT_TYPES.map((t) => <Choice key={t} action={{ t: "build", site: site.id, robot: t }} state={state} cfg={cfg} onAct={onAct}><RobotIcon type={t} f={site.owner} /><span>{cfg.robots[t].name}<small>{cfg.robots[t].scrap} scrap<br />{ready(t)}</small></span></Choice>)}</div>}
     {own && !hq && <button type="button" className="choice" onClick={() => (sure === key ? onAct({ t: "dismantle", site: site.id }) : onSure(key))}>{sure === key ? "Yes, dismantle it" : "Dismantle"}<small>get {Math.floor(cfg.factory.scrap * cfg.factory.refund)} scrap back{order ? ", the order is lost" : ""}</small></button>}
   </section>;
 }

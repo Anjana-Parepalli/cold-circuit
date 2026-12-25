@@ -1,10 +1,13 @@
-/** Paired comparison of two arms in a results file: `node experiments/analyse.ts <file> "<arm A>" "<arm B>" [...]`. Writes the estimates next to the file. */
+/** Paired comparison of two arms in a results file: `node experiments/analyse.ts <file> [<file>...] "<arm A>" "<arm B>" [...]`. Several files must come from the same commit. Writes the estimates next to the last one. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { MAP_NAMES } from "../engine/maps.ts";
 import { seeded } from "../engine/rng.ts";
 import { type Row, STATS, type Statistic, difference, estimate, winRate } from "./metrics.ts";
 
-const [file, ...arms] = process.argv.slice(2), data = JSON.parse(readFileSync(file, "utf8")) as { plan: string; commit: string; cells: { name: string; rows: Row[] }[] };
+const given = process.argv.slice(2), files = given.filter((a) => a.endsWith(".json")), arms = given.filter((a) => !a.endsWith(".json")), file = files.at(-1)!;
+const read = files.map((f) => JSON.parse(readFileSync(f, "utf8")) as { plan: string; commit: string; cells: { name: string; rows: Row[] }[] }), data = { commit: read[0].commit, cells: read.flatMap((d) => d.cells) };
+if (read.some((d) => d.commit !== data.commit)) throw new Error("These files come from different commits");
+if (new Set(data.cells.map((c) => c.name)).size !== data.cells.length) throw new Error("Two arms have the same name");
 const rowsOf = (name: string) => { const c = data.cells.find((x) => x.name === name); if (!c) throw new Error(`No arm "${name}". There are: ${data.cells.map((x) => x.name).join("; ")}`); return c.rows; };
 if (!arms.length || arms.length % 2) throw new Error("Name the arms in pairs");
 const DRAWS = 1000, out = [];
@@ -30,5 +33,5 @@ for (let i = 0; i < arms.length; i += 2) {
   out.push({ a: arms[i], b: arms[i + 1], matches: A.length, endedDifferently: changed, table });
 }
 const target = file.replace(/\.json$/, "-analysis.json");
-writeFileSync(target, JSON.stringify({ source: file, commit: data.commit, method: `95% percentile bootstrap over whole seeds, ${DRAWS} resamples`, comparisons: out }, null, 1), { flag: "wx" });
+writeFileSync(target, JSON.stringify({ source: files.join(", "), commit: data.commit, method: `95% percentile bootstrap over whole seeds, ${DRAWS} resamples`, comparisons: out }, null, 1), { flag: "wx" });
 console.log(`\n${target}`);

@@ -5,7 +5,7 @@ import { FACTIONS, SEATS } from "./text.ts";
 
 const ROWS: [string, (s: SeatReport) => string | number][] = [
   ["Headquarters destroyed", (s) => s.hqsDestroyed], ["Robots destroyed", (s) => s.robotsDestroyed], ["Factories destroyed", (s) => s.factoriesDestroyed], ["Damage dealt", (s) => s.damage], ["Robots lost", (s) => s.robotsLost],
-  ["Fuel extracted", (s) => s.fuelExtracted], ["Scrap extracted", (s) => s.scrapExtracted], ["Taken in conquest", (s) => `${s.fuelLooted} fuel, ${s.scrapLooted} scrap`], ["Missed payments", (s) => s.missedPayments],
+  ["Fuel extracted", (s) => s.fuelExtracted], ["Scrap extracted", (s) => s.scrapExtracted], ["Taken in conquest", (s) => `${s.fuelLooted} fuel, ${s.scrapLooted} scrap`], ["Scrap from destroyed robots", (s) => s.scrapSalvaged ?? 0], ["Missed payments", (s) => s.missedPayments],
   ["Robots built", (s) => s.robotsBuilt], ["Robots recycled", (s) => s.recycled], ["Factories built", (s) => s.factoriesBuilt], ["Technologies", (s) => s.researched.length],
 ];
 const fate = (s: SeatReport) => s.outcome === "victory" ? "Won" : s.outcome === "stalemate" ? "Stalemate" : s.outcome === "undecided" ? "Still standing"
@@ -13,7 +13,7 @@ const fate = (s: SeatReport) => s.outcome === "victory" ? "Won" : s.outcome === 
 
 function headline(setup: Setup, r: Report): string {
   const people = setup.seats.flatMap((s, f) => (s === "human" ? [f] : [])), me = r.seats[people[0]];
-  if (people.length > 1) return r.result?.kind === "victory" ? `${FACTIONS[r.result.winner]} is the last faction standing` : r.result ? "Nobody wins this one" : "The rivals outlast everyone";
+  if (people.length !== 1) return r.result?.kind === "victory" ? `${FACTIONS[r.result.winner]} is the last faction standing` : r.result ? "Nobody wins this one" : "The rivals outlast everyone";
   if (me.outcome === "victory") return "You are the last faction standing";
   if (me.outcome === "stalemate") return r.result?.kind === "stalemate" && r.result.reason === "round limit" ? "Nobody wins: the last round is over" : "Nobody wins: the last factions starved together";
   return me.out!.cause === "hq" ? `${FACTIONS[me.out!.by!]} destroyed your headquarters` : "You ran out of fuel";
