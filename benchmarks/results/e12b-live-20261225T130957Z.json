@@ -1,0 +1,203 @@
+{
+ "at": "2026-12-25T13:09:57.158Z",
+ "site": "https://dk8lykm3b87vq.cloudfront.net",
+ "checks": [
+  {
+   "name": "basin: a match starts",
+   "ok": true
+  },
+  {
+   "name": "crossing: a match starts",
+   "ok": true
+  },
+  {
+   "name": "caldera: a match starts",
+   "ok": true
+  },
+  {
+   "name": "shards: a match starts",
+   "ok": true
+  },
+  {
+   "name": "basin: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "basin: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "crossing: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "crossing: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "basin: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "crossing: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "basin: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "basin: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "caldera: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "caldera: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "shards: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "shards: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "shards: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "caldera: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "basin: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "basin: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "crossing: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "crossing: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "caldera: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "caldera: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "crossing: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "crossing: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "caldera: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "caldera: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "shards: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "shards: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "shards: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "shards: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "the old route for finished matches is gone",
+   "ok": true
+  },
+  {
+   "name": "the API answers only through CloudFront",
+   "ok": true
+  },
+  {
+   "name": "nothing above touched the public statistics",
+   "ok": true
+  },
+  {
+   "name": "database: five closings at once record the match once",
+   "ok": true
+  },
+  {
+   "name": "database: the stored match passes its audit again",
+   "ok": true
+  },
+  {
+   "name": "database: a second match cannot take the same id",
+   "ok": true
+  }
+ ],
+ "latency": {
+  "records": {
+   "n": 2,
+   "medianMs": 334,
+   "p95Ms": 568,
+   "maxMs": 594
+  },
+  "create": {
+   "n": 4,
+   "medianMs": 419,
+   "p95Ms": 629,
+   "maxMs": 636
+  },
+  "act": {
+   "n": 40,
+   "medianMs": 85,
+   "p95Ms": 121,
+   "maxMs": 169
+  },
+  "repeat": {
+   "n": 16,
+   "medianMs": 118,
+   "p95Ms": 200,
+   "maxMs": 300
+  },
+  "resume": {
+   "n": 8,
+   "medianMs": 54,
+   "p95Ms": 99,
+   "maxMs": 100
+  },
+  "race": {
+   "n": 20,
+   "medianMs": 120,
+   "p95Ms": 362,
+   "maxMs": 422
+  },
+  "refuse": {
+   "n": 34,
+   "medianMs": 49,
+   "p95Ms": 160,
+   "maxMs": 215
+  }
+ },
+ "repeatedAfterRateLimit": 4
+}

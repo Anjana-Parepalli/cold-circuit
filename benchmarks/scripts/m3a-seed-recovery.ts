@@ -2,20 +2,20 @@
 import { randomBytes } from "node:crypto";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 const R = process.env.REPO!;
-const { RELEASE } = await import(R + "/engine/config.ts");
+const { CC2 } = await import(R + "/engine/config.ts");
 const { MAP_NAMES, generateMap } = await import(R + "/engine/maps.ts");
 const { newMatch } = await import(R + "/engine/state.ts");
 const { stream, unit, nextWord, randFrom, shuffle } = await import(R + "/engine/rng.ts");
 const SIZE = 15, STEP = 0x6d2b79f5;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const thr: Record<string, number> = { basin: 0.62, caldera: 0.66, crossing: 0.68, shards: 0.6 };
-const weather = (w: number) => Array.from({ length: 14 }, (_, i) => { w = nextWord(w); const u = unit(w), o = (i + 2) % 2 === 0 ? RELEASE.events.night : RELEASE.events.day; return u < o.blizzard ? "B" : u < o.blizzard + o.coldsnap ? "C" : "-"; }).join("");
+const weather = (w: number) => Array.from({ length: 14 }, (_, i) => { w = nextWord(w); const u = unit(w), o = (i + 2) % 2 === 0 ? CC2.events.night : CC2.events.day; return u < o.blizzard ? "B" : u < o.blizzard + o.coldsnap ? "C" : "-"; }).join("");
 
 if (isMainThread) {
   // Accepted-attempt distribution, to know how many generator attempts an attacker must try.
   const targets = [], kinds = (process.argv[2] ?? "basin,crossing").split(",");
   for (const name of kinds) {
-    const seed = randomBytes(4).readUInt32BE(0), s = newMatch({ cfg: RELEASE, seed, map: name });
+    const seed = randomBytes(4).readUInt32BE(0), s = newMatch({ cfg: CC2, seed, map: name });
     targets.push({ name, seed, terrain: s.map.terrain, hqs: s.map.hqs, order: s.order, weather: weather(s.rng) });
   }
   const t0 = performance.now(), lanes = 8, ATT = Number(process.argv[3] ?? 24);
@@ -55,7 +55,7 @@ if (isMainThread) {
           const top = lat(m, k) * (1 - tx) + lat(m, k + 1) * tx, bot = lat(m, k + nR) * (1 - tx) + lat(m, k + nR + 1) * tx;
           if (!(top * (1 - ty) + bot * ty > th)) continue next;
         }
-        let g; try { g = generateMap(pub[i].name, seed, RELEASE); } catch { continue; }
+        let g; try { g = generateMap(pub[i].name, seed, CC2); } catch { continue; }
         if (g.terrain.every((t: number, q: number) => t === pub[i].terrain[q]) && g.hqs.every((h: number, q: number) => h === pub[i].hqs[q])) { stop[i] = 1; parentPort!.postMessage({ i, seed, att: a }); break; }
       }
     }

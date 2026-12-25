@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TECH_IDS } from "../engine/config.ts";
-import { damageTo, IllegalAction, legalActions, mobility, reachable, validate, type GameEvent } from "../engine/rules.ts";
+import { RELEASE, TECH_IDS } from "../engine/config.ts";
+import { attackRange, damageTo, IllegalAction, legalActions, mobility, reachable, validate, type GameEvent } from "../engine/rules.ts";
 import { type Action, type GameState, active, upkeep } from "../engine/state.ts";
 import { apply, at, calm, cfg, put, scene } from "./helpers.ts";
 
@@ -284,7 +284,7 @@ test("research: instant, once each, unlocks the Mortar and changes stats", () =>
   s.factions[0].scrap = 500;
   assert.match(validate(s, C, { t: "build", site: s.sites[0].id, robot: "mortar" })!, /Ballistics/);
   let t = s;
-  for (const tech of TECH_IDS) { t = run(t, { t: "research", tech }).state; t.slot = 0; assert.match(validate(t, C, { t: "research", tech })!, /Already/); }
+  for (const tech of TECH_IDS.filter((x) => C.techs[x])) { t = run(t, { t: "research", tech }).state; t.slot = 0; assert.match(validate(t, C, { t: "research", tech })!, /Already/); }
   assert.equal(validate(t, C, { t: "build", site: s.sites[0].id, robot: "mortar" }), null);
   assert.equal(mobility(t, C, bot(t, r)), 5);
   t.event = "blizzard";
@@ -361,4 +361,51 @@ test("events: seeded, reproducible, and more likely at night", () => {
 
 test("the state carries no source of randomness", () => {
   assert.deepEqual(Object.keys(scene(OPEN, C)).sort(), ["cycle", "event", "factions", "map", "nextId", "order", "remaining", "result", "robots", "round", "sites", "slot", "turn"]);
+});
+
+// ---------------------------------------------------------------- rules added in cc-4
+
+const R = { ...structuredClone(RELEASE), events: calm };
+
+test("raiders side by side: 1 more damage each, once, only raiders, only one's own", () => {
+  const s = scene(OPEN, R), a = put(s, R, 0, "raider", 3, 1), foe = put(s, R, 1, "bulwark", 4, 1), hit = () => damageTo(s, R, bot(s, a), bot(s, foe));
+  bot(s, foe).type = "raider";
+  assert.equal(R.robots.raider.hp, 15);
+  assert.equal(hit(), 5, "alone, and a rival's raider beside it does not count");
+  const h = put(s, R, 0, "harvester", 3, 0); assert.equal(hit(), 5, "a Harvester does not help");
+  const b = put(s, R, 0, "raider", 3, 2); assert.equal(hit(), 6);
+  assert.equal(damageTo(s, R, bot(s, b), bot(s, foe)), 6, "it works both ways");
+  bot(s, h).type = "raider"; assert.equal(hit(), 6, "a third raider adds nothing");
+  s.factions[0].techs = ["pack"]; assert.equal(hit(), 7);
+  bot(s, h).type = "harvester"; bot(s, b).pos = at(s, 2, 2); assert.equal(hit(), 5, "diagonal is not beside");
+  assert.equal(damageTo(s, C, bot(s, a), bot(s, foe)), 5, "older rules have no bonus");
+});
+
+test("destroying a robot in an attack pays a quarter of its price, rounded down; hitting it does not", () => {
+  for (const [type, pay] of [["harvester", 5], ["raider", 6], ["mortar", 10], ["bulwark", 8]] as const) {
+    const s = scene(OPEN, R), a = put(s, R, 0, "raider", 3, 1), foe = put(s, R, 1, type, 4, 1), had = s.factions[0].scrap;
+    bot(s, foe).hp = R.robots[type].hp;
+    const hit = run(s, { t: "attack", unit: a, target: at(s, 4, 1) }, R); assert.equal(hit.state.factions[0].scrap, had, type);
+    bot(s, foe).hp = 1;
+    const kill = run(s, { t: "attack", unit: a, target: at(s, 4, 1) }, R), e = kill.events.find((x) => x.k === "attack")!;
+    assert.equal(kill.state.factions[0].scrap, had + pay, type);
+    assert.ok(e.k === "attack" && e.salvage === pay && e.destroyed);
+    assert.equal(run(s, { t: "attack", unit: a, target: at(s, 4, 1) }, C).state.factions[0].scrap, had, "older rules pay nothing");
+  }
+});
+
+test("the five new technologies do what they say", () => {
+  const s = scene(OPEN, R), m = put(s, R, 0, "mortar", 1, 1), r = put(s, R, 0, "raider", 6, 1), foe = put(s, R, 1, "raider", 7, 1), hq = s.sites.find((x) => x.owner === 1)!, me = s.factions[0];
+  assert.deepEqual(attackRange(s, R, bot(s, m)), [2, 5]);
+  me.techs = ["longrange"]; assert.deepEqual(attackRange(s, R, bot(s, m)), [2, 6]);
+  s.event = "blizzard"; assert.deepEqual(attackRange(s, R, bot(s, m)), [2, 5]); assert.equal(mobility(s, R, bot(s, r)), 3);
+  me.techs = ["longrange", "winter"]; assert.deepEqual(attackRange(s, R, bot(s, m)), [2, 6]); assert.equal(mobility(s, R, bot(s, r)), 4);
+  s.event = "coldsnap"; const cold = upkeep(s, R, 0); s.event = "clear"; assert.equal(cold, upkeep(s, R, 0));
+  s.event = "coldsnap"; me.techs = []; assert.equal(upkeep(s, R, 0), cold + 2); s.event = "clear";
+  const open = damageTo(s, R, bot(s, r), hq); s.factions[1].techs = ["walls"];
+  assert.equal(damageTo(s, R, bot(s, r), hq), open - 1); assert.equal(damageTo(s, R, bot(s, r), bot(s, foe)), 5, "walls protect no robots");
+  s.factions[1].techs = ["plating"]; assert.equal(damageTo(s, R, bot(s, r), hq), open, "plating protects no structures");
+  const site = s.sites.find((x) => x.owner === 0)!.id; me.scrap = 100;
+  const left = () => run(s, { t: "build", site, robot: "raider" }, R).state.sites.find((x) => x.id === site)!.order!.left;
+  assert.equal(left(), 2); me.techs = ["assembly"]; assert.equal(left(), 1);
 });

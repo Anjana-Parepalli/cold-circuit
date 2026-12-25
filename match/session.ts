@@ -1,6 +1,6 @@
 /** The shared heart of every match, local or online: pure functions with no network, storage or clock. */
 import type { RivalName } from "../ai/policy.ts";
-import { type Config, RELEASE } from "../engine/config.ts";
+import { CC2, CC3, type Config, RELEASE } from "../engine/config.ts";
 import type { GameMap } from "../engine/grid.ts";
 import type { MapName } from "../engine/maps.ts";
 import type { Chance } from "../engine/rng.ts";
@@ -10,7 +10,7 @@ import { aiAction } from "./match.ts";
 import { type Report, report } from "./report.ts";
 
 /** Released rule sets. A match names one; it can never bring its own numbers. */
-export const RULESETS: Record<string, Config> = { [RELEASE.version]: RELEASE };
+export const RULESETS: Record<string, Config> = { [CC2.version]: CC2, [CC3.version]: CC3, [RELEASE.version]: RELEASE };
 export const CURRENT = RELEASE.version;
 
 export type Seat = "human" | RivalName;
@@ -28,9 +28,9 @@ export interface Played { table: Table; frames: Frame[] }
 export const rulesFor = (setup: Setup): Config => ({ ...RULESETS[setup.v], factions: setup.seats.length });
 export const viewOf = ({ map: _map, ...view }: GameState): TurnView => view;
 
-/** A match ends with a result, or when no human is left to play it. */
+/** A match ends with a result, or when no human is left to play it. One without humans is only watched and runs to its result. */
 export const isOver = ({ setup, state }: Table): boolean =>
-  state.result !== null || !setup.seats.some((seat, f) => seat === "human" && state.factions[f].alive);
+  state.result !== null || (setup.seats.includes("human") && !setup.seats.some((seat, f) => seat === "human" && state.factions[f].alive));
 
 function take(table: Table, action: Action, chance: Chance, frames: Frame[]): Table {
   const f = active(table.state), { state, events } = apply(table.state, rulesFor(table.setup), action, chance);

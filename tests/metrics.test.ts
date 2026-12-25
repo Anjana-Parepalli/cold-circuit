@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seeded } from "../engine/rng.ts";
-import { RELEASE } from "../engine/config.ts";
+import { CC2, RELEASE } from "../engine/config.ts";
 import { type Job, type Row, STATS, assertCoverage, difference, estimate, median, play, quantile, share, summarise, winRate } from "../experiments/metrics.ts";
 import { PLANS } from "../experiments/plans.ts";
 import { jobsFor } from "../experiments/run.ts";
@@ -9,7 +9,7 @@ import { jobsFor } from "../experiments/run.ts";
 const rand = () => seeded(3).rand("test");
 const row = (p: Partial<Row> = {}): Row => ({
   map: "basin", seed: 1, turn: 0, seats: ["turtle", "warlord", "tycoon", "engineer"], result: "victory", winner: 0, winnerPolicy: "turtle", winnerOrder: 0, rounds: 10, firstAttack: 2, firstOut: 5,
-  outs: [], home: 0, field: 0, mix: { pass: 1 }, built: {}, factories: 0, factoriesLost: 0, techs: 0, fleet: { n: 10, robots: 30, max: 4, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 1, ...p,
+  outs: [], home: 0, field: 0, mix: { pass: 1 }, built: {}, factories: 0, factoriesLost: 0, techs: 0, learned: {}, robotsLost: 0, fleet: { n: 10, robots: 30, max: 4, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 1, ...p,
 });
 
 test("medians and quantiles are the textbook ones, and no data is null", () => {
@@ -84,7 +84,7 @@ test("X5 plays the same matches in every arm, every seed on every map, and chang
   assert.equal(jobs.length, 4 * 50 * 4 * 4);
   assert.ok([1, 2, 3].every((c) => of(c) === of(0)));
   for (const [on, off] of [[0, 1], [2, 3]]) assert.deepEqual({ ...cells[off].cfg, factory: { ...cells[off].cfg.factory, cap: 2 } }, cells[on].cfg);
-  assert.deepEqual(cells[0].cfg, RELEASE);
+  assert.deepEqual(cells[0].cfg, CC2);
 });
 
 test("switching factories off removes them for everyone", () => {

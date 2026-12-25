@@ -1,5 +1,5 @@
 import { MAP_NAMES } from "../../engine/maps.ts";
-import { RELEASE, type RobotType } from "../../engine/config.ts";
+import { CC2, type RobotType } from "../../engine/config.ts";
 import { STYLES } from "../../ai/policy.ts";
 // Weight applied to each combat robot by buildValue(), same formulas, to see when a Bulwark can ever rank first.
 for (const [name, st] of Object.entries(STYLES)) for (const intr of [false, true]) for (const want of [false, true]) for (const tech of [false, true]) {

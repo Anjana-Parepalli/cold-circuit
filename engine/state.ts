@@ -70,11 +70,14 @@ export function upkeepParts(s: PublicState, cfg: Config, f: number) {
   const u = cfg.upkeep;
   return {
     hq: u.hq, robots: u.perRobot * fleetSize(s, f), time: u.escalationPer2Rounds * Math.floor((s.round - 1) / 2),
-    night: isNight(s) ? u.night : 0, coldsnap: s.event === "coldsnap" ? cfg.coldsnapUpkeep : 0, burners: has(s, f, "burners") ? -1 : 0,
+    night: isNight(s) ? u.night : 0, coldsnap: s.event === "coldsnap" && !has(s, f, "winter") ? cfg.coldsnapUpkeep : 0, burners: has(s, f, "burners") ? -1 : 0,
   };
 }
 export const upkeep = (s: PublicState, cfg: Config, f: number): number =>
   Math.max(cfg.upkeep.min, Object.values(upkeepParts(s, cfg, f)).reduce((a, b) => a + b, 0));
+
+/** Cycles until a robot ordered now is ready. The cycle of the order counts. */
+export const buildCycles = (s: PublicState, cfg: Config, f: number, type: RobotType): number => Math.max(1, cfg.robots[type].cycles - (has(s, f, "assembly") ? 1 : 0));
 
 export function extractionFor(s: PublicState, cfg: Config, robot: Robot): number {
   if (!cfg.robots[robot.type].extracts) return 0;

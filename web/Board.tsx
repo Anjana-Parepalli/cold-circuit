@@ -71,7 +71,7 @@ function Effects({ frame, size }: { frame: Frame; size: number }) {
   return <g className="effects">{frame.events.map((e, i) => {
     if (e.k === "attack") {
       const [x1, y1] = at(e.from), [x2, y2] = at(e.to);
-      return <g key={i}><line x1={x1} y1={y1} x2={x2} y2={y2} pathLength={1} /><circle className="hit" cx={x2} cy={y2} r="15" /><text className="damage" x={x2} y={y2 - 14}>{e.destroyed ? "Destroyed" : `−${e.damage}`}</text></g>;
+      return <g key={i}><line x1={x1} y1={y1} x2={x2} y2={y2} pathLength={1} /><circle className="hit" cx={x2} cy={y2} r="15" /><text className="damage" x={x2} y={y2 - 14}>{e.destroyed ? "Destroyed" : `−${e.damage}`}</text>{e.salvage > 0 && <text className="gain" x={x1} y={y1 - 14}>{`+${e.salvage} scrap`}</text>}</g>;
     }
     if (e.k === "spawn" || e.k === "construct" || e.k === "boost" || e.k === "order") { const [x, y] = at(e.pos); return <circle key={i} className="ring" cx={x} cy={y} r="19" />; }
     if (e.k === "recycle" || e.k === "dismantle") { const [x, y] = at(e.pos); return <text key={i} className="gain" x={x} y={y}>{`+${e.refund} scrap`}</text>; }
@@ -83,11 +83,13 @@ export interface Marks { moves: number[]; targets: { pos: number; damage: number
 export const NO_MARKS: Marks = { moves: [], targets: [], sites: [], threat: [], path: [] };
 
 interface Props {
-  state: GameState; cfg: Config; frame?: Frame | null; marks?: Marks; selected?: number | null; label: string;
+  state: GameState; cfg: Config; frame?: Frame | null; marks?: Marks;
+  /** The faction whose turn it is. Its tiles pulse, more strongly when a person has to choose. */
+  turn?: { f: number; person: boolean } | null; selected?: number | null; label: string;
   onTile?: (pos: number) => void; onPoint?: (pos: number | null) => void; tileText?: (pos: number) => string;
 }
 
-export function Board({ state, cfg, frame = null, marks = NO_MARKS, selected = null, label, onTile, onPoint, tileText }: Props) {
+export function Board({ state, cfg, frame = null, marks = NO_MARKS, turn = null, selected = null, label, onTile, onPoint, tileText }: Props) {
   const { map } = state, n = map.size, [cursor, setCursor] = useState<number | null>(null), [keys, setKeys] = useState(false);
   const box = useMemo(() => {
     const land = map.terrain.flatMap((t, p) => (t === VOID ? [] : [p])), xs = land.map((p) => xOf(p, n)), ys = land.map((p) => yOf(p, n));
@@ -131,6 +133,7 @@ export function Board({ state, cfg, frame = null, marks = NO_MARKS, selected = n
         {marks.moves.map((p) => <rect key={p} className="move" {...corner(p)} width={T} height={T} />)}
       </g>
       <Deposits map={map} remaining={state.remaining} />
+      {turn && <g key={`${turn.f}${turn.person}`} className={`turn f${turn.f}${turn.person ? " person" : ""}`}>{[...state.sites, ...state.robots].filter((x) => x.owner === turn.f).map((x) => <rect key={x.id} x={xOf(x.pos, n) * T + 1} y={yOf(x.pos, n) * T + 1} width={T - 2} height={T - 2} rx="6" />)}</g>}
       <g className="marks">
         {marks.moves.map((p) => liveDeposit(state, p) < 0 ? <circle key={p} className="dot" cx={xOf(p, n) * T + T / 2} cy={yOf(p, n) * T + T / 2} r="4" /> : <rect key={p} className="stop" x={xOf(p, n) * T + 1.5} y={yOf(p, n) * T + 1.5} width={T - 3} height={T - 3} rx="7" />)}
         {marks.sites.map((p) => <rect key={p} className="build" x={xOf(p, n) * T + 3} y={yOf(p, n) * T + 3} width={T - 6} height={T - 6} rx="4" />)}

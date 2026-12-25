@@ -21,10 +21,55 @@ Implementation handoff and decision record.
 | M2 economy, environment, AI, experiments | Done and reviewed |
 | M3a revised architecture and methodology plan | Approved with amendments |
 | **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
-| M4 playtest fixes, AI and balance proposals, polish | Not authorized |
+| **M4 playtest fixes** | **Two rounds of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
 | M5 final validation, article, submission | Not authorized |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. M4 is still not authorized.
+**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented in two rounds, as requested; nothing else of M4 is authorized.
+
+## M4, second round: the owner's playtest feedback
+
+| Request | Done |
+|---|---|
+| Turn order, then information, then map | Yes. On a phone the map stays first, because the panes stack there. |
+| Smaller map, larger weather bar, panes and text | Yes. Text grows with the window, from 17 to 21 px. |
+| Obvious whose turn it is | The tiles of the acting faction pulse; a person's own turn glows gold, with "Your turn" beside the map |
+| More technologies | Five, chosen by the owner, two of them joining two branches; eleven in total |
+| Scrap for destroyed robots | A quarter of the robot's price |
+| 25 rounds before stalemate | Yes, **but it hardly matters yet, see Q4** |
+| Adjacent Raiders strengthen each other; 15 health | 1 more damage each, however many stand together |
+| AI speed from 0 to 5 seconds, slider and box | Yes. The browser remembers it. |
+| Spectator mode | AI factions in every seat, with pause, single turns and skip. On this device only, never in the records. |
+
+**Values chosen during implementation, for the owner to check:** the quarter for salvage, 1 damage for the pack bonus, prices of 35 to 45 scrap for the new technologies, and where they stand in the rivals' research wishes. AI weights are unchanged.
+
+**Rules `cc-4`.** Matches begun under `cc-2` or `cc-3` continue under those rules. The public list starts again at zero, because records are kept per rules version; earlier records stay stored.
+
+**X9** (6,400 matches): matches are slightly shorter, wins move from the Engineer to the Tycoon, mostly through the new technologies, and no match goes past round 15.
+
+**Checks:** 85 of 85 tests; whole matches through clicks in Chrome (solo, hot seat, online, spectator, controls), Firefox (solo, spectator, controls) and WebKit (hot seat, spectator, controls) on this laptop. Once, with every browser test running at the same time, Firefox took over 0.4 seconds to skip. Alone it takes under 0.1 seconds, so the test now allows 1 second.
+
+**Deployed** on 25 December from commit `599e401`, as the owner approved, and merged into `main` with PR #2. **On the live site:** 38 of 38 backend checks (`e12b-live-20261225T134806Z.json`), an online action answered in 96 ms (median); solo and spectator in Chrome and Firefox, hot seat and spectator in WebKit, controls in Chrome; matches begun under `cc-2` and `cc-3` continue under their own rules. Full online matches were played only on this laptop, to keep test matches out of the public records.
+
+**Not tested:** Safari itself, a physical phone, how a person experiences the new rules.
+
+## M4, first round: the owner's playtest feedback
+
+| Request | Done |
+|---|---|
+| Map left, information middle, turn order and events right | Yes |
+| Weather odds as a bar at the top | Yes, for the coming round, beside the current weather |
+| Obvious weather, blizzard more severe, map still readable | Driven snow over darker ground for a blizzard, icy ground and slow crystals for a cold snap; still picture with reduced motion |
+| Technology as a top-down graph | Yes, drawn from the rules |
+| Rivals' status and technology | Click a rival's robot, structure or row in the turn order |
+| Abandon or restart | "Leave or restart", with an explanation of each choice |
+
+**Rule change, chosen by the owner:** `cc-3` links the six technologies (Ballistics I → II, Ice Treads → Plating, Deep Drills → Lean Burners). Effects and prices are unchanged. This settles D9 for now. The rivals' weights and wishes are unchanged too; they research a missing prerequisite first. X8 found no meaningful shift except a slightly weaker Turtle.
+
+**Compatibility:** matches begun under `cc-2` continue under `cc-2`. Online records are kept per rules version, so the public list starts again at zero for `cc-3`; `cc-2` records stay stored.
+
+**Deployed** on 25 December from commit `683eadc`, as the owner approved.
+
+**Checks:** 78 of 78 tests; whole solo and hot-seat matches on the live site in Chrome, Firefox and WebKit; online matches on this laptop in Chrome and WebKit; 38 of 38 live backend checks; a match begun under `cc-2` continues on the live site; a new controls test covers rival panes, the locked technology, restart, save and abandon.
 
 ## M3b: what was built
 
@@ -32,7 +77,7 @@ Implementation handoff and decision record.
 |---|---|---|
 | Replaceable randomness | `engine/rng.ts`, `cloud/keyed.ts` | Seeded for local play and experiments, HMAC with a 256-bit key online, weather drawn separately per round |
 | Shared match session | `match/session.ts` | `open`, `step`, `rebuild`, `audit`; one `MatchSession` boundary for local and online |
-| Local play | `match/local.ts` | Solo and hot seat, 3 or 4 factions, any mix of people and rivals with at least one person |
+| Local play | `match/local.ts` | Solo, hot seat and spectator, 3 or 4 factions, any mix of people and rivals |
 | Online play | `cloud/` | Start, act, resume, expire; retries and races are safe; audit before recording |
 | Strict actions (D4) | `match/action.ts` | Exact fields only, rebuilt in a fixed order |
 | Statistics without a score (S3) | `match/report.ts` | Outcome kept apart from descriptive figures |
@@ -71,7 +116,7 @@ Implementation handoff and decision record.
 
 ### Playtest guide
 
-Suggested order, about 30 minutes: one solo match on The Basin, one online match, a few turns of hot seat. "Rival turns" in the top bar changes the pace.
+Suggested order, about 30 minutes: one solo match on The Basin, one online match, a few turns of hot seat. "AI speed" in the top bar changes the pace.
 
 | Please judge | Why |
 |---|---|
@@ -90,7 +135,8 @@ Suggested order, about 30 minutes: one solo match on The Basin, one online match
 | Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | **Done.** The owner approved it; the match, its entry in the recent list and the totals it had created were deleted. |
 | Q2 | Authorize M4 for fixes from your playtest? | After you have played |
 | Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | **Done.** `cold-circuit-monthly`: 10 USD a month, email at 10%, 20%, 50% and 100% of actual spending. It covers the whole AWS account and only warns. |
-| Open | D7 HQ-kill share, D9 technology prerequisites, any tuning | After the playtest |
+| Q4 | Should matches last longer? The 25-round limit is never reached, because upkeep rises by 1 every other round. | If matches feel too short, slow that rise, for example to every third round. This is a balance change, so it needs your approval and a new experiment. |
+| Open | D7 HQ-kill share, any tuning | After the playtest |
 
 ### Still open or deferred
 
@@ -115,7 +161,9 @@ Suggested order, about 30 minutes: one solo match on The Basin, one online match
 | S2 | Public submission of finished matches removed; replay kept for local use, experiments and internal audits |
 | S4, S8 | Runner repairs, X5, and preserving the scripts |
 | S5, S6 | M3b may be deployed for the playtest after tests pass; factories and local play stay in |
-| Open | D7 HQ-kill share, D9 technology prerequisites |
+| D9 | Technologies linked in three pairs (`cc-3`), then extended to eleven (`cc-4`) |
+| D12 | 25 rounds, Raider health 15, pack bonus, salvage (`cc-4`) |
+| Open | D7 HQ-kill share |
 
 ### Discrepancies found in the design review
 
@@ -246,7 +294,7 @@ Approved as the experimental baseline, with the owner's corrections applied. Rec
 | Starvation | Unpaid upkeep takes the remaining fuel, adds 1 to the counter and skips that faction's production step. Paid upkeep removes 1. Elimination at 5. |
 | Damage | max(1, base + Rounds − falloff − shield − Plating). |
 | Shield and Plating | Reduce damage to robots only, not to structures †. A Bulwark covers itself and its four neighbours; several do not stack. |
-| Robots (HP / move / range / damage / scrap / cycles) | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
+| Robots (HP / move / range / damage / scrap / cycles), as first approved | Harvester 10/3/1/2/20/2; Raider 14/4/1/5/25/2; Mortar 8/2/2–5/6/40/3, falloff 1 per tile beyond 3, needs research; Bulwark 20/3/1/2/35/3. |
 | Starting fleet | Harvester next to the HQ on the side of its home fuel; Raider and Bulwark two steps out, towards the middle †. |
 | Structures | HQ 60 HP. Factory 25 HP, 50 scrap, cap 2, built by a Harvester on an adjacent free tile that is not a live deposit †. |
 | Recycling | One action; removes one of your own robots anywhere, returns half its scrap price rounded down. |

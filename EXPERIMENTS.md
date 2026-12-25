@@ -463,3 +463,98 @@ Not a balance experiment. `tests/browser/play.ts` plays whole matches through re
 **Read with care:** few samples, one place, one time of day. This is not a load test. "Start" was measured mostly on cold functions.
 
 **In the public records:** one match by the browser test (The Basin, defeat in round 6). *Added later:* deleted on 25 December with the owner's approval.
+
+---
+
+# M4 (partial), 25 December 2026: changes after the first playtest
+
+## X8. What do linked technologies change?
+
+**Preregistered before the run.** The owner chose to link the six existing technologies (rules `cc-3`): Ballistics I → Ballistics II (formerly Heavy Rounds), Deep Drills → Lean Burners, Ice Treads → Plating. Effects and prices are the same as in `cc-2`.
+
+- **Question:** does linking change match length, the way factions fall, or the balance between styles?
+- **Hypotheses:** H1: median length changes by at most 1 round. H2: the share of eliminations by HQ changes by less than 5 points. H3: no style's share of decided wins changes by more than 5 points. H4: the Warlord loses most, because it wants Ballistics II first and must now pay for Ballistics I before it.
+- **Independent variable:** the rules version. **Fixed:** AI weights and wishes, seeds, maps, seats, weather, all other rules.
+- **Unavoidable coupling:** the AI now researches a missing prerequisite first. Under `cc-2` this code has no effect, so the comparison is of `cc-3` *with* a player able to use it.
+- **Design:** 50 new seeds (8000 to 8049) × 4 maps × 4 seat rotations × 2 tables (mixed, one turtle) × 2 rules versions = 3,200 matches.
+- **Measures:** as in X5, with 95% intervals from resampling whole seeds; wins of decided and of all matches; every result by map.
+- **Stopping rule:** one run, no extension. **Kind:** confirmatory for H1 to H4, exploratory for the rest.
+- **Use:** a miss is reported to the owner. Nothing is retuned because of this run.
+
+### Results of X8 (added after the run)
+
+Run once at commit `6d0d264`: 3,200 matches in 40 seconds. Files: `x8-techtree-20261225T130315Z.json` and `-analysis.json`. Brackets are 95% intervals over 50 seeds.
+
+| All maps | Mixed: cc-2 | cc-3 | Difference | One turtle: cc-2 | cc-3 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Median length, rounds | 10 | 10 | 0 [0, 1] | 11 | 11 | 0 [0, 1] |
+| Eliminations by HQ | 23.8% | 23.3% | −0.5 [−1.8, 0.9] | 20.7% | 19.4% | −1.3 [−2.7, 0.1] |
+| Stalemates | 2.5% | 2.8% | 0.3 [−1.1, 1.6] | 2.4% | 2.3% | −0.1 [−1.8, 1.6] |
+| Technologies per match | 6.22 | 6.31 | 0.09 [−0.01, 0.20] | 8.53 | 8.67 | 0.14 [−0.06, 0.33] |
+| Units extracted per match | 855 | 882 | 28 [18, 38] | 927 | 944 | 18 [7, 30] |
+
+| Wins of decided matches, per seat | Mixed: cc-2 | cc-3 | Difference | One turtle: cc-2 | cc-3 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Engineer | 30.4% | 30.7% | 0.3 [−1.3, 1.9] | 37.3% | 37.5% | 0.2 [−3.8, 4.2] |
+| Tycoon | 20.4% | 20.1% | −0.3 [−2.6, 2.2] | 26.0% | 26.7% | 0.7 [−2.1, 3.6] |
+| Warlord | 18.9% | 18.6% | −0.2 [−2.5, 2.1] | 16.1% | 18.2% | 2.0 [−1.0, 4.9] |
+| Turtle | | | | 20.6% | 17.7% | −3.0 [−5.7, −0.4] |
+
+- **H1 and H2 hold.** **H3 holds for the estimates**, but the Turtle's interval reaches −5.7, just past the 5-point limit.
+- **H4 is wrong.** The Warlord did not lose. The Turtle did, which now has to buy Deep Drills and Ice Treads on the way to what it wants. Staying at home became slightly weaker, the direction we want.
+- Most matches end differently in detail (561 and 753 of 800) because research order changes, yet the averages stay the same.
+- These are AI players. Whether the tree makes research more interesting for a person is for the playtest to show.
+
+## X9. What do the second playtest's rule changes do?
+
+**Preregistered before the run.** The owner asked for five changes, now rules `cc-4`: 25 rounds instead of 15; Raiders with 15 health instead of 14 and 1 more damage beside another Raider of their faction; a quarter of a robot's price as scrap for destroying it; five new technologies; and rivals that know about them.
+
+- **Questions:** how do match length, ways of falling and balance between styles change with all of them together, and which change is responsible?
+- **Hypotheses:** H1: the median length grows by at most 2 rounds, because rising upkeep ends most matches before round 15 already. H2: the share of eliminations by HQ rises, because Raiders are stronger. H3: the Warlord gains most. H4: fewer than 1% of matches reach round 25. H5: rivals use Ballistics III and Rapid Assembly in at least 10% of matches, but Pack Tactics, Winter Gear and Reinforced Walls in fewer than 10%, because they rarely research more than two technologies.
+- **Runs:** `x9-bundle`: `cc-3` against `cc-4` at a mixed table and a table with one Turtle. `x9-single`: each change alone on top of `cc-3`, at the mixed table. Both use the same 50 new seeds (10000 to 10049) × 4 maps × 4 seat rotations: 8 × 800 = 6,400 matches.
+- **Fixed:** weather, maps, seats, AI weights. **Not fixed:** the rivals' research wishes, which gained the new technologies at places chosen by judgement. Older rules skip them, so the `cc-3` arm plays as before (the fingerprint test confirms this).
+- **Measures:** as in X8, plus robots destroyed per match and how often each technology is researched. Intervals by resampling whole seeds.
+- **Looked at before writing this** (exploratory, seeds 1 to 30, a table with one Turtle): rivals never reached the merged technologies with the first order of wishes, so Pack Tactics, Ballistics III, Winter Gear and Reinforced Walls were moved forward once. H1, H4 and H5 are informed by that look; the seeds of the run are untouched. The matches seen there ended by round 14.
+- **Limits known in advance:** rivals do not seek places beside other Raiders and do not value the scrap they could salvage, so they use both only by accident. A person can do better.
+- **Stopping rule:** one run each, no extension. **Kind:** confirmatory for H1 to H5, exploratory for the rest. **Use:** surprises are reported to the owner; nothing is retuned because of this run.
+
+### Results of X9 (added after the run)
+
+Run once at commit `6011f71`: 6,400 matches in 72 seconds. Files: `x9-bundle-20261225T133904Z.json`, `x9-single-20261225T133941Z.json` and their `-analysis.json`. Brackets are 95% intervals over 50 seeds.
+
+| All maps | Mixed: cc-3 | cc-4 | Difference | One turtle: cc-3 | cc-4 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Median length, rounds | 10 | 9 | −1 [−1, 0] | 11 | 10 | −1 [−1, 0] |
+| Mean length, rounds | 9.5 | 9.2 | −0.3 [−0.5, −0.1] | 10.1 | 9.9 | −0.2 [−0.3, 0.0] |
+| Eliminations by HQ | 23.7% | 21.1% | −2.6 [−4.1, −0.8] | 20.9% | 18.8% | −2.1 [−3.8, −0.4] |
+| Stalemates | 3.0% | 3.0% | 0 [−1.8, 1.6] | 2.5% | 3.8% | 1.3 [−0.3, 2.8] |
+| Robots destroyed per match | 6.8 | 6.4 | −0.4 [−0.5, −0.2] | 6.4 | 6.1 | −0.3 [−0.5, −0.2] |
+
+| Wins of decided matches, per seat | Mixed: cc-3 | cc-4 | Difference | One turtle: cc-3 | cc-4 | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Engineer | 30.4% | 26.8% | −3.5 [−5.7, −1.4] | 32.2% | 27.1% | −5.0 [−8.3, −1.9] |
+| Tycoon | 21.3% | 25.8% | 4.5 [0.9, 7.9] | 28.5% | 32.2% | 3.8 [1.0, 6.5] |
+| Warlord | 18.0% | 20.6% | 2.6 [−0.8, 5.7] | 18.9% | 18.3% | −0.5 [−3.6, 2.2] |
+| Turtle | | | | 20.5% | 22.3% | 1.8 [−0.4, 4.1] |
+
+**Which change does it** (each alone on top of `cc-3`, mixed table, difference from `cc-3`):
+
+| Only this change | Matches that differ | Mean rounds | Eliminations by HQ, points | Engineer wins | Tycoon wins | Technologies per match |
+|---|---:|---:|---:|---:|---:|---:|
+| 25 rounds | 70 of 800 | 0.0 [0.0, 0.0] | 0.0 [−0.3, 0.3] | −0.3 [−0.9, 0.2] | 0.2 [−0.5, 0.9] | 0.05 [0.02, 0.09] |
+| Raider health and pack bonus | 533 | 0.0 [−0.2, 0.1] | −0.2 [−1.3, 1.0] | 0.7 [−1.2, 2.8] | −1.9 [−5.0, 1.2] | −0.11 [−0.28, 0.07] |
+| Salvage | 709 | 0.1 [−0.1, 0.3] | −1.2 [−2.6, 0.2] | 0.6 [−1.0, 2.2] | −0.9 [−3.9, 2.1] | 0.73 [0.53, 0.93] |
+| New technologies and wishes | 590 | −0.3 [−0.4, −0.2] | −1.3 [−2.7, 0.0] | −3.2 [−4.6, −1.7] | 4.6 [1.8, 7.3] | −0.99 [−1.14, −0.83] |
+
+| Matches in which it was researched | Ballistics III | Rapid Assembly | Winter Gear | Reinforced Walls | Pack Tactics |
+|---|---:|---:|---:|---:|---:|
+| Mixed table | 42% | 30% | 1.5% | 0.6% | 0.4% |
+| One turtle | 32% | 41% | 21% | 37% | 1.1% |
+
+- **H1: the limit holds, the direction was wrong.** Matches became slightly shorter, not longer.
+- **H2 and H3 are wrong.** Fewer factions fall with their HQ, and the Tycoon gains instead of the Warlord. The Raider changes alone show no clear effect, which fits the limit stated in advance: rivals do not pair Raiders on purpose.
+- **H4 holds, more strongly than expected.** No match in any arm went past round 15. Upkeep rises by 1 every other round and ends matches long before round 25. **The higher limit alone therefore does not make matches longer.** It changes a few matches only because rivals stop researching 12 cycles before the limit, which now comes later.
+- **H5 holds at the mixed table and fails with a Turtle**, whose wishes start with defence. Pack Tactics is hardly ever researched, so this run says nothing about its worth.
+- **The style shift comes from the new technologies together with the rivals' new wishes.** The run cannot separate the two.
+- **To watch:** on The Basin the Turtle rose from 27% to 33% (6.7 [0.8, 12.4]). It is one of many comparisons by map, so it may be chance.
+- Nothing was retuned.

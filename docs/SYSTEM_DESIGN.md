@@ -4,7 +4,7 @@ How each part works inside, as built at the end of milestone M3b. What runs wher
 
 **Colours:** blue is built and tested, green also runs on AWS.
 
-**Numbers:** values are for `cc-2`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
+**Numbers:** values are for `cc-4`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
 
 | Section | Content |
 |---|---|
@@ -75,7 +75,7 @@ flowchart BT
 | `policy.ts` | AI play | `POLICIES`, `STYLES`, `RIVALS` |
 | `match.ts` | One AI turn, and complete AI matches | `aiAction`, `autoplay` |
 | `action.ts` | Turns untrusted input into a clean action | `parseAction`, `sameAction` |
-| `session.ts` | A match with human seats | `open`, `step`, `rebuild`, `audit`, `MatchSession` |
+| `session.ts` | A match, with people or only watched | `open`, `step`, `rebuild`, `audit`, `MatchSession` |
 | `report.ts` | Outcome and statistics per faction; no score | `report`, `Report` |
 | `replay.ts`, `local.ts` | Seed-based record of a local match, and playing one | `parseReplay`, `verify`, `localSession` |
 | `keyed.ts` (in `cloud/`) | Secret randomness for online matches | `keyed` |
@@ -217,12 +217,14 @@ erDiagram
 
 **Occupancy.** There is no occupancy grid that could fall out of step. A tile is occupied when some robot or site has that `pos` (`occupied`, `robotAt`, `siteAt`). With at most 32 robots on the board (8 for each of 4 factions), scanning the lists is cheap.
 
-**Configuration.** `Config` holds every number, including full tables for robots and technologies. Two sets exist:
+**Configuration.** `Config` holds every number, including full tables for robots and technologies. Four sets exist. The three older ones are frozen; technologies and effects that they do not define do not exist in them.
 
 | Set | Meaning | Differences |
 |---|---|---|
 | `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
-| `RELEASE` (`cc-2`) | Current experimental configuration (D1), used by the game; not final balance | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `CC2` (`cc-2`) | Experimental configuration D1. Kept for earlier experiments and for matches that began under it | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
+| `CC3` (`cc-3`) | After the first playtest. Kept for matches that began under it | As `cc-2`, with linked technologies |
+| `RELEASE` (`cc-4`) | Current experimental configuration, used by the game; not final balance | As `cc-3`, with 25 rounds, Raider health 15 and the pack bonus, salvage, and five more technologies (4) |
 
 **Invariants.** None is asserted while playing. Each holds because of how the code is written, and tests check it.
 
@@ -286,11 +288,13 @@ flowchart TB
 | Mechanic | Rule | Function |
 |---|---|---|
 | Income per cycle | 3 fuel and 2 scrap, plus 4 per Harvester on a live deposit (+1 Drills, +2 if boosted, fuel only) | `endCycle`, `extractionFor` |
-| Upkeep per cycle | 1 + robots + ⌊(round − 1) ÷ 2⌋ + 1 at night + 2 in a Cold Snap − 1 with Burners, at least 1 | `upkeep` |
+| Upkeep per cycle | 1 + robots + ⌊(round − 1) ÷ 2⌋ + 1 at night + 2 in a Cold Snap − 1 with Burners, at least 1. Winter Gear cancels the Cold Snap part. | `upkeep` |
 | Action cost | Move 1 fuel, attack 1 fuel, everything else none | `apply`, `strike` |
 | Zero fuel | One free step, no attacks. Income continues. | `moveBudget`, `validate` |
 | Starvation | Unpaid: +1, fuel drops to 0 and production pauses. Paid: −1. Out at 5. | `endCycle` |
-| Damage | max(1, base + Rounds − max(0, distance − 3) − shield 2 − Plating 1). Shield and Plating protect robots only. | `damageTo` |
+| Damage | max(1, base + Ballistics II 1 + pack − max(0, distance − 3) − shield 2 − Plating 1 or Walls 1). Shield and Plating protect robots only, Reinforced Walls structures only. | `power`, `damageTo` |
+| Pack | A Raider beside another Raider of its faction does 1 more damage, 2 more with Pack Tactics. It counts once, however many stand there, and not diagonally. | `packBonus` |
+| Salvage | Destroying a robot in an attack pays a quarter of its price, rounded down: Harvester 5, Raider 6, Mortar 10, Bulwark 8. Nothing for robots lost with their faction. | `strike` |
 | Shield | Covers a Bulwark and its four neighbours. Several do not stack. | `shielded` |
 | Production | Paid at the start, one order per site. Appears on the first free neighbour in the order north, east, south, west, or waits. | `produce` |
 | HQ destroyed | Attacker takes half of each reserve, rounded down. The loser's pieces disappear. | `strike`, `eliminate` |
@@ -299,11 +303,28 @@ flowchart TB
 | Robot | Health | Move | Range | Damage | Scrap | Cycles | Special |
 |---|---:|---:|---|---:|---:|---:|---|
 | Harvester | 10 | 3 | 1 | 2 | 20 | 2 | Extracts, builds factories |
-| Raider | 14 | 4 | 1 | 5 | 25 | 2 | |
-| Mortar | 8 | 2 | 2 to 5 | 6 | 40 | 3 | Needs Ballistics |
+| Raider | 15 | 4 | 1 | 5 | 25 | 2 | Hits harder in pairs |
+| Mortar | 8 | 2 | 2 to 5 | 6 | 40 | 3 | Needs Ballistics I; reaches 6 with Ballistics III |
 | Bulwark | 20 | 3 | 1 | 2 | 35 | 3 | Shields neighbours |
 
-Technologies: Ballistics 30, Ice Treads 30, Deep Drills 30, Heavy Rounds 35, Plating 35, Lean Burners 25 scrap. No technology requires another.
+Technologies under `cc-4` (`TechDef.needs`, checked by `validate`):
+
+```mermaid
+flowchart TB
+  B1["Ballistics I, 30 scrap<br/>unlocks the Mortar"]:::live --> B2["Ballistics II, 35 scrap<br/>attacks do 1 more damage"]:::live
+  T1["Ice Treads, 30 scrap<br/>robots move 1 tile further"]:::live --> T2["Plating, 35 scrap<br/>robots take 1 less damage"]:::live
+  D1["Deep Drills, 30 scrap<br/>Harvesters extract 1 more"]:::live --> D2["Lean Burners, 25 scrap<br/>upkeep costs 1 less fuel"]:::live
+  B2 --> P["Pack Tactics, 40 scrap<br/>paired Raiders do 1 more damage"]:::live
+  T2 --> P
+  T2 --> W["Winter Gear, 40 scrap<br/>weather has no effect on you"]:::live
+  D2 --> W
+  B2 --> B3["Ballistics III, 45 scrap<br/>Mortars reach 1 tile further"]:::live
+  T2 --> R["Reinforced Walls, 35 scrap<br/>structures take 1 less damage"]:::live
+  D2 --> A["Rapid Assembly, 45 scrap<br/>orders finish 1 cycle sooner"]:::live
+  classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
+```
+
+**Arrows** mean "must be known before"; with two arrows, both are needed. `cc-3` has only the upper six. Under `cc-2` those six had no links, and Ballistics II was called Heavy Rounds.
 
 ---
 
@@ -343,7 +364,7 @@ flowchart TD
 | `construct` | `unit`, `at` | Harvester beside a free tile without a live deposit, fewer than 2 factories | 0 | 50 |
 | `dismantle` | `site` | Own factory | 0 | Returns 25 |
 | `recycle` | `unit` | Own robot | 0 | Returns half the price |
-| `research` | `tech` | Not researched yet | 0 | Price |
+| `research` | `tech` | Not researched yet, prerequisite known | 0 | Price |
 | `pass` | | Always | 0 | |
 
 **Movement.** `reachable` runs a BFS from the robot, limited by its mobility. Every other robot and structure blocks, friendly or not. It returns the number of steps to each tile, or −1. Moving also cancels a boost.
@@ -483,7 +504,7 @@ flowchart TD
 | `intruders` | Rival robots within Manhattan distance 5 of its HQ |
 | `danger(tile)` | For each rival with fuel, its single strongest robot: base damage if in range now, 0.3 of it if it could move into range. Summed over rivals. |
 
-`danger` is an approximation. It ignores distance falloff, shields, Heavy Rounds, Plating and walls.
+`danger` is an approximation. It ignores distance falloff, shields, the pack bonus, technologies and walls.
 
 ### 8.2 Styles
 
@@ -496,7 +517,9 @@ flowchart TD
 | Harvesters wanted | 2 | 3 | 2 | 2 |
 | Combat robots wanted | 5 | 4 | 4 | 2 |
 | Mortar share | 0.2 | 0.4 | 0.7 | 0.5 |
-| Research order | Rounds, Treads, Burners, Mortar, Plating, Drills | Drills, Burners, Mortar, Rounds, Plating, Treads | Mortar, Burners, Rounds, Treads, Drills, Plating | Burners, Drills, Plating, Mortar, Rounds, Treads |
+| Research wishes | Ballistics II, *Pack*, Treads, Burners, *Assembly*, Ballistics I, *Walls*, *Winter*, *Ballistics III*, Plating, Drills | Drills, Burners, *Assembly*, *Winter*, *Walls*, Ballistics I, Ballistics II, *Ballistics III*, *Pack*, Plating, Treads | Ballistics I, *Ballistics III*, Burners, Ballistics II, *Winter*, *Assembly*, Treads, *Walls*, *Pack*, Drills, Plating | Burners, Drills, Plating, *Walls*, *Winter*, *Assembly*, Ballistics I, Ballistics II, Treads, *Ballistics III*, *Pack* |
+
+*Slanted* technologies are new in `cc-4`; under older rules they are skipped, which leaves each original order. All weights are unchanged. The AI sees the pack bonus when it compares attacks, but it does not try to stand beside another Raider, and it does not count salvage as income.
 
 The Turtle never picks an HQ to attack, harvests only within 5 tiles of home and fights only intruders. Two more controls, `random` and `passive`, exist for tests.
 
@@ -513,7 +536,7 @@ Worth of a target: Harvester 10, Raider 12, Mortar 15, Bulwark 9, factory 13.
 | Boost | 4 if runway < 8, otherwise 0.8 × economy |
 | Build a Harvester | 22 if it has none; 11 × economy if below its target and a deposit is free; otherwise 0 |
 | Build a fighter | 9 × lean × affordable × (0.6 + 0.4 × the larger of aggression and defence), + 2 if intruders are near; 0 at the army target |
-| Research | Only the next item in its order: technology × 7 (4 if under 25 scrap would remain), × 0.6 after three technologies; 0 in the last 12 cycles |
+| Research | Only the next item in its order, or the first prerequisite that item still needs: technology × 7 (4 if under 25 scrap would remain), × 0.6 after three technologies; 0 in the last 12 cycles |
 | Construct a factory | 5 × economy, only if all conditions in 8.6 hold |
 | Recycle | 5.5 + 1.5 × starvation − price (1 to 4.5) − 3 if near a rival structure. Only when losing fuel with 3 or fewer cycles of runway; never a working Harvester or the last one |
 | Dismantle, pass | 0 |
@@ -609,7 +632,7 @@ X1 and X2 ran with an earlier version of the AI that was never committed. Their 
 
 ## 10. Match sessions
 
-A session is a match with at least one human seat. The same four functions run it on this device and on the server. Why there are two places is explained in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-the-decision-two-ways-to-run-a-match).
+A session is a match with people in some seats, or with none (spectator mode, on this device only). The same four functions run it on this device and on the server. Why there are two places is explained in [ARCHITECTURE.md §2](ARCHITECTURE.md#2-the-decision-two-ways-to-run-a-match).
 
 ### 10.1 Components
 
@@ -660,7 +683,7 @@ flowchart TB
 | `rebuild(setup, actions, chance)` | Plays a whole action list again. Used to resume a local match and to repeat a lost reply. |
 | `audit(table, chance)` | Rebuilds a finished match, compares the final state, returns the report |
 
-**Several humans.** `step` stops at every seat marked `human`, whichever it is. A match is over when it has a result or when no human is left in it. So a hot-seat match continues after one person falls.
+**Several humans.** `step` stops at every seat marked `human`, whichever it is. A match with people is over when it has a result or when no human is left in it. A match without people runs to its result as soon as it is opened, and the page then plays the frames back. So a hot-seat match continues after one person falls.
 
 ### 10.2 Types
 
@@ -773,7 +796,11 @@ flowchart TB
   SETUP["Setup.tsx<br/>mode, map, seats, seed, records"]:::live
   MATCH["Match.tsx<br/>selection, waiting, playback"]:::live
   BOARD["Board.tsx<br/>map, pieces, marks, effects"]:::live
-  PANEL["Panels in Match.tsx<br/>reserves, robot, production, research, log"]:::live
+  PANEL["Panels in Match.tsx<br/>reserves, robot, production, turn order, log"]:::live
+  TREE["TechTree.tsx, tree.ts<br/>starters above, advanced below"]:::live
+  SPEED["Speed.tsx<br/>seconds per AI turn"]:::live
+  ODDS["Odds.tsx<br/>chances for the next round"]:::live
+  SKY["Sky.tsx<br/>snow and frost over the map"]:::live
   RES["Result.tsx<br/>outcome and statistics"]:::live
   RULES["Rules.tsx<br/>how to play, from the config"]:::live
   SES["MatchSession<br/>local or online"]:::live
@@ -786,6 +813,10 @@ flowchart TB
   SETUP -->|"start or continue"| APP
   MATCH --> BOARD
   MATCH --> PANEL
+  MATCH --> TREE
+  MATCH --> ODDS
+  MATCH --> SPEED
+  MATCH --> SKY
   MATCH --> RES
   MATCH --> RULES
   MATCH -->|"act"| SES
@@ -806,11 +837,30 @@ flowchart TB
 4. **Playback only shows the past.** Skipping jumps to the current state.
 5. **One set of controls.** `Production` serves the headquarters and factories alike.
 
+**Layout.** Turn order and events on the left, information in the middle, map on the right, and a large weather bar across the top. On narrow screens they stack, with the map first so that it stays in view.
+
+**Whose turn it is.** The tiles of the faction that acts pulse. A person's own turn glows gold and is announced beside the map; a rival's turn glows faintly in its colour. With reduced motion the glow stands still.
+
+**AI speed.** A slider and a box set 0 to 5 seconds per AI turn; the browser remembers it. The wait reads the setting continuously, so a change, a pause or a skip works in the middle of a turn. At 0 a player's rivals move at once, while a spectator still sees every turn for a moment.
+
+**Spectator mode.** AI factions fill every seat. The match is computed at the start and shown turn by turn, with pause, single steps and skip. Any faction can be inspected. It never touches the saved match, the server or the records.
+
+**The tree** is laid out from the rules alone (`placeTechs`): a technology with one requirement stands below it, one with several stands between them on its own line. A test checks for every rules version that no boxes overlap.
+
+**Rival information.** Choosing a rival's robot or structure on the map, or any faction in the turn order, shows that faction in the middle pane: reserves, forecast, orders and technology, without any controls. All of it was already public in the state (`TurnView`), so nothing secret is revealed.
+
+**Weather.** The odds bar shows only the published chances of the coming round (`cfg.events`), never the draw. `Sky` is a canvas above the map that ignores clicks. A blizzard darkens the ground and drives dense snow across it; a cold snap turns the ground icy with a few slow crystals. Colour gathers at the edges. With reduced motion the picture stands still.
+
 ```mermaid
 stateDiagram-v2
   [*] --> Setup
   Setup --> Playback: match started
   Setup --> YourTurn: match continued
+  Setup --> Watching: spectator
+  Watching --> Paused: pause
+  Paused --> Paused: next turn
+  Paused --> Watching: continue
+  Watching --> Result: match over or skipped
   YourTurn --> YourTurn: select, preview, impossible choice explained
   YourTurn --> Sending: action chosen
   Sending --> Playback: accepted
@@ -823,15 +873,19 @@ stateDiagram-v2
   Playback --> Result: match over
   Result --> Playback: watch again
   Result --> Setup: new match
+  YourTurn --> Setup: save and leave, or abandon
+  YourTurn --> Playback: restart
 ```
 
 | Choice | Now | To judge in the playtest |
 |---|---|---|
-| Rival turns | 0.65 s each, longer for attacks and new rounds; also fast, instant and skip | Pace |
+| AI speed | 0.7 s per turn to begin with; 0 to 5 s by slider or box; skip | Pace |
 | Colour | Every faction has a shape as well; every robot has a letter | Readability |
 | Light | The page turns to night when the match does | Mood, contrast |
 | Hot seat | "Pass the device" before every change of person | Whether it is too much |
 | Keyboard | Arrow keys, Enter, Escape on the map; normal tab order elsewhere | |
+
+**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
 
 **Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. After continuing online, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
 
@@ -934,7 +988,7 @@ sequenceDiagram
 | Tests and experiments | `verify` replays a finished match and returns its report |
 | Online matches | `audit` does the same from the secret key before anything is recorded |
 
-- **Older replays:** format 1, with one human seat, is still read and converted. Rules version `cc-2` is the only one accepted.
+- **Older replays:** format 1, with one human seat, is still read and converted. Rules versions `cc-2`, `cc-3` and `cc-4` are accepted; new matches use `cc-4`.
 - **Limits:** a replay proves that the stored choices lead to the stored end under these rules. It does not prove that the rules are right. Whoever holds a seed knows the match's future, so seed-based replays are never accepted online.
 
 **A report** ([`match/report.ts`](../match/report.ts)) is computed from the events of the match. There is no score.

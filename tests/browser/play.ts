@@ -1,6 +1,6 @@
 /**
  * Plays whole matches in real browsers, only through clicks and keys: `node tests/browser/play.ts <url> [browser...]`.
- * `ONLY=solo,hotseat,online,controls` limits it. A finished online match enters the statistics of the server it was played on.
+ * `ONLY=solo,hotseat,online,controls,watch` limits it. A finished online match enters the statistics of the server it was played on.
  * The choices come from an AI player that sees what the page shows. Exits with an error on any page error or wrong ending.
  */
 import { type Browser, type Page, chromium, firefox, webkit } from "playwright-core";
@@ -24,13 +24,14 @@ async function local(page: Page) {
   if (typeof r === "string") throw new Error(r);
   return { ...r, table: rebuild(r, r.actions, seeded(r.seed)).table };
 }
-const ready = (page: Page) => page.locator(".right:not(.off), .handoff, .result").first().waitFor({ timeout: 30000 });
+const ready = (page: Page) => page.locator(".info:not(.off), .handoff, .result").first().waitFor({ timeout: 30000 });
+const speed = async (page: Page, seconds: string) => { const box = page.locator(".speed input[inputmode]"); await box.waitFor({ timeout: 20000 }); await box.fill(seconds); await box.press("Enter"); };
 const tile = (page: Page, pos: number) => page.locator(`.field .touch[data-pos="${pos}"]`);
 
 /** Performs one action the way a person would. */
 async function perform(page: Page, s: GameState, a: Action) {
   const me = active(s), sites = s.sites.filter((x) => x.owner === me), choose = async (unit: number) => { await page.keyboard.press("Escape"); await tile(page, s.robots.find((r) => r.id === unit)!.pos).click(); await page.locator(".robotpanel").waitFor(); };
-  const right = page.locator(".right"), card = async (id: number) => { await page.keyboard.press("Escape"); const x = sites.findIndex((q) => q.id === id); return right.locator(".production").nth(x); };
+  const right = page.locator(".info"), card = async (id: number) => { await page.keyboard.press("Escape"); const x = sites.findIndex((q) => q.id === id); return right.locator(".production").nth(x); };
   switch (a.t) {
     case "move": await choose(a.unit); await tile(page, a.to).click(); break;
     case "attack": await choose(a.unit); await tile(page, a.target).click(); break;
@@ -39,7 +40,7 @@ async function perform(page: Page, s: GameState, a: Action) {
     case "construct": await choose(a.unit); await right.getByRole("button", { name: /^Build factory/ }).click(); await tile(page, a.at).click(); break;
     case "build": await (await card(a.site)).getByRole("button", { name: RELEASE.robots[a.robot].name }).click(); break;
     case "dismantle": { const c = await card(a.site); await c.getByRole("button", { name: /^Dismantle/ }).click(); await c.getByRole("button", { name: /^Yes, dismantle/ }).click(); break; }
-    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech].name}`) }).click(); break;
+    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech]!.name}(?! ?I)`) }).click(); break;
     case "pass": await right.getByRole("button", { name: "Pass this turn" }).click(); break;
   }
 }
@@ -56,7 +57,7 @@ async function localMatch(page: Page, mode: "Solo" | "Hot seat", seed: string, f
   await page.getByRole("radio", { name: String(factions), exact: true }).check();
   await page.locator("#seed").fill(seed);
   await page.getByRole("button", { name: "Start match" }).click();
-  await page.locator(".tools select").selectOption("Instant");
+  await speed(page, "0");
   const used = new Set<string>(); let n = 0, handoffs = 0, reloaded = false, api = 0;
   page.on("request", (r) => { if (r.url().includes("/api/")) api++; });
   for (;;) {
@@ -79,7 +80,7 @@ async function localMatch(page: Page, mode: "Solo" | "Hot seat", seed: string, f
     check(JSON.stringify((await local(page)).actions.at(-1)) === JSON.stringify(a), `the page did what was clicked: ${JSON.stringify(a)}`);
     if (++n === 12) {
       await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your match/ }).click(); reloaded = true;
-      check((await local(page)).actions.length === n, "a reload keeps the match"); await page.locator(".tools select").selectOption("Instant");
+      check((await local(page)).actions.length === n, "a reload keeps the match"); await speed(page, "0");
     }
   }
   const end = await local(page), title = await page.locator(".result h2").textContent();
@@ -111,24 +112,75 @@ async function controls(page: Page) {
   await page.getByRole("button", { name: "Pass this turn" }).click({ force: true });
   check(await count() === 1, "input during rival turns is ignored");
   const t = Date.now(); await page.getByRole("button", { name: "Skip" }).click(); await ready(page);
-  check(Date.now() - t < 400, "Skip is immediate");
+  const took = Date.now() - t; check(took < 1000, `Skip ends all rival turns at once, took ${took} ms`); // unskipped, they take over 2 seconds
   await page.getByRole("button", { name: "Pass this turn" }).dblclick();
   check(await count() === 2, "a double click passes once");
-  await page.getByRole("button", { name: "Save and leave" }).click();
+  // Looking at rivals: by turn order, by clicking a structure, and back.
+  await ready(page);
+  const info = page.locator(".info"), foe = s.sites.find((x) => x.owner !== me)!;
+  await page.locator(".factions tbody tr", { hasText: "Warlord" }).click();
+  check(/Warlord/.test((await info.textContent())!) && await info.locator("button.tech, .pass, .choice").count() === 0, "a rival's pane shows facts and offers no actions");
+  await info.getByRole("button", { name: /^Back to/ }).click(); await info.locator(".pass").waitFor();
+  await tile(page, foe.pos).click(); await info.locator(".visiting").waitFor(); await page.keyboard.press("Escape"); await info.locator(".pass").waitFor();
+  // The advanced technology is locked and says why.
+  await info.getByRole("button", { name: /^Ballistics II(?!I)/ }).click({ force: true }); await page.locator(".hint.alert", { hasText: "Needs Ballistics I first" }).waitFor();
+  check(await count() === 2 && await page.locator(".odds li").count() === 3, "odds are shown and nothing was spent");
+  const leave = async (name: RegExp) => { await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name }).click(); };
+  await leave(/^Keep playing/); check(await count() === 2, "keep playing changes nothing");
+  await leave(/^Restart/); await ready(page);
+  const fresh = await local(page); check(fresh.actions.length === 0 && fresh.seed === 4242, "restart returns to the first turn of the same match");
+  await leave(/^Save and leave/); await page.getByRole("button", { name: /Continue your match on/ }).click(); await ready(page);
+  await leave(/^Abandon/); await page.getByRole("button", { name: "Start match" }).waitFor();
+  check(await page.evaluate(() => localStorage.getItem("cold-circuit/local")) === null && await page.getByRole("button", { name: /Continue your match on/ }).count() === 0, "an abandoned match is gone");
+
 
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
-  await page.locator(".tools select").selectOption("Instant", { timeout: 20000 }); await ready(page);
+  await speed(page, "0"); await ready(page);
   await page.route("**/api/**", (r) => r.abort());
   await page.getByRole("button", { name: "Pass this turn" }).click();
   await page.getByText(/not confirmed yet/).waitFor({ timeout: 15000 });
   await page.unroute("**/api/**");
   await page.getByRole("button", { name: "Send again" }).click();
   await page.waitForFunction(() => /passes/.test(document.querySelector(".log")!.textContent!)); await ready(page);
+  const ticket = () => page.evaluate(() => localStorage.getItem("cold-circuit/online")), old = await ticket();
+  await leave(/^Restart/); await page.waitForFunction((o) => localStorage.getItem("cold-circuit/online") !== o, old); await page.locator(".match").waitFor(); await ready(page);
+  await leave(/^Abandon/); await page.getByRole("button", { name: "Start match" }).waitFor(); check(await ticket() === null, "an abandoned online match is forgotten");
   await page.evaluate(() => localStorage.setItem("cold-circuit/online", JSON.stringify({ id: "A".repeat(22), token: "x" })));
   await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click();
   await page.getByText(/no longer exists/).waitFor();
-  return "controls: keyboard, repeated input, skip, unreachable server, expired match";
+  return "controls: keyboard, repeated input, skip, rival panes, locked technology, restart, save, abandon, unreachable server, expired match";
+}
+
+/** A match between AI factions: speed, pause, single turns, looking at factions, and that it leaves a person's saved match alone. */
+async function watchMatch(page: Page) {
+  await page.goto(url);
+  await page.locator("#seed").fill("99"); await page.getByRole("button", { name: "Start match" }).click(); await speed(page, "0"); await ready(page); await page.locator(".pass").click(); await ready(page);
+  const saved = () => page.evaluate(() => localStorage.getItem("cold-circuit/local")), mine = await saved();
+  await page.getByRole("button", { name: "Leave or restart" }).click(); await page.locator("dialog.leave").getByRole("button", { name: /^Save and leave/ }).click();
+  let api = 0; page.on("request", (r) => { if (r.url().includes("/api/")) api++; });
+  await page.getByRole("radio", { name: "Spectator" }).check(); await page.locator("#seed").fill("31");
+  check(await page.locator(".seats option[value=human]").count() === 0, "no seat for a person");
+  await page.getByRole("button", { name: "Watch match" }).click();
+  // The box takes exact values and keeps them between 0 and 5; the slider follows.
+  await speed(page, "9"); check(await page.locator(".speed input[inputmode]").inputValue() === "5", "at most 5 seconds");
+  await speed(page, "0.35"); check(await page.locator("#speed").inputValue() === "0.4" || await page.locator("#speed").inputValue() === "0.35", "the slider follows the box");
+  const turns = () => page.locator(".log li:not(.mark)").count(), wait = (ms: number) => page.waitForTimeout(ms);
+  await wait(500); const a = await turns(); await wait(3500); const b = await turns();
+  check(b - a >= 6 && b - a <= 22, `about ten turns in 3.5 seconds at 0.35 seconds each, saw ${b - a} lines`);
+  check(await page.locator(".turn rect").count() > 0, "the faction that plays glows");
+  await page.getByRole("button", { name: "Pause", exact: true }).click(); await wait(400); const still = await page.locator(".match").textContent(); await wait(900);
+  check(await page.locator(".match").textContent() === still, "a paused match stands still");
+  const before = await turns(); await page.getByRole("button", { name: "Next turn" }).click(); await wait(300); check(await turns() > before || await page.locator(".match").textContent() !== still, "one turn at a time");
+  await page.locator(".factions tbody tr").nth(2).click(); check(await page.locator(".info button.tech, .info .pass, .info .choice, .visiting").count() === 0, "a spectator can look but not act");
+  await page.getByRole("button", { name: "Continue", exact: true }).click(); await page.locator("#speed").focus(); await page.keyboard.press("Home"); check(await page.locator(".speed input[inputmode]").inputValue() === "0", "the box follows the slider");
+  await page.locator(".result").waitFor({ timeout: 40000 }); const title = await page.locator(".result h2").textContent();
+  await page.getByRole("button", { name: "Watch the match again" }).click(); await speed(page, "2"); await page.getByRole("button", { name: "Skip to the end" }).click(); await page.locator(".result").waitFor({ timeout: 3000 });
+  check(await page.locator(".result h2").textContent() === title, "the same match ends the same way");
+  await page.locator(".result").getByRole("button", { name: "New match" }).click();
+  check(await saved() === mine && await page.getByRole("button", { name: /Continue your match on/ }).count() === 1, "a person's saved match survives watching");
+  check(api === 0, "watching never calls the server");
+  return `spectator: speed, pause, single turns, skip, replay, "${title}"`;
 }
 
 async function onlineMatch(page: Page) {
@@ -145,7 +197,7 @@ async function onlineMatch(page: Page) {
   await page.goto(url);
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByRole("button", { name: "Start match" }).click();
-  await page.locator(".tools select").selectOption("Instant", { timeout: 20000 });
+  await speed(page, "0");
   let n = 0;
   for (;;) {
     await ready(page);
@@ -154,7 +206,7 @@ async function onlineMatch(page: Page) {
     await perform(page, s, aiAction(s, RELEASE, seeded(n), "engineer"));
     for (let i = 0; view!.turn === turn && i < 400; i++) await page.waitForTimeout(25);
     check(view!.turn > turn, "the server answered");
-    if (++n === 7) { await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click(); await page.locator(".tools select").selectOption("Instant"); }
+    if (++n === 7) { await ready(page); await page.reload(); await page.getByRole("button", { name: /Continue your online match/ }).click(); await speed(page, "0"); }
   }
   const text = await page.locator(".result").textContent();
   check(/added it to the records/.test(text!), "the server verified the match");
@@ -176,7 +228,7 @@ if (import.meta.main) {
       try { console.log(`${name}: ${await job(page)}`); } catch (e) { bad = true; console.log(`${name}: FAILED ${e instanceof Error ? e.message : e}`); await page.screenshot({ path: `.playwright-mcp/failed-${name}.png` }).catch(() => {}); }
       await context.close();
     };
-    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), hotseat: (p) => localMatch(p, "Hot seat", String(777 + i), 3), online: onlineMatch, controls };
+    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), hotseat: (p) => localMatch(p, "Hot seat", String(777 + i), 3), online: onlineMatch, controls, watch: watchMatch };
     await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, job]) => run(job)));
     if (errors.length) { bad = true; console.log(`${name}: page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`); }
     await browser.close();

@@ -10,7 +10,7 @@ export interface SeatReport {
   outcome: Outcome;
   out: { cause: "hq" | "starved"; by: number | null; round: number } | null;
   hqsDestroyed: number; robotsDestroyed: number; factoriesDestroyed: number; robotsLost: number; damage: number;
-  fuelExtracted: number; scrapExtracted: number; fuelLooted: number; scrapLooted: number; missedPayments: number;
+  fuelExtracted: number; scrapExtracted: number; fuelLooted: number; scrapLooted: number; scrapSalvaged: number; missedPayments: number;
   robotsBuilt: number; factoriesBuilt: number; dismantled: number; recycled: number; researched: TechId[];
 }
 /** Reserves and fleets at the start of a round, by faction; the last entry is the end of the match. */
@@ -20,7 +20,7 @@ export interface Report { result: Result | null; rounds: number; turns: number; 
 export function report(setup: Setup, cfg: Config, frames: Frame[], end: GameState): Report {
   const seats: SeatReport[] = setup.seats.map((seat) => ({
     seat, outcome: "undecided", out: null, hqsDestroyed: 0, robotsDestroyed: 0, factoriesDestroyed: 0, robotsLost: 0, damage: 0, fuelExtracted: 0, scrapExtracted: 0,
-    fuelLooted: 0, scrapLooted: 0, missedPayments: 0, robotsBuilt: 0, factoriesBuilt: 0, dismantled: 0, recycled: 0, researched: [],
+    fuelLooted: 0, scrapLooted: 0, scrapSalvaged: 0, missedPayments: 0, robotsBuilt: 0, factoriesBuilt: 0, dismantled: 0, recycled: 0, researched: [],
   }));
   const mark = (round: number, v: Pick<GameState, "factions" | "robots">): Mark => ({
     round, fuel: v.factions.map((f) => f.fuel), scrap: v.factions.map((f) => f.scrap), robots: v.factions.map((f) => v.robots.filter((r) => r.owner === f.id).length),
@@ -30,6 +30,7 @@ export function report(setup: Setup, cfg: Config, frames: Frame[], end: GameStat
     switch (e.k) {
       case "attack":
         seats[e.f].damage += e.damage;
+        seats[e.f].scrapSalvaged += e.salvage;
         if (!e.destroyed) break;
         if (e.target === "hq") seats[e.f].hqsDestroyed++;
         else if (e.target === "factory") seats[e.f].factoriesDestroyed++;

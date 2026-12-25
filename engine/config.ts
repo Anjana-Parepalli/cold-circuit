@@ -1,6 +1,6 @@
 /** All tunable numbers live here. They are provisional baselines (see DEVELOPMENT.md), not permanent rules. */
 export type RobotType = "harvester" | "raider" | "mortar" | "bulwark";
-export type TechId = "mortar" | "treads" | "drills" | "rounds" | "plating" | "burners";
+export type TechId = "mortar" | "treads" | "drills" | "rounds" | "plating" | "burners" | "longrange" | "pack" | "walls" | "winter" | "assembly";
 export type EventId = "clear" | "blizzard" | "coldsnap";
 export type Resource = "fuel" | "scrap";
 
@@ -21,7 +21,11 @@ export interface RobotDef {
   needs: TechId | null;
 }
 
-export interface TechDef { name: string; cost: number; blurb: string }
+export interface TechDef {
+  name: string; cost: number; blurb: string;
+  /** Technologies that must all be researched first. Rules before cc-3 have none. */
+  needs?: TechId[];
+}
 
 export interface Config {
   version: string;
@@ -41,7 +45,12 @@ export interface Config {
   factory: { hp: number; scrap: number; cap: number; refund: number };
   shield: number;
   shieldCoversStructures: boolean;
-  techs: Record<TechId, TechDef>;
+  /** Technologies that exist under these rules. Older rules have fewer. */
+  techs: Partial<Record<TechId, TechDef>>;
+  /** Extra damage of a Raider that stands beside another Raider of its faction. It does not add up with more neighbours. */
+  pack: number;
+  /** Fraction of a robot's scrap price that goes to whoever destroys it in an attack. */
+  salvage: number;
   /** Chance of each event for the coming round. The remainder is clear weather. */
   events: { day: { blizzard: number; coldsnap: number }; night: { blizzard: number; coldsnap: number } };
   blizzard: { mobility: number; range: number };
@@ -53,7 +62,7 @@ export interface Config {
 }
 
 export const ROBOT_TYPES: RobotType[] = ["harvester", "raider", "mortar", "bulwark"];
-export const TECH_IDS: TechId[] = ["mortar", "treads", "drills", "rounds", "plating", "burners"];
+export const TECH_IDS: TechId[] = ["mortar", "treads", "drills", "rounds", "plating", "burners", "pack", "winter", "longrange", "walls", "assembly"];
 
 /** Rules cc-1: the first approved baseline, plus the recycling refund added after experiment X1. Kept unchanged as a reference point. */
 export const BASELINE: Config = {
@@ -87,6 +96,8 @@ export const BASELINE: Config = {
     plating: { name: "Plating", cost: 35, blurb: "Your robots take 1 less damage." },
     burners: { name: "Lean Burners", cost: 25, blurb: "Upkeep costs 1 less fuel per cycle." },
   },
+  pack: 0,
+  salvage: 0,
   events: { day: { blizzard: 0.15, coldsnap: 0.1 }, night: { blizzard: 0.3, coldsnap: 0.25 } },
   blizzard: { mobility: 1, range: 1 },
   coldsnapUpkeep: 2,
@@ -95,10 +106,44 @@ export const BASELINE: Config = {
   deposits: { homeFuel: 60, homeScrap: 60, fieldFuel: 80, fieldScrap: 60, fieldFuelCount: 4, fieldScrapCount: 3 },
 };
 
-/** Rules cc-2: the current experimental configuration (experiment X3, owner decision D1). Not final balance. */
-export const RELEASE: Config = {
+/** Rules cc-2 (experiment X3, owner decision D1). Kept unchanged: earlier experiments, stored matches and records name it. */
+export const CC2: Config = {
   ...BASELINE,
   version: "cc-2",
   hqHp: 50,
   deposits: { ...BASELINE.deposits, homeFuel: 40, fieldFuel: 160 },
+};
+
+/** Rules cc-3 (owner decision after the first playtest): the six technologies of cc-2, linked in three pairs. Kept unchanged. */
+export const CC3: Config = {
+  ...CC2,
+  version: "cc-3",
+  techs: {
+    ...CC2.techs,
+    mortar: { ...CC2.techs.mortar!, name: "Ballistics I" },
+    rounds: { ...CC2.techs.rounds!, name: "Ballistics II", needs: ["mortar"] },
+    burners: { ...CC2.techs.burners!, needs: ["drills"] },
+    plating: { ...CC2.techs.plating!, needs: ["treads"] },
+  },
+};
+
+/**
+ * Rules cc-4: the current experimental configuration (owner decisions after the second playtest). Longer matches, five more
+ * technologies, tougher Raiders that fight better side by side, and scrap from destroyed robots. Not final balance.
+ */
+export const RELEASE: Config = {
+  ...CC3,
+  version: "cc-4",
+  maxRounds: 25,
+  robots: { ...CC3.robots, raider: { ...CC3.robots.raider, hp: 15 } },
+  pack: 1,
+  salvage: 0.25,
+  techs: {
+    ...CC3.techs,
+    pack: { name: "Pack Tactics", cost: 40, blurb: "Raiders beside another of your Raiders do 1 more damage, on top of the usual bonus.", needs: ["rounds", "plating"] },
+    winter: { name: "Winter Gear", cost: 40, blurb: "Blizzards no longer slow your robots or shorten your Mortars' reach, and cold snaps cost you nothing.", needs: ["plating", "burners"] },
+    longrange: { name: "Ballistics III", cost: 45, blurb: "Mortars reach 1 tile further.", needs: ["rounds"] },
+    walls: { name: "Reinforced Walls", cost: 35, blurb: "Your headquarters and factories take 1 less damage.", needs: ["plating"] },
+    assembly: { name: "Rapid Assembly", cost: 45, blurb: "New orders finish 1 cycle sooner.", needs: ["burners"] },
+  },
 };

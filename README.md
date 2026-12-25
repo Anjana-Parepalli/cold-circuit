@@ -4,7 +4,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **Play it: https://dk8lykm3b87vq.cloudfront.net** (no account needed)
 
-> **Status, 25 December 2026: playable, waiting for its first human playtest.** Milestone M3b is built and deployed. All balance evidence so far comes from AI players.
+> **Status, 25 December 2026: playable, in its first human playtest.** The interface was reworked after the first feedback. All balance evidence so far comes from AI players.
 
 | Document | What it covers |
 |---|---|
@@ -14,19 +14,20 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses, methods and measured results |
 | [CLAUDE.md](CLAUDE.md) | The specification |
 
-## Three ways to play
+## Four ways to play
 
 | Mode | Who | Where the match runs |
 |---|---|---|
 | **Solo** | You against two or three rivals | In your browser. Enter a seed to play the same match again. |
 | **Hot seat** | Several people taking turns at one device; rivals can fill the other seats | In your browser |
 | **Online** | You against three rivals | On AWS. Nobody can look ahead, and the result joins the public records. |
+| **Spectator** | Nobody: AI factions fight each other while you watch, pause or step through | In your browser |
 
-You can reload or come back later in every mode: the start screen offers to continue.
+You can reload or come back later in every mode you play yourself: the start screen offers to continue.
 
 ## How the game works
 
-**Goal.** Destroy the rival headquarters (HQs), or outlast everyone. A faction is out when its HQ falls or when it has missed five fuel payments. If several are left after round 15, nobody wins.
+**Goal.** Destroy the rival headquarters (HQs), or outlast everyone. A faction is out when its HQ falls or when it has missed five fuel payments. If several are left after round 25, nobody wins.
 
 **Your turn.** Each faction takes **one action per turn**: move a robot, attack, order a robot, research, boost a Harvester, build or dismantle a factory, recycle a robot, or pass. When every surviving faction has acted, a *cycle* ends. Five cycles make a *round*, and rounds alternate between day and night.
 
@@ -40,13 +41,21 @@ You can reload or come back later in every mode: the start screen offers to cont
 | Robot | Role |
 |---|---|
 | Harvester | Extracts fuel and scrap, builds factories |
-| Raider | Fast, strong attacker at close range |
+| Raider | Fast, strong attacker at close range. Two side by side hit harder. |
 | Mortar | Artillery with a range of 2 to 5 tiles. Needs research. |
 | Bulwark | Tough; reduces damage to itself and its neighbours |
 
 **The map** is irregular: coastlines, mountains, lakes and narrow necks. Movement is in four directions, and every robot and building blocks the way, including your own. You can see everything except future weather.
 
 **Running out of fuel** is dangerous but not the end. Robots can still crawl one tile, income continues, and each paid cycle repairs one missed payment.
+
+**Destroying a robot** in an attack gives you a quarter of its scrap price.
+
+**Technology** is a tree of eleven that you climb from the top down. Three starters lead to three advanced ones (Ballistics I to II, Ice Treads to Plating, Deep Drills to Lean Burners), and those to five more. Pack Tactics and Winter Gear each join two branches.
+
+**Weather** is drawn at the start of each round. The bar at the top shows the chances for the next one. A blizzard slows robots; a cold snap costs fuel.
+
+**Rivals are open books.** Click a rival's robot, structure or name to see its reserves, orders and technology.
 
 "How to play" in the game lists every number.
 
@@ -57,8 +66,8 @@ You can reload or come back later in every mode: the start screen offers to cont
 | Status | Items |
 |---|---|
 | **Confirmed** | The rules above, factories, research, recycling, three or more factions, last faction standing as the only way to win |
-| **Current experiment, not final balance** | Rule set `cc-2`: all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
-| **Open** | Technology prerequisites, share of HQ kills, any tuning after the playtest |
+| **Current experiment, not final balance** | Rule set `cc-4`: 25 rounds, technologies, pack bonus, salvage, all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
+| **Open** | Share of HQ kills, any tuning after the playtest |
 
 ## Computational foundations
 
@@ -117,7 +126,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 75 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 85 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it
@@ -148,7 +157,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 
 ## Testing and experiments
 
-**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, hot-seat and online matches in Chrome, Firefox and WebKit, using every kind of action.
+**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, hot-seat and online matches and watched AI matches in Chrome, Firefox and WebKit, using every kind of action.
 
 | Finding (AI against AI) | Evidence |
 |---|---|
@@ -156,15 +165,18 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 | Moving fuel from home to contested ground cut the share of decided matches won by staying at home from 43% to 22% | X3 |
 | That average hides the map: staying at home does best on Caldera and almost never wins on The Crossing | X4, X5 |
 | Switching factories off changes 2% to 3% of matches, because the AI almost never builds one. Their value to people is unknown. | X5 |
+| Linking the technologies left match length and styles about the same, and made staying at home slightly weaker | X8 |
+| The latest rules (`cc-4`) make matches slightly shorter and move wins from the Engineer to the Tycoon, mostly through the new technologies | X9 |
+| The 25-round limit is never reached: rising upkeep ends every match by round 15 | X9 |
 | The secret randomness plays like the seeded one | K1 |
 | Only about 22% of eliminations come from destroying an HQ; the original target was 40% | X4, X5 |
 
 ## Limitations
 
-- **No person has played a full match yet.** Nothing here proves that the game is balanced or fun.
+- **Human feedback has only begun.** Nothing here proves that the game is balanced or fun.
 - Online play needs a connection for every action. Local play needs one only to load the page.
 - Local matches keep no secrets: whoever controls the device can look ahead. They never enter the records.
-- The AI looks one action ahead. It rarely builds factories or Bulwarks. Its code is public and mostly predictable.
+- The AI looks one action ahead. It rarely builds factories or Bulwarks, and pairs up Raiders only by accident. Its code is public and mostly predictable.
 - No load test, no alarms, no per-visitor rate limit.
 - Not tested in Safari itself (only its engine), on a physical phone or with a screen reader.
 

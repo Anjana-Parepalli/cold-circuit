@@ -1,6 +1,6 @@
 /** What the experiments measure, and how certain it is. Pure functions, tested on made-up rows. */
 import type { PolicyName } from "../ai/policy.ts";
-import { type Config, ROBOT_TYPES } from "../engine/config.ts";
+import { type Config, ROBOT_TYPES, TECH_IDS } from "../engine/config.ts";
 import { type MapName } from "../engine/maps.ts";
 import { type Chance } from "../engine/rng.ts";
 import { fleetSize, pending } from "../engine/state.ts";
@@ -13,6 +13,8 @@ export interface Row {
   firstAttack: number | null; firstOut: number | null;
   outs: { f: number; policy: string; cause: string; round: number; by: number | null }[];
   home: number; field: number; mix: Record<string, number>; built: Record<string, number>; factories: number; factoriesLost: number; techs: number;
+  /** Times each technology was researched, and robots destroyed in attacks. */
+  learned: Record<string, number>; robotsLost: number;
   /** Counted at the end of every cycle, for every faction still alive: how many counts, robots, the largest fleet, and counts at the cap including orders. */
   fleet: { n: number; robots: number; max: number; atCap: number };
   shortfalls: number; recoveries: number; fuelByRound: number[]; turns: number;
@@ -20,7 +22,7 @@ export interface Row {
 
 export function play(cfg: Config, chance: Chance, job: Job, seats: PolicyName[]): Row {
   const r: Row = { map: job.map, seed: job.seed, turn: job.turn, seats, result: "", winner: null, winnerPolicy: null, winnerOrder: null, rounds: 0, firstAttack: null, firstOut: null, outs: [], home: 0, field: 0,
-    mix: {}, built: {}, factories: 0, factoriesLost: 0, techs: 0, fleet: { n: 0, robots: 0, max: 0, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 0 };
+    mix: {}, built: {}, factories: 0, factoriesLost: 0, techs: 0, learned: {}, robotsLost: 0, fleet: { n: 0, robots: 0, max: 0, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 0 };
   let before: number[] | null = null;
   const starving = new Set<number>();
   const end = autoplay({ cfg, chance, map: job.map }, seats, (s, events, a) => {
@@ -31,10 +33,10 @@ export function play(cfg: Config, chance: Chance, job: Job, seats: PolicyName[])
     before = s.remaining;
     let cycleEnded = false;
     for (const e of events) {
-      if (e.k === "attack") { r.firstAttack ??= s.round; if (e.destroyed && e.target === "factory") r.factoriesLost++; }
+      if (e.k === "attack") { r.firstAttack ??= s.round; if (e.destroyed && e.target === "factory") r.factoriesLost++; if (e.destroyed && e.target !== "factory" && e.target !== "hq") r.robotsLost++; }
       if (e.k === "spawn") r.built[e.robot] = (r.built[e.robot] ?? 0) + 1;
       if (e.k === "construct") r.factories++;
-      if (e.k === "research") r.techs++;
+      if (e.k === "research") { r.techs++; r.learned[e.tech] = (r.learned[e.tech] ?? 0) + 1; }
       if (e.k === "eliminated") { const o = s.factions[e.f].out!; r.firstOut ??= o.round; starving.delete(e.f); r.outs.push({ f: e.f, policy: seats[e.f], cause: e.cause, round: o.round, by: e.by }); }
       if (e.k === "economy") {
         cycleEnded = true;
@@ -114,6 +116,7 @@ export const STATS = {
   recoveriesPerMatch: (rows) => mean(rows.map((r) => r.recoveries)),
   factoriesPerMatch: (rows) => mean(rows.map((r) => r.factories)),
   matchesWithFactoryPct: (rows) => share(rows.filter((r) => r.factories > 0).length, rows.length),
+  robotsLostPerMatch: (rows) => mean(rows.map((r) => r.robotsLost)),
   techsPerMatch: (rows) => mean(rows.map((r) => r.techs)),
   robotsBuiltPerMatch: (rows) => mean(rows.map((r) => ROBOT_TYPES.reduce((n, t) => n + (r.built[t] ?? 0), 0))),
 } satisfies Record<string, Statistic>;
@@ -136,6 +139,7 @@ export function summarise(rows: Row[], cfg: Pick<Config, "maxRounds">) {
     winPctBySeat: Array.from({ length: seats }, (_, i) => r1(seatRate("winner", i)(rows))), winPctByOrder: Array.from({ length: seats }, (_, i) => r1(seatRate("winnerOrder", i)(rows))),
     winPctOfDecided: Object.fromEntries(policies.map((p) => [p, r1(winRate(p, "decided")(rows))])), winPctOfAll: Object.fromEntries(policies.map((p) => [p, r1(winRate(p, "all")(rows))])),
     builtPerMatch: Object.fromEntries(ROBOT_TYPES.map((t) => [t, r1(mean(rows.map((r) => r.built[t] ?? 0)))])),
+    learnedPerMatch: Object.fromEntries(TECH_IDS.map((t) => [t, r1(mean(rows.map((r) => r.learned[t] ?? 0)))])),
     actionPct: Object.fromEntries(Object.entries(mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, r1(share(v, turns))])),
     // Only matches still running are averaged, so late rounds describe the survivors. `n` says how many there were.
     fuelByRound: Array.from({ length: cfg.maxRounds - 1 }, (_, i) => { const v = rows.flatMap((r) => (r.fuelByRound[i] === undefined ? [] : [r.fuelByRound[i]])); return { round: i + 2, n: v.length, mean: r1(mean(v)) }; }),
