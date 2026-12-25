@@ -18,7 +18,17 @@ import { median, quantile } from "./metrics.ts";
 const [site, api, table] = process.argv.slice(2), base = site.replace(/\/$/, "");
 const checks: { name: string; ok: boolean; got?: unknown }[] = [], times: Record<string, number[]> = {};
 const check = (name: string, ok: boolean, got?: unknown) => { checks.push(ok ? { name, ok } : { name, ok, got }); console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` ${JSON.stringify(got)?.slice(0, 300)}`}`); };
-async function call(kind: string, method: string, path: string, body?: unknown, token?: string, origin = base) {
+let limited = 0;
+/** Waits and repeats when the API's rate limit is hit, as the page does. */
+async function call(...args: Parameters<typeof send>): ReturnType<typeof send> {
+  for (let i = 0; ; i++) {
+    const r = await send(...args);
+    if (r.status !== 429 || i === 5) return r;
+    limited++; times[args[0]].pop();
+    await new Promise((ok) => setTimeout(ok, 400 * 2 ** i + Math.random() * 300));
+  }
+}
+async function send(kind: string, method: string, path: string, body?: unknown, token?: string, origin = base) {
   const t = performance.now(), r = await fetch(origin + path, { method, headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(token ? { "x-match-token": token } : {}) }, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) }), text = await r.text();
   (times[kind] ??= []).push(performance.now() - t);
   let json: any = null; try { json = JSON.parse(text); } catch { /* an HTML page */ }
@@ -65,14 +75,15 @@ if (table) {
   const s: Session = { id, setup: { ...t.setup, v: "selftest" }, key: key.toString("hex"), tokenHash: "", status: "active", rev: rev - 1, actions: t.actions.slice(0, -1), state: t.state, report: null, verified: null, createdAt: at, updatedAt: at, expires: Math.floor(Date.now() / 1000) + 3600 };
   const base = (await store.records("selftest")).totals.matches, done: Session = { ...s, status: "finished", rev, actions: t.actions, report: checked.report, verified: checked.ok };
   await store.create(s);
-  const wins = await Promise.all(Array.from({ length: 5 }, () => store.finish(done))), later = await store.finish(done), kept = await store.load(id), now = await store.records("selftest");
+  const close = async () => { for (let i = 0; i < 3; i++) if (await store.finish(done)) return true; return false; }, wins = await Promise.all(Array.from({ length: 5 }, close)), later = await store.finish(done), kept = await store.load(id), now = await store.records("selftest");
   check("database: five closings at once record the match once", checked.ok && wins.filter(Boolean).length === 1 && !later && now.totals.matches === base + 1, { wins, later, totals: now.totals });
   check("database: the stored match passes its audit again", JSON.stringify(kept!.state) === JSON.stringify(t.state) && audit({ setup: t.setup, state: kept!.state, actions: kept!.actions }, keyed(Buffer.from(kept!.key, "hex"))).ok);
   check("database: a second match cannot take the same id", await store.create(s).then(() => false, () => true));
 }
 const latency = Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { n: v.length, medianMs: Math.round(median(v)!), p95Ms: Math.round(quantile(v, 0.95)!), maxMs: Math.round(Math.max(...v)) }]));
 console.table(latency);
-const out = { at: new Date().toISOString(), site: base, checks, latency };
+if (limited) console.log(`${limited} requests were repeated after hitting the rate limit`);
+const out = { at: new Date().toISOString(), site: base, checks, latency, repeatedAfterRateLimit: limited };
 writeFileSync(`benchmarks/results/e12b-live-${out.at.replace(/[-:]|\.\d+/g, "")}.json`, JSON.stringify(out, null, 1), { flag: "wx" });
 console.log(`${checks.filter((c) => c.ok).length} of ${checks.length} checks passed`);
 process.exitCode = checks.every((c) => c.ok) ? 0 : 1;

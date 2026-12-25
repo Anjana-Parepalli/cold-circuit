@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import { ConditionalCheckFailedException, TransactionCanceledException, TransactionConflictException } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { createHandler } from "../cloud/handler.ts";
 import { keyed } from "../cloud/keyed.ts";
 import { memoryStore } from "../cloud/memory.ts";
-import type { Session, Store } from "../cloud/store.ts";
+import { type Session, type Store, dynamoStore } from "../cloud/store.ts";
 import { MAP_NAMES } from "../engine/maps.ts";
 import { type Action, active } from "../engine/state.ts";
 import { aiAction } from "../match/match.ts";
@@ -193,4 +194,21 @@ test("rivals never wait for the player: every reply ends at the player's turn or
     assert.equal(active(view), me);
     assert.equal(r.body.frames[0].f, me);
   }
+});
+
+test("the database store reports lost races and conflicts as \"look again\", and passes real faults on", async () => {
+  const memory = memoryStore(), m = await api(memory).start(), s: Session = JSON.parse(memory.sessions.get(m.id)!), about = { message: "", $metadata: {} };
+  const report = { result: null, rounds: 1, turns: 1, course: [], seats: s.setup.seats.map((seat) => ({ seat, outcome: "defeat", out: null, researched: [] })) } as unknown as Session["report"];
+  const failing = (error: Error) => dynamoStore("t", { send: async () => { throw error; } } as never), cancelled = (Code: string) => new TransactionCanceledException({ ...about, CancellationReasons: [{ Code: "None" }, { Code }] });
+  for (const e of [new ConditionalCheckFailedException(about), new TransactionConflictException(about)]) assert.equal(await failing(e).save(s), false);
+  for (const code of ["ConditionalCheckFailed", "TransactionConflict"]) assert.equal(await failing(cancelled(code)).finish({ ...s, report, verified: true }), false);
+  await assert.rejects(failing(new Error("down")).save(s), /down/);
+  await assert.rejects(failing(cancelled("ValidationError")).finish({ ...s, report, verified: true }));
+});
+
+test("a closing that meets a conflict is tried again and recorded once", async () => {
+  const store = memoryStore(); let conflicts = 2;
+  const a = api({ ...store, finish: async (s) => (conflicts-- > 0 ? false : store.finish(s)) }), m = await a.start("shards"), { last } = await playOut(a, m);
+  assert.equal(last.body.verified, true);
+  assert.equal(store.matches.size, 1);
 });

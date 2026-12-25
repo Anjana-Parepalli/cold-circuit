@@ -1,4 +1,4 @@
-import { ConditionalCheckFailedException, DynamoDBClient, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
+import { ConditionalCheckFailedException, DynamoDBClient, TransactionCanceledException, TransactionConflictException } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import type { MapName } from "../engine/maps.ts";
 import type { Action, GameState } from "../engine/state.ts";
@@ -34,7 +34,7 @@ export type Totals = Record<(typeof TOTALS)[number], number>;
 export interface Store {
   create(s: Session): Promise<void>;
   load(id: string): Promise<Session | null>;
-  /** Saves the next revision. False when another request got there first, in which case nothing was written. */
+  /** Saves the next revision. False when another request was first or is busy with the same item. Then nothing was written: load again. */
   save(s: Session): Promise<boolean>;
   /** Closes the session and, only if it was verified, adds its record and statistics in the same transaction. */
   finish(s: Session): Promise<boolean>;
@@ -68,7 +68,7 @@ export function dynamoStore(TableName: string, db = DynamoDBDocumentClient.from(
   });
   const save = async (s: Session) => {
     try { await db.send(new UpdateCommand(advance(s))); return true; } catch (e) {
-      if (e instanceof ConditionalCheckFailedException) return false;
+      if (e instanceof ConditionalCheckFailedException || e instanceof TransactionConflictException) return false;
       throw e;
     }
   };
@@ -110,7 +110,8 @@ export function dynamoStore(TableName: string, db = DynamoDBDocumentClient.from(
         }));
         return true;
       } catch (e) {
-        if (e instanceof TransactionCanceledException && e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed")) return false;
+        // A conflict means another transaction holds one of these items right now: this match's own closing, or the shared totals.
+        if (e instanceof TransactionCanceledException && e.CancellationReasons?.some((r) => r.Code === "ConditionalCheckFailed" || r.Code === "TransactionConflict")) return false;
         throw e;
       }
     },
