@@ -1,163 +1,63 @@
-# Cold Circuit — Project Specification and Development Instructions
+# Cold Circuit — Owner-approved specification and development instructions
 
-## 1. Mission and context
+Updated 25 December 2026, following the M0–M2 retrospective review. This file supersedes conflicting earlier instructions, particularly any permission to proceed continuously. Repository: https://github.com/Anjana-Parepalli/cold-circuit. Reference workflow: https://github.com/Anjana-Parepalli/frost-and-foundry.
 
-Cold Circuit is a browser-based, turn-based robotic survival strategy game set in a winter wasteland. Competing factions command specialized robots, extract finite scrap and fuel, manufacture units, research technologies and fight to remain the last faction alive as environmental pressure increases. The game should be enjoyable independently of its educational value; players learn resource allocation, spatial strategy and trade-offs through play.
+## 1. Mission and governance
 
-This is a solo AWS Winter League 2026 submission due December 25, 2026, at 11:59 PM IST (deadline confirmed by the project owner). Deliver a playable AWS-hosted web application and technical article; reserve time for submission and community requirements. No video is planned. The full project vision extends beyond the hackathon.
+Build an enjoyable top-down turn-based robotic survival strategy game in a winter wasteland. Players learn spatial strategy, resource allocation and economic trade-offs through play. AWS Winter League deadline: 25 December 2026, 23:59 IST. Judging emphasizes creativity, meaningful AWS integration, functionality and documentation. Deliver a playable public URL and technical article; owner handles publication and submission. No video required per owner. Earlier challenge eligibility remains unverified.
 
-Reference methodology: https://github.com/Anjana-Parepalli/frost-and-foundry — particularly CLAUDE.md, DEVELOPMENT.md and EXPERIMENTS.md. Reuse engineering principles, not necessarily source code.
+The owner controls requirements, mechanics, architecture, high-level design and milestone authorization. ChatGPT assists with review; Claude Code implements approved decisions and provides evidence. Follow the Frost & Foundry workflow: requirements, workload estimation, architecture, system design, implementation, testing/experimentation, deployment, validation, presentation and submission, with feedback loops.
 
-## 2. Sources of truth and workflow
+**Mandatory gates:** implement only the explicitly authorized milestone or subtask. At completion update DEVELOPMENT.md and EXPERIMENTS.md (record no new experiments if applicable), report actual tests, limitations, decisions, PR and exact commit, then STOP. Never start the next milestone, merge a PR, publish or deploy without explicit authorization. Suggestions for new mechanics, parameter changes, AI behavior changes or architectural changes must remain proposals until approved, even if experiments suggest improvements. Small reversible implementation details within approved design may be decided and documented. Do not silently change this file; only the owner approves edits. Deadline pressure does not waive these rules.
 
-- This CLAUDE.md is the initial project specification and persistent development instruction. Do not silently reinterpret confirmed rules.
-- DEVELOPMENT.md is the implementation handoff and decision record. Create it and update it after every milestone with progress, decisions and rationale, assumptions, limitations, actual test results, outstanding questions and next steps.
-- EXPERIMENTS.md records experimental hypotheses, methods, configurations, seeds, measured results, interpretation and limitations. Preserve machine-readable results under benchmarks/results/ without overwriting previous runs. Link from DEVELOPMENT.md rather than duplicating results.
-- Follow the owner's engineering pipeline: problem understanding; research and ideation; requirements engineering; workload and resource estimation; system architecture; system design; implementation; testing and experimentation; deployment; final validation; presentation; submission. Iterate when evidence warrants it.
-- Requirements and preliminary workload estimation are complete. The owner authorizes architecture, system design and implementation through the hackathon release, subject to the decisions and checkpoints below. Do not wait for routine approval between milestones.
-- Keep planning proportionate to the deadline. Maintain an executable, testable repository between milestones. Ask about ambiguities that materially change rules, correctness or architectural boundaries; make small reversible implementation decisions independently and record them.
+## 2. Current state and sources of truth
 
-## 3. Confirmed functional requirements
+Read DEVELOPMENT.md, EXPERIMENTS.md, docs/ARCHITECTURE.md, docs/SYSTEM_DESIGN.md and README.md, and inspect actual source. PR #1 (milestone-1-2-headless-engine) was open at cfb177d544d51090311fb82737868c21c455df4f at review; verify current HEAD. Preserve existing work and raw results. M0–M2 implemented; 42 tests reported passing; backend live, placeholder page only. M3 not implemented. M4 rules partly exist. AWS login issue resolved; do not revisit unless a new failure occurs. Do not merge PR #1 automatically. Keep reviewable commits and preserve experiment revisions.
 
-### World and movement
+## 3. Confirmed game requirements
 
-- Render a 2D top-down map composed of square tiles; the playable footprint need not be square or rectangular. Use impassable boundary tiles or an explicit playable mask to support irregular shapes; no isometric view. Terrain must be visually distinguishable. Mountains and water are impassable and may shape or split map topology. Other terrain types and mechanical elevation effects are not yet specified.
-- Movement adjacency is four-directional. A robot may traverse multiple tiles in one move, bounded by its mobility and applicable technology modifiers.
-- At most one robot OR structure may occupy a tile. All occupied tiles block movement and traversal, regardless of faction or entity type. A moving robot may leave its own starting tile but may never pass through another entity. An extractor occupies its resource tile; it must move or be destroyed before another extractor can occupy it.
-- Map dimensions are experimental variables, not fixed requirements. The map should support meaningful maneuvering without excessive travel time.
-- Perfect information initially: all gameplay-relevant current map information is visible. Future stochastic outcomes are not revealed. Fog of war is a future extension.
+- Square tiles, irregular playable footprints, top-down 2D. Water, mountain and void impassable. Four-directional movement, uniform tile cost initially. At most one robot or structure per tile; all entities block actual traversal regardless of faction. Extractor occupies its deposit. BFS for legal reachability; long-term AI route estimates may assume movable blockers clear but execution must remain legal.
+- At least three factions, four default (one human, three AI). One action per faction turn; movement and attack separate. One cycle is one turn opportunity per surviving faction; five cycles per round. Seeded fixed starting order, skip eliminated factions. Current world information visible; future randomness must not be disclosed to clients in public play. Fog of war later.
+- Shared faction fuel/scrap; finite deposits; passive income and automatic extraction once per cycle. Boost extraction consumes one action. Timed HQ/factory manufacturing; eligible Harvester constructs factories using scrap; factory cap, destruction and owner dismantling. Robot cap includes pending orders. Research instantaneous, one action, scrap only. Distinct robot roles: Harvester, Raider, Mortar, Bulwark. Mortar unlocked by research; Bulwark available initially. Deterministic combat, Manhattan range, no line of sight initially.
+- HQ destruction eliminates faction and transfers half its reserves rounded down; starvation eliminates without loot. Last surviving faction wins; simultaneous elimination or round limit gives stalemate. Increasing environmental pressure and contested deposits should discourage purely defensive play. Zero fuel is recoverable, not instant defeat.
+- Approved recycling: spend one action to remove an owned robot, recover half its scrap price rounded down, reduce ongoing upkeep. No new mechanics without owner approval.
 
-### Factions, turns and time
+## 4. Experimental baseline and approved decisions
 
-- At least three factions per match, including a human-controlled faction and AI opponents for the initial playable release. Future online multiplayer is intended.
-- Each faction has a headquarters, fleet, shared scrap and fuel reserves, technologies and factories.
-- Each faction may perform one active action per turn. Movement and attack are separate actions. Inspection and selection do not consume turns.
-- A cycle is one turn opportunity for each surviving faction; five completed cycles constitute a round. Day/night toggles at each round boundary. Starting faction order is randomized using an explicit seed.
-- Passive processes do not consume active actions. Extraction occurs once per completed cycle. Exact ordering of passive processes and handling of eliminations mid-cycle must be specified before implementation.
-- Stochastic environmental events affect gameplay; certain events are more likely at night. Resource constraints tighten as rounds progress, encouraging active competition rather than indefinite defense.
+D1: adopt cc-2 for the next experimental configuration, not final balance: home fuel 40, contested fuel 160, HQ HP 50. Preserve cc-1 and historical results. D2 recycling approved. D3 client knowledge of secret random seed rejected (see section 5). D4 fix duplicate records and input validation. D5 M3 includes research and recycling; factories may wait until M4 only if disabled consistently for human and AI in M3. D6 React/SVG frontend design approved subject to revised trust boundary. D11 local/remote match-session abstraction approved. Scoring formula, technology prerequisites and further tuning remain pending; do not present provisional scoring as approved.
 
-### Economy and production
+Use documented M2 semantics as experimental baseline: 15x15 backing grid, cap 8 robots, cap 2 factories, 15 rounds; initial 40 fuel/40 scrap, passive 3 fuel/2 scrap per cycle; extraction 4, boost +2 next fuel extraction, no stacking, movement cancels boost; move/attack cost 1 fuel. Upkeep 1 + robots + floor(completed rounds/2) + night 1 + Cold Snap 2 - Burners 1, minimum 1. At zero fuel one free step, no attacks; unpaid upkeep pauses production and increments starvation; paid upkeep decreases counter by one; elimination at 5. Income/extraction precedes upkeep, then production, simultaneous starvation checks, victory and round transition. No unused weather draw after termination. Factory 25 HP, 50 scrap; one order per site, paid upfront, ordering cycle counts, spawn on first free adjacent tile N/E/S/W or wait; destroyed site loses order. Preserve documented robot stats, damage/shielding, technology costs and weather odds in config.ts and SYSTEM_DESIGN.md; do not silently retune. First round clear; day Blizzard 15%, Cold Snap 10%; night 30%, 25%. Document any remaining unapproved interpretations for review.
 
-- Scrap and fuel are stored per faction, not per robot. Both have finite map deposits. Factions receive passive resource income; exact sources, rates and timing beyond extraction remain configurable/design decisions.
-- Extractors automatically collect resources while occupying eligible deposits. A player may spend one action to boost an extractor's fuel yield slightly; extraction must respect remaining deposit reserves.
-- Headquarters and factories manufacture robots. Factory production takes a finite number of turns depending on robot type; it is not instantaneous. HQ production timing, production clock semantics and queue behavior require clarification.
-- Factory construction requires an eligible robot and scrap. A faction has a factory cap. Factories can be destroyed by opponents or dismantled by their owner in one action, allowing relocation through rebuilding.
-- A robot cap per faction is required; determine its value experimentally. Define whether queued robots reserve capacity before implementing production.
-- Running out of fuel is dangerous but not immediate elimination. A faction must have a meaningful opportunity to recover over several turns. Sustained starvation may eliminate it. Exact grace period, recovery rules and upkeep timing require design and experiments.
+## 5. Architecture correction — mandatory design checkpoint before M3 implementation
 
-### Robots, combat and technology
+TypeScript remains approved: one portable rules implementation for browser/local play, Node experiments and Lambda. W0 established both Python and JS were fast enough; portability, not speed alone, motivated selection. Engine remains plain data/functions independent of UI, Node and AWS. Preserve deterministic transitions, seeded independent streams, public observation and shared validation.
 
-- Robots have differentiated roles, capabilities and limitations. Intended roles include resource extraction, artillery and shielding; exact roster and statistics are experimental variables.
-- Combat damage is deterministic initially, based on robot type, technology, distance and relevant defensive effects. Small stochastic modifiers may be introduced later.
-- Attack distance uses Manhattan distance. Artillery robots exist. No line-of-sight checks initially.
-- Technology research is instantaneous, consuming one active action. Technologies unlock robot designs and improve mobility, extraction, attack, defense or fuel efficiency. Costs, prerequisites and modifiers require design and tuning.
-- Future customization may include colors, modular components and mechanical degrees of freedom; do not implement speculative functionality for the deadline.
+Owner explicitly rejects client-side knowledge of the random seed. The current client-side deterministic replay architecture cannot satisfy this security requirement: hiding RNG in observe(), obfuscation or a server-issued seed sent to the browser does not solve it. Do not implement that design as if approved. Public gameplay must not receive a seed or RNG state from which future weather/AI randomness can be reconstructed. A fully offline simulation cannot guarantee secrecy against its device owner; local/hot-seat mode may remain a future explicitly approved untrusted mode, never claim equivalent secrecy or ranked integrity.
 
-### Match termination
+**Immediate authorized task (M3a, design only):** propose a minimal server-authoritative single-player session design using the existing TypeScript engine and AWS infrastructure. Compare with a hybrid server-supplied randomness design, explaining integrity, replay, network latency, persistence, cost and deadline trade-offs. Recommend one, with clear Mermaid architecture, component and sequence diagrams, state ownership and trust boundaries, API contracts, session identity/authorization, revision/conditional writes, retries/idempotency, AI turn orchestration, resume and termination. Keep secret seed and future random state server-side; send only current public observation and resolved events. Separate public map data from secret random streams; never leak secrets in logs, payloads or public replays. Explain how completed matches can be independently verified from server-held seed/action history and how existing records/versioning are migrated. Do not assume online multiplayer is authorized. Show how the same MatchSession boundary supports future local and remote implementations without duplicating rules. Estimate workload using E11/E12a and distinguish measurements from estimates. Update architecture/design docs with proposal clearly marked, then STOP for owner approval. Do not implement session backend or frontend until this checkpoint is approved.
 
-- Destroying an HQ eliminates its faction. The victorious attacker receives a configurable fraction of the defeated faction's reserves.
-- Sustained resource starvation can also eliminate a faction. The last surviving faction wins.
-- A configurable maximum round count terminates unresolved matches as stalemates. Define simultaneous elimination handling and defeated entity cleanup before implementation.
-- Through experiments and human playtesting, tune the economy so that exclusively defensive play eventually becomes unsustainable. Do not assume that increasing upkeep alone guarantees aggression.
+## 6. Approved corrective work and subsequent M3 scope
 
-## 4. Non-functional requirements and engineering principles
+D4 authorizes the defect fix in source, not an automatic deployment. After M3a review (or separate explicit authorization), inspect match/replay.ts and cloud handler/store: parseReplay currently casts raw action objects, permitting unknown fields and unstable hash identity. Validate discriminated action schemas and types/ranges, reject unknown action types and unexpected fields or canonicalize known fields consistently; never persist arbitrary text. Hash canonical semantic identity, not raw JSON order. Test reordered fields, extra fields, malformed values, illegal actions, incomplete/overlong replays, repeated/concurrent submissions and atomic statistics. Ensure session-based records also deduplicate by authoritative match identity. Report existing-record migration implications; no destructive cleanup without approval. Redeploy only at an approved gate.
 
-- Maintain one authoritative implementation of rules, action validation and state transitions. Human and AI factions obey identical rules and information constraints.
-- Separate game simulation, AI policy, presentation, application/API and infrastructure. The engine must run headlessly without browser or AWS dependencies.
-- Make randomness explicit and seeded; identical initial configuration, seed and action sequence should reproduce the same outcome. Preserve random state when saving games if persistence is implemented.
-- Invalid actions must not mutate state, consume a turn or advance randomness.
-- Keep gameplay parameters configurable and robot/technology definitions data-driven where practical. Prefer simple composition to deep inheritance. Avoid speculative abstractions.
-- Support automated experiments, correctness tests, regression tests and future authoritative multiplayer without implementing multiplayer now.
-- Optimize based on measured bottlenecks. Use a portable TypeScript engine shared by browser gameplay, Node.js experiments and AWS Lambda verification. W0 supports either Python or Node for interactive performance; TypeScript is selected for portability and delivery risk, not a universal speed claim. Defer C++ and Rust unless real profiling warrants reconsideration.
-- Browser UI should clearly communicate selected unit, legal movement and attack ranges, action costs, resources, fuel pressure, production progress, current faction, round, day/night, environmental events and match outcome. Visual polish must not compromise readability.
+M3b (await M3a approval): implement approved session design and React/SVG browser vertical slice. One controller/session boundary; UI submits actions and receives public state/events, never owns authoritative remote state. Local session can call shared engine; remote session uses async API. Keep rules out of UI; expose legal moves/targets, costs, fuel forecast, production progress, tech tree, day/night, weather, turn order, log and clear outcomes. Animations separate from simulation; skip safely. Include move, attack, boost, HQ build, research, recycle, pass. If factories deferred, disable construct/dismantle and related AI choices at shared rules/config level, version the configuration and document the experimental impact. Do not change AI weights or tech prerequisites without approval. Test full browser match, invalid clicks, repeated input, network failure/retry, resume, accessibility and Firefox/Chrome/Safari where available. Do not promise offline public play under server authority.
 
-## 5. Proposed design defaults (not confirmed requirements)
+M4 (not authorized): factories, balance and polish after owner playtest; propose changes with evidence. M5 (not authorized): deployment, load/smoke tests, final documentation and article. Protect submission time; propose scope cuts rather than making them. Meaningful AWS integration should follow real needs: trusted state/verification, persistence and statistics, not service count.
 
-- Use BFS for uniform-cost movement reachability, bounded Dijkstra if weighted terrain is introduced, and A* or BFS for distant AI routing as appropriate.
-- Generate seeded maps and validate HQ connectivity and resource access; initially require HQs to share a traversable component to avoid unreachable opponents. Consider curated maps as a deadline fallback.
-- Use finite deposits, increasing upkeep and contested resources to create pressure. A proposed starvation model tracks consecutive upkeep shortfalls, allows passive income/extraction during crisis and provides a recovery route. Test for reset loopholes and unavoidable collapse.
-- Resolve passive economy once per completed cycle to avoid scaling resource generation with faction count. Establish explicit ordering for extraction, production, upkeep, environmental events, elimination and victory checks.
-- Initial AI: utility-based legal action selection, with random, defensive, economic and aggressive policies as experimental baselines. No LLM required. Use shared rules and public observations. Keep policy interfaces independent of the engine.
-- Model technology prerequisites as a DAG if needed. Keep robot definitions, runtime instances and modifiers distinct.
-- Consider an explicit observation function so later fog of war does not require rewriting the engine. Do not expose hidden future RNG state to clients or AI.
-- Suggested action set: move, attack, boost extraction, manufacture, construct factory, dismantle factory, research, pass; repair is optional and not yet specified.
+## 7. Experimental integrity — mandatory protocol
 
-## 6. Open decisions requiring resolution
+X1/X2 are historical exploratory evidence, not exactly reproducible because AI revisions were uncommitted. X3/X4 reproduced 290/290 sampled matches per report. Do not overwrite history. Append explicit corrections to EXPERIMENTS.md: X1 revision discrepancy (R6), mixed-AI comparison (R4), and AI-policy confounding (R7). Controlled X3 comparison 42.9% to 21.7% defensive win rate at HQ 50 is stronger than cross-version 43.8% to 25.2%; distinguish fresh-seed X4 confirmation. No claims of human balance before playtesting.
 
-Before implementing affected mechanics, establish: terrain movement costs; attack damage and shielding formulas; HQ and factory health; starting units/resources; passive income and upkeep rules; fuel action costs and recovery; extraction boost amount; resource exhaustion behavior; factory construction range and eligible robot; HQ production duration; whether production advances per owner turn or cycle; queue capacity, spawn location and blocked-spawn behavior; whether production costs are paid at initiation; robot cap accounting; technology costs/prerequisites; loot rounding and starvation elimination cleanup; round transition/event ordering; simultaneous elimination; and whether the maximum-round boundary resolves passive effects before declaring a stalemate.
+Before every substantive run: preregister question, hypothesis, independent/dependent variables, controls, sample size, seed sets, metrics, denominators, stopping rule and acceptance criteria. Commit all relevant code/config/AI/runner changes first; require clean tracked and relevant untracked inputs; capture full SHA, lockfile/runtime, OS/hardware, worker count, exact command, config and policy version, seed/map/seat assignments and raw outputs. Fail fast on dirty inputs rather than merely labeling them. Verify HEAD and inputs unchanged at end. Preserve immutable timestamped results, including failed runs; record deviations and negative findings. Use paired seeds, rotated seats, held-out confirmation seeds, and avoid tuning on confirmation sets. Report effect sizes and uncertainty (cluster by seed for rotated matches), not just means. Distinguish exploratory from confirmatory runs.
 
-Numerical parameters are tunable hypotheses, not permanent rules. Do not block initial development on exhaustive balancing; use clearly recorded provisional values after agreement on semantics.
+Audit experiments/run.ts before new balance claims: worker exit currently resolves without checking exit code or expected job count; require successful exits, exact unique job coverage, no missing/duplicate rows. Check zero-denominator/empty rows, firstAttack=0 sentinel bias, median definition, hard-coded 15-round summaries, per-policy denominators conditional on decisive matches versus unconditional win rates, and fleet cap metric weighting. Audit seed-to-map coupling (seed modulo map count), stratify maps and report per-map uncertainty. Add tests with synthetic rows and failure cases. These are review findings/proposed methodology fixes, not authorization to rewrite unrelated code; include plan in M3a handoff and obtain approval before changes beyond D4.
 
-## 7. Experimentation-driven design
+Prioritize map connectivity/fairness, economy/recovery, anti-turtling, siege pacing, fleet cap, AI competence, browser performance and cloud workload. Keep AI fixed when comparing rule parameters; keep rules fixed when comparing policies. Bulwark/factory low usage is confounded by heuristic weights; do not infer uselessness. Test emergency free-movement exploit. Preserve AI utility policy (no LLM, no learning, no explicit game-tree search) and independent seeded streams. Report limitations of danger approximation and shared routes. No extensive sweeps before first human playtest without owner approval.
 
-Preregister questions and hypotheses before running experiments. Use paired seeds, rotate starting positions, distinguish tuning and evaluation seeds, record actual results and variability. Never fabricate measurements. AI tournament results describe tested policies, not proof of human balance. Human playtesting is required.
+## 8. Handoff and acceptance
 
-| ID | Question | Variables | Measurements |
-|---|---|---|---|
-| E01 | Map size and pacing | Dimensions, mobility | First encounter, match length |
-| E02 | Map fairness | Terrain, deposit placement | Connectivity, resource access, positional win rates |
-| E03 | Fuel scarcity and recovery | Income, upkeep, action costs, grace period | Fuel trajectories, starvation and recovery rates |
-| E04 | Anti-turtling | Environmental pressure, deposit depletion | Defensive survival, stalemates, combat frequency |
-| E05 | Action economy and robot cap | Fleet cap, passive capabilities | Unit utilization, composition, win rates |
-| E06 | Factory value | Factory cap, cost, production duration | Usage, production, strategic outcomes |
-| E07 | Robot differentiation | Stats, costs, roles | Composition, effectiveness, dominant strategies |
-| E08 | Technology choices | Costs, modifiers | Adoption, timing, outcomes |
-| E09 | Environmental effects | Event probabilities, severity | Match duration, outcome variability |
-| E10 | AI competence | Policy and decision budget | Paired tournaments, decision latency |
-| E11 | Engine performance | Map size, factions, fleet size | Transitions/sec, action generation, pathfinding, AI, serialization |
-| E12 | Cloud workload | Concurrent matches, action frequency | Latency, memory, throughput, estimated cost |
+At each gate update DEVELOPMENT.md with status, decisions, discrepancies, tests, risks, exact commit and next proposed work. EXPERIMENTS.md records actual methodology/results/corrections; docs/ARCHITECTURE.md and docs/SYSTEM_DESIGN.md contain source-grounded schematics, interfaces and trust boundaries; README.md accurately distinguishes built, proposed and live. Never claim deployment or tests that did not occur. Keep PR reviewable; no merge without owner approval.
 
-Prioritize E01–E05 and correctness tests. Use small smoke runs first; expand experiments only where results can inform decisions within the deadline.
+Release acceptance: complete human match against at least two AI factions, consistent capabilities, understandable actions/economy, clear victory/defeat/stalemate, secure future randomness in public mode, validated AWS persistence, no duplicate records, actual browser playtest and live URL verification. Article should explain computational problem (finite-horizon stochastic multi-agent sequential decisions), BFS, constrained procedural generation, utility AI, deterministic replay, experiments and AWS trade-offs honestly. Owner publishes and submits.
 
-## 8. Testing and acceptance
-
-Test legal/illegal actions, occupancy, movement around impassable terrain, Manhattan attack range, deterministic damage, resource conservation, finite extraction, production timing and caps, factory destruction, technology prerequisites, turn/cycle/round progression, seeded events, starvation recovery, HQ elimination/loot, stalemate and replay reproducibility. Test at least three factions, including elimination mid-cycle. Do not weaken tests to accommodate incorrect behavior. Report failures and untested behavior.
-
-Release acceptance: a browser user can start and finish a match against at least two AI factions, understand available actions and economic consequences, and receive an unambiguous victory/defeat/stalemate outcome. Verify deployed links and actual AWS integration. Any omitted requirements must be explicitly documented, not silently removed.
-
-## 9. Deadline priorities and milestones (proposed)
-
-P0: complete playable vertical slice with timed HQ manufacturing and robot cap, terrain, HQs, at least three factions, movement, combat, extractors, scrap/fuel, AI, day/night, escalating pressure, starvation and termination; headless tests, browser UI and AWS deployment.
-P1: additional factories with timed production, additional specialized robots, technology, AI personalities and gameplay polish. These are part of the project vision; prioritization is not permission to delete confirmed requirements. If time runs short, obtain owner approval for release omissions.
-P2: fog of war, online multiplayer, modular robot customization, advanced search and large-scale simulation.
-
-Suggested milestones: M0 requirements/workload/architecture/design; M1 headless core; M2 economy/environment/AI and experiments; M3 browser vertical slice; M4 production/technology/refinement; M5 deployment, final validation and technical article. Reassess remaining time at each milestone and protect submission time. Do not add features at the expense of a working release.
-
-## 10. Approved implementation direction and baseline (2026-12-25)
-
-GO AHEAD. Read the existing DEVELOPMENT.md and EXPERIMENTS.md, preserve W0 and its raw results, and proceed with M0 architecture/design followed by implementation. The following supersedes conflicting earlier proposals. Numerical values remain experimental baselines, not immutable requirements.
-
-### Architecture
-
-- Use a single portable TypeScript rules engine, independent of browser, Node-specific APIs and AWS. Browser runs gameplay and AI locally; Node runs headless experiments. Keep the engine suitable for future server-authoritative multiplayer.
-- Deploy the browser application via S3 and CloudFront. Use API Gateway, Lambda and DynamoDB for verified match records and statistics; a public leaderboard is optional. Keep gameplay functional if the recording API fails.
-- Verify submitted matches by replaying the versioned configuration, seed and human actions, recomputing AI decisions and outcomes server-side. Do not trust client-reported scores, arbitrary configs or AI actions. Bound replay workload and payload size; validate inputs. Verification establishes legal reproducibility, not human-only play or resistance to seed shopping.
-- Draw concise system architecture and system design diagrams before coding. Document boundaries, state, action contracts, replay format and deployment plan in DEVELOPMENT.md. Avoid overengineering.
-
-### Map and movement corrections (owner requirements)
-
-- Square tiles do NOT imply a square playable map. A rectangular backing array with an impassable/void mask is acceptable. Irregular coastlines, mountains, water and boundary shapes can produce diverse playable footprints. Void is never traversable or buildable. Do not require a square outline or exact rotational symmetry.
-- Default to four factions (one human, three AI); support at least three. A 15×15 backing grid is an initial baseline only. Compare dimensions, footprint shapes, resource access and mobility. Three-way geometric symmetry is not necessary for fair gameplay; assess path distances, deposit access and positional/turn-order bias. Four-way symmetry is an optional baseline, not a guarantee of fairness.
-- ALL robots and structures block paths, including friendly entities. No traversal through occupied tiles. BFS reachability, AI routing, action validation and UI overlays must use the same occupancy rules. Test friendly blockers, enemy blockers, narrow corridors, unreachable destinations and irregular boundaries. Check HQ approach tiles and resource accessibility on the static terrain graph, then assess dynamic congestion separately.
-
-### Baseline rules approved for implementation and testing
-
-Use the proposed rules and numerical configuration in DEVELOPMENT.md (section 'Proposed answers to the open decisions'), except for the corrections in this file. Specifically:
-
-- Seeded fixed faction order; skip eliminated factions. Resolve passive income/extraction, upkeep, production/spawning, starvation and victory at cycle end. Resolve round transitions after five cycles; do not draw an unused future event after match termination. Define and test boundary cases.
-- Start with 40 fuel and 40 scrap; passive income 3 fuel and 2 scrap per cycle. Upkeep: 1 HQ + 1 per robot + faction-wide escalation of 1 per two completed rounds + 1 at night. Extraction 4 per cycle, boost +2 to next fuel extraction, no stacking, bounded by deposit reserves. Empty deposits become ordinary ground. Move and attack cost 1 fuel each; other actions initially cost zero fuel.
-- At zero fuel allow one-tile emergency movement, no attacks, continued passive extraction and income. Production pauses on unpaid upkeep. Starvation counter increments on unpaid upkeep and decreases by one on paid upkeep, elimination at five. Test recovery and free-movement exploits.
-- Use Harvester, Raider, Mortar and Bulwark definitions and provisional statistics from DEVELOPMENT.md. Start with Harvester, Raider and Bulwark; Bulwark is available from the start, not a research unlock. Mortar is unlocked by research. Deterministic damage with minimum 1, distance falloff and non-stacking shielding; specify exact applicability to structures and test it.
-- HQ 60 HP; factory 25 HP, 50 scrap, cap 2; Harvester constructs on an adjacent free eligible tile. HQ and factories use timed production, one order per site, paid at initiation, no refund. Advance once per cycle; completed units wait for a free adjacent eligible tile. Robot cap 8 including pending orders. Destroying or dismantling a site loses its order and releases the reserved slot. Specify deterministic spawn selection and timing, and test it.
-- Research instant, scrap-only, one action; use the proposed mobility, extraction, attack, defense and upkeep upgrades. Define minimum upkeep and modifier stacking explicitly.
-- Use proposed Clear/Blizzard/Cold Snap event baseline (25% day, 55% night event chance). HQ destruction transfers half of each reserve rounded down to attacker; starvation gives no loot. Remove defeated faction entities and orders. Simultaneous starvation of all survivors is a stalemate. Maximum 15 rounds initially; resolve passive effects and victory before declaring stalemate.
-
-### Experiments and execution
-
-- Prioritize map validity, economic viability/recovery, anti-turtling, combat pacing, fleet-size balance and AI competence. Add a siege pacing experiment varying HQ health, damage, mobility and environmental pressure. Measure elimination causes, first encounters, contested deposits, resource trajectories, action mix, fleet size, production use, stalemates and position/order win rates.
-- W0 is a synthetic proxy, not real engine performance. Remeasure actual transitions, AI latency, serialization and headless throughput under E11. Use paired seeds and rotated starts; record real measurements and limitations. Do not spend the deadline on exhaustive sweeps.
-- Follow the checkpoint schedule in DEVELOPMENT.md as far as remaining time permits. Deliver a working headless engine, then browser vertical slice, then factories/technology/polish, deployment and article. Deploy early to expose infrastructure issues. Protect final submission time; flag material scope cuts to the owner. Continue independent work on unaffected components if clarification is needed.
-- Submission requires live public URL, AWS Builder Center alias and article link per the recorded form review. Owner handles publication and submission. Earlier challenge eligibility remains unverified; flag it but do not block engineering progress.
-- Update DEVELOPMENT.md after each milestone and EXPERIMENTS.md after each experiment. Report actual tests, failures, assumptions and next steps. Initialize version control if absent; do not publish or push without owner authorization.
-
-Proceed now. The owner has approved the architectural direction and baseline for experimentation, with the explicit map and occupancy corrections above. Ask only about genuinely consequential unresolved decisions; do not request another general approval before beginning implementation.
+**START NOW: M3a design checkpoint only.** D1/D2/D4/D5/D6/D11 are approved as specified; D3 changes the trust boundary and requires a revised architecture before implementation. Provide a concise design and methodology remediation handoff, then STOP. No automatic progression.
