@@ -38,7 +38,7 @@ That makes the same files usable in three places:
 ![Architecture: the same rules and AI run in the browser, in AWS Lambda and on a laptop](docs/images/architecture.png)
 
 - **In the browser** for solo, local multiplayer and spectator matches. There's no waiting, and once the page has loaded, a match doesn't need the server.
-- **In AWS Lambda** for online matches, where the browser can't be trusted with secrets.
+- **In AWS Lambda** for online matches, alone or with friends, where the browser can't be trusted with secrets.
 - **On my laptop** for experiments. A full AI match takes about 58 ms, so thousands of matches take about a minute.
 
 There is no second copy of the rules to keep in step.
@@ -86,7 +86,7 @@ ConditionExpression: "rev = :before AND #status = :active"
 
 If a reply gets lost, the page sends the same request again. The server sees that this action was already applied and returns the same answer.
 
-When a match ends, the server plays it again from the key, the setup and your choices. Only if it reaches the same final state does the match enter the public records. One DynamoDB transaction closes the match, stores it and updates the totals, so a match can't be counted twice. The replay is an integrity check. It shows that the stored history explains the result, not that the rules themselves are right. That's what the tests are for.
+When a match ends, the server plays it again from the key, the setup and your choices. Only if it reaches the same final state can the match enter the public records. Matches between friends stay private. One DynamoDB transaction closes the match, stores it and updates the totals, so a match can't be counted twice. The replay is an integrity check. It shows that the stored history explains the result, not that the rules themselves are right. That's what the tests are for.
 
 Testing the live system turned up two problems that my local tests had missed:
 
@@ -158,7 +158,7 @@ Reviewing mattered. The first proposal let the browser know the seed in public m
 - **Balance for people is unproven.** Nearly all my evidence comes from AI players, and I'm the only person whose feedback has shaped the game so far.
 - **Combat rarely decides a match.** Only about one elimination in five comes from destroying a headquarters. Most factions run out of fuel. I was aiming for 40%.
 - **Factories are untested.** The AI hardly ever builds one, so I can't say what they're worth to you.
-- **Online means you against three AI rivals.** Several people can play on one device, but not over the network yet.
+- **Online multiplayer is brand new.** Up to four friends can meet in a private lobby with a code. So far only automated browsers have played it against each other, moves take up to two seconds to appear, and there's no turn timer.
 - **There has been no load test**, and phone play has only been tested in simulated phone-sized browsers.
 
 ## Try it

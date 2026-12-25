@@ -49,6 +49,9 @@ legend { font-weight: 750; padding: 0 0 .35rem; }
 .seats { list-style: none; padding: 0; display: grid; gap: .35rem; }
 .seats li { display: grid; grid-template-columns: 20px 4rem 8rem 1fr; gap: .6rem; align-items: center; }
 .seats label { font-weight: 600; }
+.joining { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .joining label { font-weight: 750; } .joining input { width: 9.5rem; text-transform: uppercase; font-weight: 650; } .joining input::placeholder { color: var(--soft); opacity: .7; font-weight: 400; } .joining small { flex-basis: 100%; min-height: 1.2em; }
+.lobby .code { background: var(--go); color: var(--goink); padding: 1rem 1.2rem; display: grid; gap: .5rem; justify-items: start; } .lobby .code p { margin: 0; font-weight: 650; } .lobby .code b { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1; letter-spacing: .04em; font-weight: 800; user-select: all; }
+.lobby .code .row { display: flex; flex-wrap: wrap; gap: .5rem; } .lobby .code button { color: var(--ink); background: var(--sheet); } .lobby .seats { margin: 0 0 1rem; gap: .5rem; } .lobby .seats li { grid-template-columns: 26px 4.5rem 7rem 1fr; } .lobby .seats .open { opacity: .75; } .lobby .seats .open svg { filter: grayscale(1); opacity: .6; }
 .seed { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .seed label { font-weight: 750; } .seed input { width: 7.5rem; } .seed small { flex-basis: 100%; }
 .setup .go { position: sticky; bottom: 0; background: var(--sheet); padding: .7rem 0; margin-bottom: -1.6rem; border-top: 1px solid var(--line); }

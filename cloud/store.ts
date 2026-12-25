@@ -11,8 +11,12 @@ export interface Session {
   setup: Setup;
   /** Hex. The match's secret; all its randomness follows from it. */
   key: string;
-  /** Hex SHA-256 of the player's token. */
-  tokenHash: string;
+  /** For each faction, the hex SHA-256 of its player's token, or null for AI factions. */
+  players?: (string | null)[];
+  /** The same for matches begun before lobbies existed, which have one player. */
+  tokenHash?: string;
+  /** For each faction with a player, when the server last heard from them, in epoch seconds. Written on its own, never by `save`. */
+  seen?: Record<string, number>;
   status: "active" | "finished";
   /** Number of human actions taken. */
   rev: number;
@@ -27,6 +31,21 @@ export interface Session {
   expires: number;
 }
 
+/** Where friends gather before a match. The code is all it takes to join, so it is random, short-lived and useless once the match starts. */
+export interface Lobby {
+  code: string;
+  map: MapName;
+  factions: number;
+  /** Token hashes by faction. The host has the first seat. */
+  players: (string | null)[];
+  status: "open" | "started" | "closed";
+  /** The match, once it has started. */
+  id: string | null;
+  /** Counts changes, so that two at once cannot overwrite each other. */
+  n: number;
+  expires: number;
+}
+
 export interface RecentMatch { map: MapName; outcome: string; cause: "hq" | "starved" | null; rounds: number; hqsDestroyed: number; at: string }
 export const TOTALS = ["matches", "victory", "defeat", "stalemate", "starved", "hqLost", "rounds", "hqsDestroyed", "robotsDestroyed", "robotsBuilt", "factoriesBuilt", "recycled", "technologies", "fuelExtracted", "scrapExtracted"] as const;
 export type Totals = Record<(typeof TOTALS)[number], number>;
@@ -36,10 +55,20 @@ export interface Store {
   load(id: string): Promise<Session | null>;
   /** Saves the next revision. False when another request was first or is busy with the same item. Then nothing was written: load again. */
   save(s: Session): Promise<boolean>;
-  /** Closes the session and, only if it was verified, adds its record and statistics in the same transaction. */
+  /** Notes that a player was here. Changes nothing else and cannot collide with `save`. */
+  seen(id: string, faction: number, at: number): Promise<void>;
+  /** False when the code is taken. */
+  createLobby(l: Lobby): Promise<boolean>;
+  loadLobby(code: string): Promise<Lobby | null>;
+  /** Saves change `n`. False when another change was first: load again. */
+  saveLobby(l: Lobby): Promise<boolean>;
+  /** Closes the session and, only if it counts, adds its record and statistics in the same transaction. */
   finish(s: Session): Promise<boolean>;
   records(version: string): Promise<{ recent: RecentMatch[]; totals: Totals }>;
 }
+
+/** Only verified matches with a single player enter the public records. Matches between friends stay private. */
+export const counts = (s: Session): boolean => s.verified === true && s.setup.seats.filter((x) => x === "human").length === 1;
 
 /** What a verified match adds to the public statistics. */
 export function contribution(s: Session): { recent: RecentMatch; add: Totals } {
@@ -72,6 +101,12 @@ export function dynamoStore(TableName: string, db = DynamoDBDocumentClient.from(
       throw e;
     }
   };
+  const put = async (l: Lobby, ConditionExpression: string, ExpressionAttributeValues?: Record<string, unknown>) => {
+    try { await db.send(new PutCommand({ TableName, ConditionExpression, ExpressionAttributeValues, Item: { pk: `LOBBY#${l.code}`, sk: "LOBBY", ...l } })); return true; } catch (e) {
+      if (e instanceof ConditionalCheckFailedException || e instanceof TransactionConflictException) return false;
+      throw e;
+    }
+  };
   return {
     async create(s) {
       const { id, setup, state, actions, report, ...rest } = s;
@@ -87,8 +122,21 @@ export function dynamoStore(TableName: string, db = DynamoDBDocumentClient.from(
       return { ...rest, setup: JSON.parse(setup), state: JSON.parse(state), actions: JSON.parse(actions), report: report && JSON.parse(report) } as Session;
     },
     save,
+    async seen(id, faction, at) {
+      try {
+        await db.send(new UpdateCommand({ TableName, Key: Key(id), UpdateExpression: "SET seen.#f = :at", ConditionExpression: "attribute_exists(seen)", ExpressionAttributeNames: { "#f": String(faction) }, ExpressionAttributeValues: { ":at": at } }));
+      } catch (e) { if (!(e instanceof ConditionalCheckFailedException || e instanceof TransactionConflictException)) throw e; }
+    },
+    createLobby: (l) => put(l, "attribute_not_exists(pk)"),
+    async loadLobby(code) {
+      const { Item } = await db.send(new GetCommand({ TableName, Key: { pk: `LOBBY#${code}`, sk: "LOBBY" }, ConsistentRead: true }));
+      if (!Item) return null;
+      const { pk: _pk, sk: _sk, ...l } = Item;
+      return l as Lobby;
+    },
+    saveLobby: (l) => put(l, "n = :before", { ":before": l.n - 1 }),
     async finish(s) {
-      if (!s.verified) return save(s);
+      if (!counts(s)) return save(s);
       const { recent, add } = contribution(s), v = s.setup.v;
       try {
         await db.send(new TransactWriteCommand({

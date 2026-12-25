@@ -153,8 +153,8 @@ async function controls(page: Page) {
   check(await page.evaluate(() => localStorage.getItem("cold-circuit/local")) === null && await page.getByRole("button", { name: /Continue your match on/ }).count() === 0, "an abandoned match is gone");
 
 
-  await page.getByRole("radio", { name: "Online" }).check();
-  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("radio", { name: "Online multiplayer" }).check();
+  await page.getByRole("button", { name: "Open a lobby" }).click(); await page.getByRole("button", { name: "Start match" }).click();
   await fast(page); await ready(page);
   await page.route("**/api/**", (r) => r.abort());
   await page.getByRole("button", { name: "Pass this turn" }).click();
@@ -278,8 +278,8 @@ async function onlineMatch(page: Page) {
   // Twice, the request reaches the server but its answer is lost on the way back.
   await page.route("**/api/sessions/*/actions", async (route) => { if (++drop === 4 || drop === 9) { await route.fetch(); await route.abort(); } else await route.continue(); });
   await page.goto(url);
-  await page.getByRole("radio", { name: "Online" }).check();
-  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("radio", { name: "Online multiplayer" }).check();
+  await page.getByRole("button", { name: "Open a lobby" }).click(); await page.getByRole("button", { name: "Start match" }).click();
   await fast(page);
   let n = 0;
   for (;;) {
@@ -294,10 +294,84 @@ async function onlineMatch(page: Page) {
   const text = await page.locator(".result").textContent();
   check(/added it to the records/.test(text!), "the server verified the match");
   await page.locator(".result").getByRole("button", { name: "New match" }).click();
-  await page.getByRole("radio", { name: "Online" }).check();
-  await page.getByText(/verified online match/).waitFor();
+  await page.getByRole("radio", { name: "Online multiplayer" }).check();
+  await page.getByText(/verified online match(es)? against AI/).waitFor();
   times.sort((a, b) => a - b);
   return `online: ${n} actions, 2 lost answers recovered, answer after ${Math.round(times[times.length >> 1])} ms (median) and ${Math.round(times.at(-1)!)} ms (slowest), "${await page.locator(".records p").textContent()}"`;
+}
+
+/** Follows what the server tells one page, and makes it ask for news without pause instead of every two seconds. */
+async function listener(page: Page) {
+  const heard: { map?: GameMap; view?: TurnView; me?: number; over: boolean } = { over: false };
+  page.on("response", async (r) => {
+    if (!r.url().includes("/api/sessions")) return;
+    const b = await r.json().catch(() => null); if (!b) return;
+    if (b.map) heard.map = b.map;
+    if (b.me !== undefined) heard.me = b.me;
+    const v = b.frames?.at(-1)?.view ?? b.view; if (v && v.turn >= (heard.view?.turn ?? 0)) heard.view = v;
+    if (b.status === "finished") heard.over = true;
+  });
+  await page.addInitScript(() => setInterval(() => document.dispatchEvent(new Event("visibilitychange")), 60));
+  return heard;
+}
+const lobbyOf = async (page: Page, factions: number) => {
+  await page.goto(url); await page.getByRole("radio", { name: "Online multiplayer" }).check(); await page.getByRole("radio", { name: String(factions), exact: true }).check();
+  await page.getByRole("button", { name: "Open a lobby" }).click(); return (await page.locator(".lobby .code b").textContent())!;
+};
+/** Two people and an AI faction, from the lobby to the end: code, settings, a reload, a lost answer, the result. */
+async function friendsMatch(page: Page) {
+  const guest = await (await page.context().browser()!.newContext({ viewport: { width: 1280, height: 800 } })).newPage(), pages = [page, guest], heard = [await listener(page), await listener(guest)];
+  const code = await lobbyOf(page, 4); check(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(code), `a code to share, not ${code}`);
+  check(await page.locator(".lobby .seats .open").count() === 3, "three open seats with four factions");
+  await page.getByRole("radio", { name: "3", exact: true }).click(); await page.waitForFunction(() => document.querySelectorAll(".lobby .seats .open").length === 2);
+  await guest.goto(url); await guest.getByRole("radio", { name: "Online multiplayer" }).check();
+  await guest.locator("#code").fill("0000-1111"); check(await guest.getByRole("button", { name: "Join lobby" }).isDisabled(), "an impossible code");
+  await guest.locator("#code").fill("abcd-2345"); await guest.getByRole("button", { name: "Join lobby" }).click(); await guest.locator(".trouble", { hasText: "No lobby has this code" }).waitFor();
+  await guest.locator("#code").fill(` ${code.toLowerCase()} `); await guest.locator("#code").press("Enter"); await guest.locator(".lobby").waitFor();
+  await page.locator(".lobby .seats .friend", { hasText: "Cobalt" }).waitFor();
+  check(await guest.getByRole("button", { name: "Start match" }).count() === 0 && await guest.getByRole("radio", { name: "Shards" }).isDisabled(), "only the host decides");
+  await page.getByRole("radio", { name: "Shards" }).click(); await guest.waitForFunction(() => /Shards/.test(document.querySelector("figcaption")!.textContent!));
+  await guest.reload(); await guest.getByRole("button", { name: "Return to your lobby" }).click(); await guest.locator(".lobby .seats", { hasText: "Cobalt" }).waitFor();
+  await page.getByRole("button", { name: "Start match" }).click();
+  await Promise.all(pages.map(async (p) => { await fast(p); }));
+  check(heard[0].me === 0 && heard[1].me === 1, "each plays their own faction");
+  let n = 0, dropped = false;
+  await guest.route("**/api/sessions/*/actions", async (route) => { if (!dropped && n > 8) { dropped = true; await route.fetch(); await route.abort(); } else await route.continue(); });
+  while (!heard[0].over) {
+    const s = { ...heard[0].view!, map: heard[0].map! } as GameState, me = active(s), p = pages[me], other = pages[1 - me];
+    await p.locator(".info:not(.off)").waitFor({ timeout: 20000 });
+    if (n < 6) { await other.locator(".turnbar.rival", { hasText: `${me ? "Cobalt" : "Rust"}'s turn` }).waitFor({ timeout: 20000 }); check(await other.locator(".info.off").count() === 1 && await other.locator(".handoff").count() === 0, "the other waits"); await other.locator(".pass").click({ force: true }); }
+    await perform(p, s, aiAction(s, { ...RELEASE, factions: 3 }, seeded(n), me ? "warlord" : "engineer"));
+    for (let i = 0; !heard.every((h) => h.view!.turn > s.turn) && i < 800; i++) await page.waitForTimeout(25);
+    check(heard.every((h) => h.view!.turn > s.turn), `both heard of turn ${s.turn}`);
+    if (++n === 7) { await guest.reload(); await guest.getByRole("button", { name: /Continue your online match/ }).click(); await fast(guest); }
+  }
+  for (const p of pages) { await p.locator(".result").waitFor({ timeout: 20000 }); check(/stay private/.test((await p.locator(".result").textContent())!), "the result stays private"); }
+  const ends = await Promise.all(pages.map((p) => p.locator(".result h2").textContent()));
+  check(dropped, "a lost answer was tried"); await guest.context().close();
+  return `friends: ${n} actions by two people in their own browsers, "${ends[0]}" / "${ends[1]}"`;
+}
+/** Three people by link; one closes the page and comes back. The server's patience is set by PATIENCE seconds in tests. */
+async function awayMatch(page: Page) {
+  const patience = Number(process.env.PATIENCE ?? 60), room = await Promise.all([1, 2].map(() => page.context().browser()!.newContext({ viewport: { width: 1280, height: 800 } })));
+  const [a, b] = await Promise.all(room.map((r) => r.newPage())), pages = [page, a, b], heard = await Promise.all(pages.map(listener)), code = await lobbyOf(page, 4);
+  for (const p of [a, b]) { await p.goto(`${new URL("/", url).href}#join=${code.replace("-", "")}`); await p.locator(".lobby").waitFor(); check(!p.url().includes("join"), "the code leaves the address bar"); }
+  await page.waitForFunction(() => document.querySelectorAll(".lobby .seats .friend").length === 2);
+  await page.getByRole("button", { name: "Start match" }).click(); await Promise.all(pages.map((p) => fast(p)));
+  const stateOf = () => { const h = heard.reduce((x, y) => (y.view!.turn > x.view!.turn ? y : x)); return { ...h.view!, map: h.map! } as GameState; };
+  await b.close(); const left = Date.now(); let stood = 0, waited = 0;
+  while (stood < 2 && Date.now() - left < (3 * patience + 60) * 1000) {
+    const s = stateOf(), me = active(s);
+    if (me === 2) { const t = Date.now(); while (stateOf().turn === s.turn) { await page.waitForTimeout(100); check(Date.now() - t < (patience + 15) * 1000, "an AI takes over"); } waited ||= Date.now() - left; stood++; continue; }
+    await pages[me].locator(".info:not(.off)").waitFor({ timeout: 20000 }); await pages[me].locator(".pass").click();
+    for (let i = 0; stateOf().turn === s.turn && i < 400; i++) await page.waitForTimeout(25);
+  }
+  check(stood === 2, "the AI played twice for the friend who left");
+  const back = await room[1].newPage(); heard[2] = await listener(back); pages[2] = back; await back.goto(url); await back.getByRole("button", { name: /Continue your online match/ }).click(); await fast(back);
+  for (let i = 0; i < 12; i++) { const s = stateOf(), me = active(s); if (me === 2) { await back.locator(".info:not(.off)").waitFor({ timeout: 20000 }); await back.locator(".pass").click(); break; } await pages[me].locator(".info:not(.off)").waitFor({ timeout: 20000 }); await pages[me].locator(".pass").click(); for (let k = 0; stateOf().turn === s.turn && k < 400; k++) await page.waitForTimeout(25); }
+  await back.locator(".log", { hasText: "Moss passes" }).waitFor({ timeout: 10000 });
+  await Promise.all(room.map((r) => r.close()));
+  return `away: a friend closed the page, an AI took over after ${Math.round(waited / 1000)} s, and the friend came back and played`;
 }
 
 if (import.meta.main) {
@@ -311,7 +385,7 @@ if (import.meta.main) {
       try { console.log(`${name}: ${await job(page)}`); } catch (e) { bad = true; console.log(`${name}: FAILED ${e instanceof Error ? e.message : e}`); await page.screenshot({ path: `.playwright-mcp/failed-${name}.png` }).catch(() => {}); }
       await context.close();
     };
-    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), multiplayer: (p) => localMatch(p, "Local multiplayer", String(777 + i), 3), online: onlineMatch, controls, watch: watchMatch, tutorial };
+    const jobs: Record<string, (p: Page) => Promise<string>> = { solo: (p) => localMatch(p, "Solo", String(4242 + i), 4), multiplayer: (p) => localMatch(p, "Local multiplayer", String(777 + i), 3), online: onlineMatch, friends: friendsMatch, away: awayMatch, controls, watch: watchMatch, tutorial };
     await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.includes(k)).map(([, job]) => run(job)));
     if (errors.length) { bad = true; console.log(`${name}: page errors: ${[...new Set(errors)].slice(0, 5).join(" | ")}`); }
     await browser.close();

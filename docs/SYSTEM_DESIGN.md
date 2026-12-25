@@ -710,12 +710,17 @@ JSON through CloudFront. After creation, every call carries the match token in t
 
 | Call | Request | Success |
 |---|---|---|
-| `POST /api/sessions` | `{ map }` | 201: `id`, `token`, `map`, `seats`, `rev`, `status`, `view`, `frames` |
+| `POST /api/sessions` | `{ map, factions? }` | 201: `id`, `token`, `map`, `seats`, `me`, `rev`, `status`, `view`, `frames`. A match for one person without a lobby; the page uses it to restart. |
 | `GET /api/sessions/{id}` | | 200: the same without `token` and `frames`, plus `report` when finished |
+| `GET /api/sessions/{id}?since=<rev>` | | 200: `rev`, `status`, `idle`, and the `frames` since that revision; -1 gives everything. Also tells the server that this player is here. |
 | `POST /api/sessions/{id}/actions` | `{ rev, action }` | 200: `rev`, `status`, `frames`, `report`, `verified` |
-| `GET /api/records` | | 200: `totals` of verified matches and the 10 most recent |
+| `GET /api/records` | | 200: `totals` of verified matches with one player and the 10 most recent |
+| `POST /api/lobbies` | `{ map, factions }` | 201: `code`, `map`, `factions`, `seats`, `me`, `status`, `id` |
+| `GET /api/lobbies/{code}` | | 200: the same. `id` is the match once it has started. |
+| `POST /api/lobbies/{code}/join`, `/leave`, `/start` | `{}` | 200: the same |
+| `POST /api/lobbies/{code}/settings` | `{ map, factions }` | 200: the same. Host only. |
 
-The server picks the seat at random and adds one rival of each style. Online matches always have four factions.
+In a lobby the host plays Rust and friends take the next free factions. AI styles are drawn at random without repeats. For lobbies the browser makes the token itself and sends it from the first call on, so a repeated `join` whose answer was lost does not take a second seat.
 
 | Status | Meaning | The page |
 |---|---|---|
@@ -729,7 +734,7 @@ The server picks the seat at random and adds one rival of each style. Online mat
 ### 10.4 Identity and access
 
 - **Id:** 128 random bits, used in the address and in logs.
-- **Token:** 256 random bits, returned once. The server stores only its SHA-256 hash and compares in constant time.
+- **Token:** 256 random bits, one for each player. The server stores only its SHA-256 hash and compares in constant time. The token decides which faction someone plays.
 - **Checked on every request:** token and expiry, before anything else about the match is revealed.
 - **No accounts.** Whoever holds the token controls that one match. The browser keeps id and token in local storage, so a reload can resume.
 
@@ -737,12 +742,15 @@ The server picks the seat at random and adds one rival of each style. Online mat
 
 | Partition key | Sort key | Holds | Kept |
 |---|---|---|---|
-| `SESSION#<id>` | `SESSION` | Status, **secret key**, token hash, setup, revision, actions, full state, report, expiry | 48 hours after the last action |
+| `SESSION#<id>` | `SESSION` | Status, **secret key**, one token hash per player, when each was last heard from, setup, revision, actions, full state, report, expiry | 48 hours after the last action |
+| `LOBBY#<code>` | `LOBBY` | Map, factions, token hashes by seat, status, match id, change counter, expiry | 2 hours after opening |
 | `MATCH#<id>` | `MATCH` | Secret key, setup, actions, report, time | Kept, never served |
 | `RECENT#<version>` | `<time>#<id>` | Map, outcome, cause, rounds, HQs destroyed | Kept, public |
 | `STATS#<version>` | `SESSIONS` | Totals: outcomes, rounds, HQs, robots, factories, technologies, extraction | Kept, public |
 
 - **Every save is conditional:** the revision must be one behind and the status active. Two requests can never both apply.
+- **Matches between friends** have no `MATCH`, `RECENT` or `STATS` items. They stay private and disappear with their session.
+- **Signs of life** are written on their own, at most every 10 seconds per player, and never touch the revision, so they cannot collide with an action.
 - **Expiry:** DynamoDB deletes expired items late, so the handler also checks the time itself.
 - **From the score era:** the earlier design used `BOARD#` items and a `STATS` sort key. They are no longer read or written, and none were stored when the change was made.
 
@@ -753,13 +761,14 @@ stateDiagram-v2
   [*] --> Active: created, rivals before the human have played
   Active --> Active: action accepted, revision + 1
   Active --> Active: refused, repeated or out of date, nothing changes
-  Active --> Finished: victory, stalemate, or human eliminated
+  Active --> Active: AI chose for an absent friend, revision + 1
+  Active --> Finished: victory, stalemate, or no human left
   Active --> Expired: 48 hours without an action
   Finished --> Expired: 48 hours later
   Expired --> [*]
   note right of Finished
-    The record was written in the
-    same transaction, exactly once
+    With one player, the record was written
+    in the same transaction, exactly once
   end note
 ```
 
@@ -896,7 +905,11 @@ stateDiagram-v2
 | Local multiplayer | "Pass the device" before every change of person | Whether it is too much |
 | Keyboard | Arrow keys, Enter, Escape on the map; normal tab order elsewhere | |
 
-**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
+**Online lobby.** `web/Lobby.tsx` shows the code, the seats, and the host's choices of map and factions, and asks for changes every 2 seconds. Only the latest answer counts. When the host starts, every browser enters the match with its own token.
+
+**Friends' turns.** `Match.tsx` treats an online match with friends as a match with one person at the device: `own1` is the faction played here, and `waits` is true while a friend chooses. Meanwhile it calls `news()` every 2 seconds and plays the frames that arrive like any rival's. On one's own turn it asks every 10 seconds, only to show that the player is still there. An answer that arrives while an action is being sent is dropped, because the action brings its own.
+
+**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key; it is not offered in a match with friends. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
 
 **Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. After continuing online, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
 

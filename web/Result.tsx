@@ -11,21 +11,21 @@ const ROWS: [string, (s: SeatReport) => string | number][] = [
 const fate = (s: SeatReport) => s.outcome === "victory" ? "Won" : s.outcome === "stalemate" ? "Stalemate" : s.outcome === "undecided" ? "Still standing"
   : s.out!.cause === "hq" ? `Destroyed by ${FACTIONS[s.out!.by!]}, round ${s.out!.round}` : `Out of fuel, round ${s.out!.round}`;
 
-function headline(setup: Setup, r: Report): string {
-  const people = setup.seats.flatMap((s, f) => (s === "human" ? [f] : [])), me = r.seats[people[0]];
-  if (people.length !== 1) return r.result?.kind === "victory" ? `${FACTIONS[r.result.winner]} is the last faction standing` : r.result ? "Nobody wins this one" : "The rivals outlast everyone";
+function headline(setup: Setup, r: Report, own: number | null): string {
+  const people = setup.seats.flatMap((s, f) => (s === "human" ? [f] : [])), me = r.seats[own ?? people[0]];
+  if (own === null && people.length !== 1) return r.result?.kind === "victory" ? `${FACTIONS[r.result.winner]} is the last faction standing` : r.result ? "Nobody wins this one" : "The rivals outlast everyone";
   if (me.outcome === "victory") return "You are the last faction standing";
   if (me.outcome === "stalemate") return r.result?.kind === "stalemate" && r.result.reason === "round limit" ? "Nobody wins: the last round is over" : "Nobody wins: the last factions starved together";
   return me.out!.cause === "hq" ? `${FACTIONS[me.out!.by!]} destroyed your headquarters` : "You ran out of fuel";
 }
 
-interface Props { setup: Setup; report: Report; verified: boolean | null; seed: number | null; onAgain: (() => void) | null; onClose: () => void; onLeave: () => void }
+interface Props { setup: Setup; /** The faction played in this browser in an online match. */ own: number | null; report: Report; verified: boolean | null; seed: number | null; onAgain: (() => void) | null; onClose: () => void; onLeave: () => void }
 
-export function Result({ setup, report, verified, seed, onAgain, onClose, onLeave }: Props) {
-  const name = (f: number) => (setup.seats[f] === "human" ? (setup.seats.filter((s) => s === "human").length === 1 ? "You" : "Person") : SEATS[setup.seats[f]].name);
+export function Result({ setup, own, report, verified, seed, onAgain, onClose, onLeave }: Props) {
+  const friends = own !== null && setup.seats.filter((s) => s === "human").length > 1, name = (f: number) => (setup.seats[f] === "human" ? (own !== null ? (f === own ? "You" : "Friend") : setup.seats.filter((s) => s === "human").length === 1 ? "You" : "Person") : SEATS[setup.seats[f]].name);
   return <section className="result" aria-labelledby="ending">
-    <h2 id="ending" tabIndex={-1} ref={(e) => e?.focus()}>{headline(setup, report)}</h2>
-    <p>{report.rounds} rounds, {report.turns} turns. {seed !== null ? `Seed ${seed}. Matches on this device are not part of the online records.` : verified ? "The server replayed the match, got the same end, and added it to the records." : "The server could not confirm this match, so it was not recorded."}</p>
+    <h2 id="ending" tabIndex={-1} ref={(e) => e?.focus()}>{headline(setup, report, own)}</h2>
+    <p>{report.rounds} rounds, {report.turns} turns. {seed !== null ? `Seed ${seed}. Matches on this device are not part of the online records.` : friends ? (verified ? "The server replayed the match and got the same end. Matches with friends stay private." : "The server could not confirm this match.") : verified ? "The server replayed the match, got the same end, and added it to the records." : "The server could not confirm this match, so it was not recorded."}</p>
     <div className="scroll"><table>
       <thead><tr><th scope="col">Faction</th>{report.seats.map((_, f) => <th key={f} scope="col"><Emblem f={f} size={16} /> {FACTIONS[f]}<small>{name(f)}</small></th>)}</tr></thead>
       <tbody><tr className="fate"><th scope="row">Outcome</th>{report.seats.map((s, f) => <td key={f}>{fate(s)}</td>)}</tr>{ROWS.map(([label, of]) => <tr key={label}><th scope="row">{label}</th>{report.seats.map((s, f) => <td key={f}>{of(s)}</td>)}</tr>)}</tbody>

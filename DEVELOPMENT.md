@@ -62,6 +62,29 @@ The owner asked for basic audio for moving, researching, weather and so on, with
 
 **Deployed** on 25 December from commit `f89be2b` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** controls with sound in Chrome and Firefox, the tutorial in Chrome and WebKit (phone size), and a solo match in WebKit.
 
+### Online multiplayer
+
+The owner expected "Online" to be a lobby for friends, but it was one person against three AI factions on the server. The owner described what they wanted and approved a proposal on 25 December. This lifts the earlier rule in `CLAUDE.md` that online multiplayer is not authorized; the file itself is unchanged.
+
+| Asked for | Done |
+|---|---|
+| A button that leads to a lobby with a code | "Online multiplayer", then "Open a lobby". The code can also be sent as a link. |
+| Friends join for private play | With the code or the link. No accounts or names. These matches never enter the public records. |
+| Two or three open seats, depending on the factions | Yes, and the host can change factions and map in the lobby |
+| The other factions are AI | Every seat that is still open at the start |
+| Start whenever you like | The host can start at any time, also alone. Alone, it is the earlier online match, and it counts for the records. |
+| If a friend disconnects (proposed, approved) | After 60 seconds without contact on their turn, an AI plays for them until they return |
+
+**From Frost & Foundry:** asking for news every few seconds, and an invitation behind the `#` of the link. Different: a code that can be typed, up to four people, a waiting room, and an AI stand-in instead of claiming the win.
+
+**Choices made during implementation, for the owner to check:** codes last 2 hours; the stand-in is an Engineer; from 150 seconds without contact it plays at once; there is no turn timer for someone who keeps the page open; the host is always Rust; a friend who closes the page in the lobby keeps the seat until the match starts.
+
+**AWS:** three new API routes on the existing API, Lambda and table. No new service.
+
+**Checks, on this laptop:** 105 of 105 tests, 9 of them new (seats, races, expiry, privacy, stand-in, secrecy, matches begun before this change). Two people in separate browsers played whole matches in Chrome, Firefox and WebKit, with a reload and a lost answer. In all three, a third person closed the page, an AI took over, and they came back. **Not tested:** real people on separate networks, real phones, Safari itself, many matches at once.
+
+No rule, number or AI weight changed, and no experiment was run.
+
 ### Follow-up: low-fuel warning
 
 The owner asked for the background of the map to flash red when the player is low on fuel or out of it. It now pulses slowly when the fuel lasts 3 more cycles or less (or 3 units or fewer are left), and faster and stronger when the tank is empty or the next upkeep cannot be paid. A red label in the bar above the map says which. No rule, number or AI weight changed.

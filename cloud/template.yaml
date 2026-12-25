@@ -12,7 +12,7 @@ Resources:
       BillingMode: PAY_PER_REQUEST
       SSESpecification: { SSEEnabled: true }
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
-      TimeToLiveSpecification: { AttributeName: expires, Enabled: true } # only sessions have it
+      TimeToLiveSpecification: { AttributeName: expires, Enabled: true } # only sessions and lobbies have it
       AttributeDefinitions:
         - { AttributeName: pk, AttributeType: S }
         - { AttributeName: sk, AttributeType: S }
@@ -33,7 +33,8 @@ Resources:
       DefaultRouteSettings: { ThrottlingBurstLimit: 40, ThrottlingRateLimit: 20 }
       RouteSettings:
         "POST /api/sessions": { ThrottlingBurstLimit: 10, ThrottlingRateLimit: 2 }
-    DependsOn: CreateRoute
+        "POST /api/lobbies": { ThrottlingBurstLimit: 10, ThrottlingRateLimit: 2 }
+    DependsOn: [CreateRoute, OpenLobbyRoute]
 
   ApiIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -54,6 +55,18 @@ Resources:
   ActRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties: { ApiId: !Ref Api, RouteKey: "POST /api/sessions/{id}/actions", Target: !Sub "integrations/${ApiIntegration}" }
+
+  OpenLobbyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: POST /api/lobbies, Target: !Sub "integrations/${ApiIntegration}" }
+
+  LobbyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: "GET /api/lobbies/{code}", Target: !Sub "integrations/${ApiIntegration}" }
+
+  LobbyStepRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: "POST /api/lobbies/{code}/{step}", Target: !Sub "integrations/${ApiIntegration}" }
 
   RecordsRoute:
     Type: AWS::ApiGatewayV2::Route
