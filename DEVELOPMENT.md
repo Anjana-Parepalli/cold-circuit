@@ -41,7 +41,9 @@ Implementation handoff and decision record.
 
 **Compatibility:** matches begun under `cc-2` continue under `cc-2`. Online records are kept per rules version, so the public list starts again at zero for `cc-3`; `cc-2` records stay stored.
 
-**Checks:** 78 of 78 tests; whole solo, hot-seat and online matches in the browser on this laptop; a new controls test covers rival panes, the locked technology, restart, save and abandon.
+**Deployed** on 25 December from commit `683eadc`, as the owner approved.
+
+**Checks:** 78 of 78 tests; whole solo and hot-seat matches on the live site in Chrome, Firefox and WebKit; online matches on this laptop in Chrome and WebKit; 38 of 38 live backend checks; a match begun under `cc-2` continues on the live site; a new controls test covers rival panes, the locked technology, restart, save and abandon.
 
 ## M3b: what was built
 
