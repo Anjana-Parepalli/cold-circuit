@@ -311,7 +311,8 @@ async function listener(page: Page) {
     const v = b.frames?.at(-1)?.view ?? b.view; if (v && v.turn >= (heard.view?.turn ?? 0)) heard.view = v;
     if (b.status === "finished") heard.over = true;
   });
-  await page.addInitScript(() => setInterval(() => document.dispatchEvent(new Event("visibilitychange")), 60));
+  // On the live site, POLL=500 keeps within the rate limit.
+  await page.addInitScript((ms) => setInterval(() => document.dispatchEvent(new Event("visibilitychange")), ms), Number(process.env.POLL ?? 60));
   return heard;
 }
 const lobbyOf = async (page: Page, factions: number) => {
