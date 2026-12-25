@@ -4,7 +4,6 @@ Implementation handoff and decision record.
 
 | Document | Content |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Specification and approved direction |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, who is trusted, why there are two ways to run a match |
 | [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, sessions, API and interface |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses and measured results |
@@ -24,14 +23,16 @@ Implementation handoff and decision record.
 | **M4 playtest fixes** | **All owner feedback so far is done and live (below):** three rounds, then tutorial arrows, sound, slower rival turns, the low-fuel warning and online multiplayer. Further AI, balance or polish work needs a new request. |
 | M5 final validation, article, submission | Only the article draft is authorized: [DRAFT.md](DRAFT.md), with pictures in `docs/images/`. The owner edits, publishes and submits. |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented as requested, each time followed by the owner's approval to deploy and merge (PRs #2 to #7); nothing else of M4 is authorized.
+**Specification:** the owner's instructions were kept in `CLAUDE.md`, which was removed at the owner's request on 25 December, once its work was done. Mentions of it below refer to that file; its versions are in the Git history.
+
+**Process:** only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented as requested, each time followed by the owner's approval to deploy and merge (PRs #2 to #7); nothing else of M4 is authorized.
 
 ## M4, third round: the owner's playtest feedback
 
 | Request | Done |
 |---|---|
 | Tutorial for new players | A guided practice match, the form the owner chose: 14 lessons, about three minutes, started from the start screen |
-| "Hot seat" becomes "Local multiplayer" | In the game, tests and documents. `CLAUDE.md` still uses the old name, because only the owner edits it. |
+| "Hot seat" becomes "Local multiplayer" | In the game, tests and documents |
 | Black boundaries between panes | Yes |
 | Map a bit bigger, text a little smaller | Map tiles are about 10% larger at 1440 × 900; text is about 8% smaller |
 | "Your turn" and the player at the top of the map | A large bar: gold on a person's own turn, in the rival's colour otherwise |
@@ -64,7 +65,7 @@ The owner asked for basic audio for moving, researching, weather and so on, with
 
 ### Online multiplayer
 
-The owner expected "Online" to be a lobby for friends, but it was one person against three AI factions on the server. The owner described what they wanted and approved a proposal on 25 December. This lifts the earlier rule in `CLAUDE.md` that online multiplayer is not authorized; the file itself is unchanged.
+The owner expected "Online" to be a lobby for friends, but it was one person against three AI factions on the server. The owner described what they wanted and approved a proposal on 25 December. This lifts the earlier rule in `CLAUDE.md` that online multiplayer is not authorized.
 
 | Asked for | Done |
 |---|---|
@@ -93,7 +94,7 @@ The owner asked whether all documents match the current game. Every Markdown fil
 
 **Corrected:** passages from before online multiplayer (who plays online, routes, stored items, records, start and leave), the round limit in the turn diagram (15, now 25), four details of the AI's scoring, old rival speeds, findings that newer experiments had replaced, and outdated status lines. All four article pictures were made again, three of them from the live site. Records of earlier work keep their original wording.
 
-**Not changed:** `CLAUDE.md`, because only the owner edits it. It still says that online multiplayer is not authorized, that M4 has not started, and that `cc-2` with 15 rounds is the baseline, and it uses the name "hot-seat". No code changed.
+**Removed:** `CLAUDE.md`, at the owner's request. It no longer matched the game. No code changed.
 
 ### Follow-up: low-fuel warning
 

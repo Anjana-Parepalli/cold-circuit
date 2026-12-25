@@ -1,6 +1,6 @@
 # Cold Circuit: System Architecture
 
-What runs where, what talks to what, who is trusted, and why. The internals of each part are in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). Rules and goals are in [CLAUDE.md](../CLAUDE.md), and measurements are in [EXPERIMENTS.md](../EXPERIMENTS.md).
+What runs where, what talks to what, who is trusted, and why. The internals of each part are in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). The rules of the game are in the [README](../README.md), and measurements are in [EXPERIMENTS.md](../EXPERIMENTS.md).
 
 > **As built and live on 25 December 2026**: milestone M3b, the changes from the owner's playtest, and online multiplayer. The proposal it came from is in Git at commit `4857376`.
 
@@ -59,7 +59,7 @@ flowchart LR
 
 ## 2. The decision: two ways to run a match
 
-**Requirement** ([CLAUDE.md](../CLAUDE.md) §5). Local play, alone or with several people at one device, and online play in which the browser cannot learn future weather or rival randomness. The owner later added online play with friends (section 10).
+**Requirement**, set by the owner. Local play, alone or with several people at one device, and online play in which the browser cannot learn future weather or rival randomness. The owner later added online play with friends (section 10).
 
 | | **On this device** | **Online** |
 |---|---|---|

@@ -221,7 +221,7 @@ erDiagram
 
 | Set | Meaning | Differences |
 |---|---|---|
-| `BASELINE` (`cc-1`) | The first approved numbers (now summarized in CLAUDE.md §4), **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
+| `BASELINE` (`cc-1`) | The first approved numbers, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
 | `CC2` (`cc-2`) | Experimental configuration D1. Kept for earlier experiments and for matches that began under it | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
 | `CC3` (`cc-3`) | After the first playtest. Kept for matches that began under it | As `cc-2`, with linked technologies |
 | `RELEASE` (`cc-4`) | Current experimental configuration, used by the game; not final balance | As `cc-3`, with 25 rounds, Raider health 15 and the pack bonus, salvage, and five more technologies (4) |

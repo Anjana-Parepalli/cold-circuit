@@ -12,7 +12,6 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 | [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | How the engine, maps, AI, sessions, interface and experiments work |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Progress, decisions, known problems, next steps |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses, methods and measured results |
-| [CLAUDE.md](CLAUDE.md) | The specification |
 
 ## Four ways to play
 
