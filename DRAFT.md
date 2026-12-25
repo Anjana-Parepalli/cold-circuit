@@ -47,12 +47,12 @@ There is no second copy of the rules to keep in step.
 |---|---|
 | Amazon CloudFront | One address for the page and the API, HTTPS, security headers |
 | Amazon S3 | The page files, in a private bucket only CloudFront can read |
-| Amazon API Gateway (HTTP API) | Four routes and rate limits |
+| Amazon API Gateway (HTTP API) | Seven routes and rate limits |
 | AWS Lambda (Node.js 24, arm64) | Runs the rules, the rivals and the randomness of online matches |
-| Amazon DynamoDB | Running matches, finished matches and public totals |
+| Amazon DynamoDB | Running matches, lobbies, finished matches and public totals |
 | Amazon CloudWatch Logs | Match id, revision and duration, but no secrets |
 
-One CloudFormation template describes all of it. No server runs between two actions, so there's no computing to pay for while a player thinks.
+One CloudFormation template describes all of it. No server runs between two requests, so there's almost no computing to pay for while a player thinks.
 
 ## Why the weather needs a server
 
@@ -93,7 +93,7 @@ Testing the live system turned up two problems that my local tests had missed:
 - **Transaction conflicts.** When five requests closed the same match at once, DynamoDB cancelled some of them because of a conflict, not because of a failed condition. The code had treated that as an error. Now it looks again and repeats the step.
 - **Concurrency.** Bursts of 28 requests got 503 errors, because I had allowed only 10 copies of the function to run at once. The limit is now 40.
 
-From my laptop in India, an online action took **100 ms** at the median and 144 ms at worst, over 40 actions and including all three rivals' turns. Starting a match took about half a second, mostly because the function was cold. By my estimate from list prices, 10,000 online matches cost about 3 US dollars, not counting CloudFront.
+From my laptop in India, an online action took **100 ms** at the median and 144 ms at worst, over 40 actions and including all three rivals' turns. Starting a match took about half a second, mostly because the function was cold. By my estimate from list prices, 10,000 online matches against AI rivals cost about 3 US dollars, not counting CloudFront. A match with friends costs more, about one cent, because every browser keeps asking for news.
 
 ## Maps that are irregular but fair
 
@@ -139,11 +139,11 @@ I also learned something about method. My earliest runs started from code I hadn
 
 The simulations said that matches last about ten rounds and that seats are fair. They couldn't say that the screen was confusing. Playing it myself did.
 
-After three rounds of playtesting, the panes were rearranged, the pieces of whoever is acting glow, a large bar says whose turn it is, and the chances for the next weather are always on screen. Technologies became a tree you read from top to bottom. And there's now a tutorial.
+After several rounds of playtesting, the panes were rearranged, the pieces of whoever is acting glow, a large bar says whose turn it is, and the chances for the next weather are always on screen. Technologies became a tree you read from top to bottom. And there's now a tutorial.
 
 The game has sound now, too: short effects for moves, attacks, research and weather, with a mute button and no music. The browser computes them with the Web Audio API, so there isn't a single audio file to download.
 
-![The tutorial, with an arrow pointing at your headquarters](docs/images/tutorial.png)
+![The tutorial, with an arrow pointing at the robot to move](docs/images/tutorial.png)
 
 The tutorial is a normal match with a fixed seed, played against the normal AI. Because matches are deterministic, the lessons can talk about what really happens, like a blizzard arriving in round 2. An automated test plays the whole script, so if a later rule change breaks a lesson, the test fails.
 

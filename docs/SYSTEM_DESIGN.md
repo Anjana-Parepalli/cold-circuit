@@ -1,10 +1,10 @@
 # Cold Circuit: High-Level System Design
 
-How each part works inside, as built at the end of milestone M3b. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md). The design before M3b is in Git at commit `4857376`.
+How each part works inside, as built and live on 25 December 2026: milestone M3b, the changes from the owner's playtest, and online multiplayer. What runs where, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md). The design before M3b is in Git at commit `4857376`.
 
 **Colours:** blue is built and tested, green also runs on AWS.
 
-**Numbers:** values are for `cc-4`, the rules in `RELEASE`, unless a line says otherwise. The owner adopted `cc-2` as the next experimental configuration (D1), not as final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
+**Numbers:** values are for `cc-4`, the rules in `RELEASE`, unless a line says otherwise. `cc-4` holds the owner's decisions after the second playtest. It is an experimental configuration, not final balance. All numbers live in [`engine/config.ts`](../engine/config.ts).
 
 | Section | Content |
 |---|---|
@@ -66,7 +66,7 @@ flowchart BT
 
 | Module | Responsibility | Main exports |
 |---|---|---|
-| `config.ts` | Types and values of every tunable number | `Config`, `BASELINE`, `RELEASE` |
+| `config.ts` | Types and values of every tunable number | `Config`, `BASELINE`, `CC2`, `CC3`, `RELEASE` |
 | `rng.ts` | The `Chance` interface and its seeded version | `Chance`, `seeded`, `shuffle` |
 | `grid.ts` | Tile geometry and breadth-first search (BFS) | `GameMap`, `neighbours`, `manhattan`, `distances`, `pathTo` |
 | `maps.ts` | Four kinds of irregular map, plus validity checks | `generateMap`, `checkMap` |
@@ -221,7 +221,7 @@ erDiagram
 
 | Set | Meaning | Differences |
 |---|---|---|
-| `BASELINE` (`cc-1`) | Numbers approved in CLAUDE.md §10, **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
+| `BASELINE` (`cc-1`) | The first approved numbers (now summarized in CLAUDE.md §4), **plus `recycleRefund: 0.5`**, which was added after experiment X1 and approved later (D2) | None |
 | `CC2` (`cc-2`) | Experimental configuration D1. Kept for earlier experiments and for matches that began under it | HQ health 50 (was 60), home fuel 40 (was 60), contested fuel 160 (was 80) |
 | `CC3` (`cc-3`) | After the first playtest. Kept for matches that began under it | As `cc-2`, with linked technologies |
 | `RELEASE` (`cc-4`) | Current experimental configuration, used by the game; not final balance | As `cc-3`, with 25 rounds, Raider health 15 and the pack bonus, salvage, and five more technologies (4) |
@@ -390,7 +390,7 @@ flowchart TD
   V -->|none| ST["Stalemate: all starved"]:::done
   V -->|"two or more"| F{"Fifth cycle of the round?"}:::built
   F -->|no| T
-  F -->|yes| L{"Round 15 finished?"}:::built
+  F -->|yes| L{"Round 25 finished?"}:::built
   L -->|yes| ST2["Stalemate: round limit"]:::done
   L -->|no| D["New round: day or night flips,<br/>weather is drawn"]:::built
   D --> T
@@ -468,7 +468,7 @@ The AI scores every legal action once and takes the best. It does not look ahead
 
 ```mermaid
 flowchart TD
-  PS["Public state, without the random word"]:::io --> SIT["Situation<br/>fuel runway, needs, alarm, intruders, danger"]:::built
+  PS["Public state"]:::io --> SIT["Situation<br/>fuel runway, needs, alarm, intruders, danger"]:::built
   ST["Style<br/>weights for this rival"]:::io --> SIT
   PS --> LA["legalActions<br/>median 63, most 219"]:::built
   SIT --> PREY["prey<br/>which rival HQ to attack"]:::built
@@ -504,7 +504,7 @@ flowchart TD
 | `intruders` | Rival robots within Manhattan distance 5 of its HQ |
 | `danger(tile)` | For each rival with fuel, its single strongest robot: base damage if in range now, 0.3 of it if it could move into range. Summed over rivals. |
 
-`danger` is an approximation. It ignores distance falloff, shields, the pack bonus, technologies and walls.
+`danger` is an approximation. Range and movement include technologies and weather, but damage ignores distance falloff, shields, the pack bonus and technologies.
 
 ### 8.2 Styles
 
@@ -534,11 +534,12 @@ Worth of a target: Harvester 10, Raider 12, Mortar 15, Bulwark 9, factory 13.
 | Move a Harvester | (3 + plan gain) × economy × progress along the route (1.2 on arrival) |
 | Move a fighter | Best over its targets: pull × progress (× 1.3 on reaching attack range). × 0.6 if it is the only fighter and 40 or more cycles remain |
 | Boost | 4 if runway < 8, otherwise 0.8 × economy |
+| Build anything | 0 when fewer than 6 cycles are left |
 | Build a Harvester | 22 if it has none; 11 × economy if below its target and a deposit is free; otherwise 0 |
 | Build a fighter | 9 × lean × affordable × (0.6 + 0.4 × the larger of aggression and defence), + 2 if intruders are near; 0 at the army target |
-| Research | Only the next item in its order, or the first prerequisite that item still needs: technology × 7 (4 if under 25 scrap would remain), × 0.6 after three technologies; 0 in the last 12 cycles |
+| Research | Only the next item in its order, or the first prerequisite that item still needs: technology × 7 (4 if under 25 scrap would remain), × 0.6 once it knows four technologies; 0 when fewer than 12 cycles are left |
 | Construct a factory | 5 × economy, only if all conditions in 8.6 hold |
-| Recycle | 5.5 + 1.5 × starvation − price (1 to 4.5) − 3 if near a rival structure. Only when losing fuel with 3 or fewer cycles of runway; never a working Harvester or the last one |
+| Recycle | 5.5 + 1.5 × starvation − price (1 to 4.5) − 3 if near a rival structure. Only when losing fuel with 3 or fewer cycles of runway; never a working Harvester or the last one, and the last fighter only after 3 missed payments |
 | Dismantle, pass | 0 |
 
 **Added to every move**
@@ -580,7 +581,7 @@ So plans may be hopeful about traffic, but the moves themselves are always legal
 These limit what the experiments can tell us.
 
 1. **Bulwarks are almost ruled out.** With no intruders a Bulwark's lean is 0.45 against 1 (or 0.7) for a cheaper Raider. A Warlord never ranks it first. The 0.04 built per match reflects these weights and says nothing about the robot's value.
-2. **At most one factory, rarely.** The AI wants every site busy, 75 scrap in hand, 12 cycles of runway and 25 cycles left. It never builds a second, although the rules allow two.
+2. **At most one factory, rarely.** The AI wants every site busy, 75 scrap in hand, 12 cycles of runway, 25 cycles left, and an open spot away from its HQ. It never builds a second, although the rules allow two.
 3. **Factories are never hunted.** They are attacked only if they happen to be in range.
 4. **It never dismantles** and never aims for more than 7 robots, so the cap of 8 is untested.
 5. **Attack routes are shared** between robots with the same range. A route worked out for the first robot is reused for the others, which can be wrong when one of them is boxed in.
@@ -669,6 +670,7 @@ flowchart TB
   OP --> AI
   SP --> AI
   SP --> R
+  H -->|"stand-in for an absent friend"| AI
   AU -->|"plays it all again"| SP
   AI --> R
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
@@ -702,7 +704,9 @@ interface MatchSession {              // all the interface knows about where a m
 }
 ```
 
-The revision `rev` is simply the number of human actions, so there is no separate counter to keep in step.
+The revision `rev` is simply the number of actions in people's seats, so there is no separate counter to keep in step.
+
+The online session adds three things for matches with friends (`OnlineSession` in `web/online.ts`): `me`, the faction this browser plays; `news()`, which fetches friends' turns; and `idle()`, the seconds since each player was last heard from.
 
 ### 10.3 API
 
@@ -720,15 +724,16 @@ JSON through CloudFront. After creation, every call carries the match token in t
 | `POST /api/lobbies/{code}/join`, `/leave`, `/start` | `{}` | 200: the same |
 | `POST /api/lobbies/{code}/settings` | `{ map, factions }` | 200: the same. Host only. |
 
-In a lobby the host plays Rust and friends take the next free factions. AI styles are drawn at random without repeats. For lobbies the browser makes the token itself and sends it from the first call on, so a repeated `join` whose answer was lost does not take a second seat.
+`POST /api/sessions` picks the seat at random. In a lobby the host plays Rust and friends take the next free factions. AI styles are drawn at random without repeats. For lobbies the browser makes the token itself and sends it from the first call on, so a repeated `join` whose answer was lost does not take a second seat.
 
 | Status | Meaning | The page |
 |---|---|---|
 | 400 | Malformed request, unknown action or unexpected field | Shows the reason; not expected in play |
-| 404 | No such match, wrong token, or expired (deliberately not told apart) | Offers a new match |
-| 409 | Out of date. The body holds the current revision and view. | Shows the current view |
+| 403 | Only the host may do this, or the request did not come through CloudFront | Shows the reason; not expected in play |
+| 404 | No such match or lobby, wrong token, or expired (deliberately not told apart) | Offers a new match |
+| 409 | Match out of date: the body holds the current revision and view. Lobby full or already started: the body holds the reason. | Shows the current view, or the reason |
 | 413 | Body over 1 KB | Not expected in play |
-| 422 | Not allowed by the rules, with the reason. Nothing changed. | Shows the reason |
+| 422 | Not allowed by the rules, or not this player's turn, with the reason. Nothing changed. | Shows the reason |
 | 429, 5xx, no answer | Busy or unreachable | Sends the same request up to 3 times, then offers "Send again" |
 
 ### 10.4 Identity and access
@@ -803,6 +808,7 @@ React and SVG ([`web/`](../web)). It works with the public view and knows nothin
 flowchart TB
   APP["App.tsx<br/>which screen, saved matches"]:::live
   SETUP["Setup.tsx<br/>mode, map, seats, seed, records"]:::live
+  LOBBY["Lobby.tsx<br/>code, seats, start"]:::live
   MATCH["Match.tsx<br/>selection, waiting, playback"]:::live
   BOARD["Board.tsx<br/>map, pieces, marks, effects"]:::live
   PANEL["Panels in Match.tsx<br/>reserves, robot, production, turn order, log"]:::live
@@ -816,9 +822,11 @@ flowchart TB
   RULES["Rules.tsx<br/>how to play, from the config"]:::live
   SES["MatchSession<br/>local or online"]:::live
   ENG["Engine, read-only<br/>reachable, validate, damageTo, forecast"]:::live
-  SAVE[("Browser storage<br/>local replay, online id and token")]:::live
+  SAVE[("Browser storage<br/>local replay, online id and token,<br/>lobby, speed, sound")]:::live
 
   APP --> SETUP
+  APP --> LOBBY
+  LOBBY -->|"host has started"| APP
   APP --> MATCH
   APP <--> SAVE
   SETUP -->|"start or continue"| APP
@@ -875,6 +883,9 @@ stateDiagram-v2
   [*] --> Setup
   Setup --> Playback: match started
   Setup --> YourTurn: match continued
+  Setup --> Lobby: open, join or return
+  Lobby --> Playback: host starts
+  Lobby --> Setup: leave, or closed
   Setup --> Watching: spectator
   Setup --> YourTurn: tutorial, lesson by lesson
   Watching --> Paused: pause
@@ -890,6 +901,8 @@ stateDiagram-v2
   Playback --> Handoff: local multiplayer, another person is next
   Handoff --> YourTurn: start turn
   Playback --> YourTurn: last frame shown or skipped
+  Playback --> Waiting: a friend is next
+  Waiting --> Playback: news of their turn
   Playback --> Result: match over
   Result --> Playback: watch again
   Result --> Setup: new match
@@ -909,9 +922,9 @@ stateDiagram-v2
 
 **Friends' turns.** `Match.tsx` treats an online match with friends as a match with one person at the device: `own1` is the faction played here, and `waits` is true while a friend chooses. Meanwhile it calls `news()` every 2 seconds and plays the frames that arrive like any rival's. On one's own turn it asks every 10 seconds, only to show that the player is still there. An answer that arrives while an action is being sent is dropped, because the action brings its own.
 
-**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key; it is not offered in a match with friends. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
+**Leaving a match.** "Leave or restart" offers four choices: keep playing, save and leave, restart, and abandon. With friends the button is called "Leave" and there is no restart. A local restart replays the same seed from the first turn. An online restart starts a new match on the same type of map, with a new key and a seat drawn at random, and skips the lobby. Abandoning forgets the replay or the ticket; an abandoned online match expires on the server and is never recorded.
 
-**Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. After continuing online, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
+**Continuing a match.** A local match is stored as its replay and played again on loading. An online match needs only its id and token. Entering from the lobby brings every turn so far. After continuing online later, the log starts empty and "Watch the match again" is not offered, because the page did not see the earlier turns.
 
 ---
 
@@ -972,12 +985,14 @@ sequenceDiagram
   participant S as session.ts
   participant D as DynamoDB
 
-  R->>L: POST /api/sessions: map
-  L->>L: New id, token, 256-bit key, seat
+  R->>L: POST /api/lobbies/{code}/start
+  L->>L: New id, 256-bit key, AI in the open seats
   L->>S: open(setup, keyed(key))
   S-->>L: Table, and frames of rivals who go first
-  L->>D: Create SESSION item
-  L-->>R: id, token, map, view, frames
+  L->>D: Create SESSION item, then mark LOBBY as started
+  L-->>R: Match id
+  R->>L: GET /api/sessions/{id}?since=-1 with token
+  L-->>R: Map, view, all frames so far
 
   Note over R,D: ... actions as in section 12 ...
 
@@ -986,7 +1001,7 @@ sequenceDiagram
   S-->>L: Match over
   L->>S: audit(table, keyed(key))
   S-->>L: Same final state, report
-  L->>D: One transaction: close SESSION if rev unchanged,<br/>add MATCH, add RECENT row, add to STATS
+  L->>D: One transaction: close SESSION if rev unchanged,<br/>and, for one person against AI,<br/>add MATCH, add RECENT row, add to STATS
   L-->>R: Frames, report, verified
 
   Note over R,D: After a reload at any point
@@ -997,7 +1012,9 @@ sequenceDiagram
 
 - **A repeated last action** finds the session finished and gets the same reply. Totals cannot count twice, because the transaction needs an active session.
 - **If the audit disagrees,** the session closes without a record, the page says so, and an error is logged with the id only.
-- **A lost reply to "create"** leaves an unused session, which expires.
+- **Friends** learn from the lobby that the match has started, within 2 seconds, and enter it in the same way with their own token.
+- **A repeated start** finds the lobby started and gets the same match id. If somebody joined or left at that moment, the new session is dropped and made again with everyone; the unused one expires.
+- **Restart** skips the lobby: `POST /api/sessions` answers with id, token, map, view and frames at once.
 
 ---
 

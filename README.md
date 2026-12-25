@@ -4,7 +4,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **Play it: https://dk8lykm3b87vq.cloudfront.net** (no account needed)
 
-> **Status, 25 December 2026: playable, in its first human playtest.** The interface was reworked after the first feedback. All balance evidence so far comes from AI players.
+> **Status, 25 December 2026: playable, and shaped by several rounds of the owner's playtest feedback.** All balance evidence so far comes from AI players.
 
 | Document | What it covers |
 |---|---|
@@ -27,7 +27,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 
 **Sound.** Moves, attacks, building, research, weather and the end of a match have short sound effects, for you and, more quietly, for your rivals. Rival turns take 1.5 seconds each, adjustable from 1 to 5, so sounds don't run into each other. There is no music. The speaker button at the top turns them off.
 
-You can reload or come back later in every mode you play yourself: the start screen offers to continue.
+You can reload or come back later in every mode you play yourself, except the tutorial: the start screen offers to continue.
 
 ## How the game works
 
@@ -57,7 +57,7 @@ You can reload or come back later in every mode you play yourself: the start scr
 
 **Technology** is a tree of eleven that you climb from the top down. Three starters lead to three advanced ones (Ballistics I to II, Ice Treads to Plating, Deep Drills to Lean Burners), and those to five more. Pack Tactics and Winter Gear each join two branches.
 
-**Weather** is drawn at the start of each round. The bar at the top shows the chances for the next one. A blizzard slows robots; a cold snap costs fuel.
+**Weather** is drawn at the start of each round. The bar at the top shows the chances for the next one. A blizzard slows robots and shortens the reach of Mortars; a cold snap costs fuel.
 
 **Rivals are open books.** Click a rival's robot, structure or name to see its reserves, orders and technology.
 
@@ -71,7 +71,7 @@ You can reload or come back later in every mode you play yourself: the start scr
 |---|---|
 | **Confirmed** | The rules above, factories, research, recycling, three or more factions, last faction standing as the only way to win |
 | **Current experiment, not final balance** | Rule set `cc-4`: 25 rounds, technologies, pack bonus, salvage, all prices, robot statistics, upkeep, weather odds and deposit sizes, in [`engine/config.ts`](engine/config.ts) |
-| **Open** | Share of HQ kills, any tuning after the playtest |
+| **Open** | Share of HQ kills, match length, any further tuning |
 
 ## Computational foundations
 
@@ -99,7 +99,7 @@ flowchart LR
   UI -->|"page, online actions"| CF["CloudFront"]:::live
   CF --> S3[("S3: page files")]:::live
   CF --> API["API Gateway and Lambda<br/>the same rules and AI,<br/>secret randomness"]:::live
-  API <--> DB[("DynamoDB<br/>sessions, records")]:::live
+  API <--> DB[("DynamoDB<br/>matches, lobbies, records")]:::live
   LAB["Tests and experiments<br/>the same rules and AI"]:::built
   classDef built fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
@@ -161,11 +161,11 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 
 ## Testing and experiments
 
-**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, local multiplayer and online matches, watched AI matches and completed the tutorial in Chrome, Firefox and WebKit, using every kind of action.
+**Tests** cover the rules, conservation of resources, map validity, sessions with one or several people, lobbies, statistics, and the API under repeated, simultaneous, stale, malformed and unauthorized requests. **In the browser**, scripts played complete solo, local multiplayer and online matches, alone and with a friend in a second browser, watched AI matches and completed the tutorial. Between them they used Chrome, Firefox and WebKit and every kind of action.
 
 | Finding (AI against AI) | Evidence |
 |---|---|
-| A typical match lasts 10 rounds, about 50 human actions | X4, X5 |
+| A typical match lasts 9 to 11 rounds, about 45 to 55 human actions | X4, X5, X9 |
 | Moving fuel from home to contested ground cut the share of decided matches won by staying at home from 43% to 22% | X3 |
 | That average hides the map: staying at home does best on Caldera and almost never wins on The Crossing | X4, X5 |
 | Switching factories off changes 2% to 3% of matches, because the AI almost never builds one. Their value to people is unknown. | X5 |
@@ -173,11 +173,12 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 | The latest rules (`cc-4`) make matches slightly shorter and move wins from the Engineer to the Tycoon, mostly through the new technologies | X9 |
 | The 25-round limit is never reached: rising upkeep ends every match by round 15 | X9 |
 | The secret randomness plays like the seeded one | K1 |
-| Only about 22% of eliminations come from destroying an HQ; the original target was 40% | X4, X5 |
+| Only about 19% to 21% of eliminations come from destroying an HQ under the latest rules; the original target was 40% | X9 |
 
 ## Limitations
 
 - **Human feedback has only begun.** Nothing here proves that the game is balanced or fun.
+- Online multiplayer is new. Only automated browsers have played it against each other, friends' moves can take about two seconds to appear, and there is no turn timer.
 - Online play needs a connection for every action. Local play needs one only to load the page.
 - Local matches keep no secrets: whoever controls the device can look ahead. They never enter the records.
 - The AI looks one action ahead. It rarely builds factories or Bulwarks, and pairs up Raiders only by accident. Its code is public and mostly predictable.
@@ -186,7 +187,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 
 ## Roadmap
 
-- **Next, once authorized:** fixes from the playtest, balance proposals, final checks, a technical article.
+- **Next:** a match between real people on separate networks, and the technical article ([draft](DRAFT.md)). Balance changes need the owner's approval and a new experiment.
 - **Later:** fog of war, robot customisation, stronger AI.
 
 ## Hackathon
