@@ -4,13 +4,12 @@ Implementation handoff and decision record.
 
 | Document | Content |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Specification and approved direction |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs where, who is trusted, why there are two ways to run a match |
 | [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) | Engine, data model, turn flow, maps, AI formulas, experiments, sessions, API and interface |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Hypotheses and measured results |
 | [README.md](README.md) | Overview and instructions |
 
-## Status (2026-12-25, 17:00 IST)
+## Status (2026-12-25, 22:10 IST)
 
 **Play: https://dk8lykm3b87vq.cloudfront.net**
 
@@ -20,18 +19,20 @@ Implementation handoff and decision record.
 | M1 headless rules engine | Done |
 | M2 economy, environment, AI, experiments | Done and reviewed |
 | M3a revised architecture and methodology plan | Approved with amendments |
-| **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
-| **M4 playtest fixes** | **Three rounds of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
+| **M3b both ways to play, browser game, experiment repair, X5, deployment** | Done, deployed and playtested by the owner |
+| **M4 playtest fixes** | **All owner feedback so far is done and live (below):** three rounds, then tutorial arrows, sound, slower rival turns, the low-fuel warning and online multiplayer. Further AI, balance or polish work needs a new request. |
 | M5 final validation, article, submission | Only the article draft is authorized: [DRAFT.md](DRAFT.md), with pictures in `docs/images/`. The owner edits, publishes and submits. |
 
-**Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented in three rounds, as requested; nothing else of M4 is authorized.
+**Specification:** the owner's instructions were kept in `CLAUDE.md`, which was removed at the owner's request on 25 December, once its work was done. Mentions of it below refer to that file; its versions are in the Git history.
+
+**Process:** only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented as requested, each time followed by the owner's approval to deploy and merge (PRs #2 to #7); nothing else of M4 is authorized.
 
 ## M4, third round: the owner's playtest feedback
 
 | Request | Done |
 |---|---|
 | Tutorial for new players | A guided practice match, the form the owner chose: 14 lessons, about three minutes, started from the start screen |
-| "Hot seat" becomes "Local multiplayer" | In the game, tests and documents. `CLAUDE.md` still uses the old name, because only the owner edits it. |
+| "Hot seat" becomes "Local multiplayer" | In the game, tests and documents |
 | Black boundaries between panes | Yes |
 | Map a bit bigger, text a little smaller | Map tiles are about 10% larger at 1440 × 900; text is about 8% smaller |
 | "Your turn" and the player at the top of the map | A large bar: gold on a person's own turn, in the rival's colour otherwise |
@@ -64,7 +65,7 @@ The owner asked for basic audio for moving, researching, weather and so on, with
 
 ### Online multiplayer
 
-The owner expected "Online" to be a lobby for friends, but it was one person against three AI factions on the server. The owner described what they wanted and approved a proposal on 25 December. This lifts the earlier rule in `CLAUDE.md` that online multiplayer is not authorized; the file itself is unchanged.
+The owner expected "Online" to be a lobby for friends, but it was one person against three AI factions on the server. The owner described what they wanted and approved a proposal on 25 December. This lifts the earlier rule in `CLAUDE.md` that online multiplayer is not authorized.
 
 | Asked for | Done |
 |---|---|
@@ -86,6 +87,14 @@ The owner expected "Online" to be a lobby for friends, but it was one person aga
 **Deployed** on 25 December at 21:51 IST from `2596336`, server and site. On the live site, two separate Chrome browsers played a private match to its end (72 actions), and in Firefox an AI took over 62 seconds after a friend had closed the page, until they came back. Controls and the tutorial pass in WebKit. In 812 requests the function took 4 ms at the median, 45 ms for 95% and 237 ms at most, with no errors logged. The public records were not touched.
 
 No rule, number or AI weight changed, and no experiment was run.
+
+### Documentation check against the live game
+
+The owner asked whether all documents match the current game. Every Markdown file was read next to the code: rules, prices, AI formulas and weights, map limits, server routes and replies, and screen texts. The rules, numbers and AI weights were already right.
+
+**Corrected:** passages from before online multiplayer (who plays online, routes, stored items, records, start and leave), the round limit in the turn diagram (15, now 25), four details of the AI's scoring, old rival speeds, findings that newer experiments had replaced, and outdated status lines. All four article pictures were made again, three of them from the live site. Records of earlier work keep their original wording.
+
+**Removed:** `CLAUDE.md`, at the owner's request. It no longer matched the game. No code changed.
 
 ### Follow-up: low-fuel warning
 
@@ -196,8 +205,10 @@ No rule, number or AI weight changed, and no experiment was run.
 
 ### Choices I made within the design, for your review
 
+These describe M3b. Online multiplayer has since replaced the second one.
+
 - **When the last person is out, the match ends.** Rivals still alive are shown as "still standing". This holds for solo, local multiplayer and online.
-- **Online always has four factions:** you, in a random seat, and one rival of each style. Only the map can be chosen.
+- **Online always had four factions:** you, in a random seat, and one rival of each style. Only the map could be chosen. *Now a lobby offers 3 or 4 factions, and the host plays Rust.*
 - **Local multiplayer asks to pass the device** before every change of person, although nothing on the board is secret.
 - **Rivals' styles are shown by name.** Online matches expire 48 hours after the last action.
 - **Records list the ten latest matches and totals.** They hold no names.
@@ -205,7 +216,7 @@ No rule, number or AI weight changed, and no experiment was run.
 
 ### Playtest guide
 
-Suggested order, about 30 minutes: the tutorial, one solo match on The Basin, one online match, a few turns of local multiplayer. "AI speed" in the top bar changes the pace.
+Suggested order, about 40 minutes: the tutorial, one solo match on The Basin, one online match with a friend, a few turns of local multiplayer. "AI speed" in the top bar changes the pace.
 
 | Please judge | Why |
 |---|---|
@@ -215,14 +226,15 @@ Suggested order, about 30 minutes: the tutorial, one solo match on The Basin, on
 | Is staying at home too good, especially on Caldera? | X4 and X5 point that way |
 | Are factories, Bulwarks and research worth their price? | The AI hardly uses them, so nobody knows |
 | Can you live at zero fuel without a real disadvantage? | Requested in `CLAUDE.md` §7, not tested |
-| Is the pace of rival turns right? Is "pass the device" annoying? | Guesses so far |
+| Is the pace of rival turns right, with its sounds? Is "pass the device" annoying? | 1.5 seconds per turn is a guess |
+| Does an online match with a friend on another network work well? | Only automated browsers have tried it |
 
 ### Outstanding decisions
 
 | # | Question | My recommendation |
 |---|---|---|
 | Q1 | The live records contain one match played by my test script (The Basin, defeat, round 6). Remove it? | **Done.** The owner approved it; the match, its entry in the recent list and the totals it had created were deleted. |
-| Q2 | Authorize M4 for fixes from your playtest? | After you have played |
+| Q2 | Authorize M4 for fixes from your playtest? | **Done** for everything the owner has asked for so far. New balance or AI work needs a new request. |
 | Q3 | A budget alert needs an email address in your AWS account. Do you want to set it up, or allow me to use yours? | **Done.** `cold-circuit-monthly`: 10 USD a month, email at 10%, 20%, 50% and 100% of actual spending. It covers the whole AWS account and only warns. |
 | Q4 | Should matches last longer? The 25-round limit is never reached, because upkeep rises by 1 every other round. | If matches feel too short, slow that rise, for example to every third round. This is a balance change, so it needs your approval and a new experiment. |
 | Open | D7 HQ-kill share, any tuning | After the playtest |
@@ -231,8 +243,9 @@ Suggested order, about 30 minutes: the tutorial, one solo match on The Basin, on
 
 - Runner: a crashing worker stops the run, but no automatic test covers that.
 - Fairness was measured with four factions only. Three factions use the same maps with one corner empty.
-- X6 (staying at home, by map) and X7 (living at zero fuel) wait for the playtest. X7 needs a new test-only AI.
-- No load test, no alarm, no per-visitor limit.
+- X6 (staying at home, by map) and X7 (living at zero fuel) have not been run and need the owner's approval. X7 needs a new test-only AI.
+- No load test, no alarm, no per-visitor limit. The current limit allows roughly 12 matches between friends at once.
+- Online multiplayer has no turn timer, and no real people on separate networks have tried it.
 
 ### Decisions already made by the owner (`CLAUDE.md` §4)
 
@@ -282,7 +295,8 @@ R1 to R12 come from the review of M0 to M2, R13 to R16 from M3a. **State after M
 ### AWS deployment
 
 - **URL:** https://dk8lykm3b87vq.cloudfront.net (stack `cold-circuit`, ap-south-1). Page and backend were deployed on 25 December for the playtest, as authorized in S5.
-- **Changed in the stack:** three session routes, automatic expiry of sessions, a stricter limit on starting matches, more simultaneous runs. **Removed:** the route for finished matches. **Not touched:** existing table data.
+- **Changed in the stack for M3b:** three session routes, automatic expiry of sessions, a stricter limit on starting matches, more simultaneous runs. **Removed:** the route for finished matches. **Not touched:** existing table data.
+- **Changed for online multiplayer:** three lobby routes and a limit on opening lobbies.
 - **Left in the table by my checks:** a few unfinished matches that expire within 48 hours, and test entries under the rules name `selftest`, which no page reads.
 - **If deploying fails** with "S3 error: Access Denied" or "The security token included in the request is invalid", the `aws login` session is stale. Log in again.
 - An organization policy denies CloudFormation in us-east-1. The design does not use that region.
@@ -297,6 +311,8 @@ Sources: the [Unstop listing](https://unstop.com/hackathons/aws-winter-league-20
 - Challenges 1 (Builder ID, student verification) and 2 (LinkedIn post) closed on 20 December. The listing says only eligible, verified submissions are evaluated.
 
 ## Findings from the requirements review
+
+Section numbers of `CLAUDE.md` here and below refer to the version of that time.
 
 1. **Fairness is measured, not assumed.** The first draft argued for exact four-way symmetry on a square. The owner corrected this: footprints are irregular, and fairness is judged by path distances, deposit access and measured seat and turn-order bias (E02).
 2. **The action budget sets the map size.** With one action per faction per cycle, a 12-round match gives the human 60 actions in total. Moving a squad of 3 across a 12-tile path at mobility 4 takes 9 of them; across 24 tiles, 18.
@@ -314,7 +330,7 @@ Labels: **M** measured, **D** derived by arithmetic, **A** assumption.
 | Quantity | Value | Basis |
 |---|---|---|
 | Human actions, 8 / 12 / 16 rounds | 40 / 60 / 80 | D: rounds × 5 cycles |
-| Session length, 12 rounds | 11 to 21 min with 2 AI opponents, 12 to 22 min with 3 | D from A: 10 to 20 s per human action, 0.6 s animation per AI turn |
+| Session length, 12 rounds | 14 to 24 min with 2 AI opponents, 15 to 25 min with 3 | D from A: 10 to 20 s per human action, plus 0.7 s for it and 1.5 s for each AI turn on screen. The first estimate assumed 0.6 s per AI turn. |
 | AI decision, 16×16, 8 robots | 0.05 ms Node, 0.42 ms CPython | M on a synthetic proxy (W0) |
 | Real AI decision | 0.31 to 0.37 ms median, 7.9 ms worst | M (E11) |
 | Decisions per match, 12 rounds | 180 with 3 factions, 240 with 4 | D |
@@ -365,7 +381,7 @@ These sections moved to [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/S
 
 ## Proposed answers to the open decisions (CLAUDE.md §6)
 
-Approved as the experimental baseline, with the owner's corrections applied. Recycling was added later and approved as D2. Every number lives in `engine/config.ts`. The table shows the baseline; the candidate rules `cc-2` change HQ health to 50, home fuel to 40 and contested fuel to 160. Rows marked † were my call because neither document settled them.
+Approved as the experimental baseline, with the owner's corrections applied. Recycling was added later and approved as D2. Every number lives in `engine/config.ts`. **The table shows that first baseline (`cc-1`), not the game of today.** The live rules are `cc-4`; [docs/SYSTEM_DESIGN.md §4](docs/SYSTEM_DESIGN.md#4-game-mechanics-and-how-they-interact) describes them, and its section 3 lists what each version changed. Rows marked † were my call because neither document settled them.
 
 | Topic | Rule |
 |---|---|
@@ -414,11 +430,11 @@ Sitting at home fails well before round 15, and one contested deposit buys two m
 
 ## Plan for the rest of today
 
-These are latest acceptable times, not predictions.
+These are latest acceptable times, not predictions. **At 22:10 IST:** the first four lines are done; publishing and submitting are left, both by the owner.
 
 | Latest | Checkpoint |
 |---|---|
-| Now | Owner's playtest and review of M3b |
+| 17:00 | Owner's playtest and review of M3b |
 | 19:00 | Decision on M4: what to fix, if anything |
 | 20:30 | Fixes done; feature freeze |
 | 21:15 | Final checks on the live site; article draft ready |
@@ -429,8 +445,8 @@ Only the owner can playtest, publish on Builder Center and submit the form.
 
 ## Limitations and open risks
 
-- No person has played a full match. All balance evidence is AI against AI.
-- The AI builds almost no factories (0.01 to 0.02 per match) or Bulwarks, so their value is unknown. The Warlord style is the weakest, at 16% to 18% of decided matches against a fair share of 25%.
+- Only the owner has playtested. All balance evidence is AI against AI.
+- The AI builds almost no factories (0.01 to 0.02 per match) or Bulwarks, so their value is unknown. The Warlord style is the weakest, at 18% to 21% of decided matches under `cc-4` (X9) against a fair share of 25%.
 - The robot cap of 8 is untested: the AI never owned more than 7 robots.
 - Safari itself, physical phones and screen readers are untested.
 - Local matches keep no secrets from the device's owner, by design.

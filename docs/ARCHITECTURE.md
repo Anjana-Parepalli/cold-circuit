@@ -1,8 +1,8 @@
 # Cold Circuit: System Architecture
 
-What runs where, what talks to what, who is trusted, and why. The internals of each part are in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). Rules and goals are in [CLAUDE.md](../CLAUDE.md), and measurements are in [EXPERIMENTS.md](../EXPERIMENTS.md).
+What runs where, what talks to what, who is trusted, and why. The internals of each part are in [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md). The rules of the game are in the [README](../README.md), and measurements are in [EXPERIMENTS.md](../EXPERIMENTS.md).
 
-> **As built in milestone M3b, 25 December 2026**, following the owner's approval of two ways to play. The proposal it came from is in Git at commit `4857376`.
+> **As built and live on 25 December 2026**: milestone M3b, the changes from the owner's playtest, and online multiplayer. The proposal it came from is in Git at commit `4857376`.
 
 ## How to read the diagrams
 
@@ -32,7 +32,7 @@ flowchart LR
   subgraph CC["Cold Circuit"]
     Game["Browser game"]:::live
     Match["Match service<br/>runs online matches, keeps their secret"]:::live
-    Records["Records<br/>verified online matches"]:::live
+    Records["Records<br/>verified online matches<br/>of one person against AI"]:::live
     Lab["Headless experiments and tests"]:::built
   end
   Builder["AWS Builder Center article"]:::proposed
@@ -59,17 +59,17 @@ flowchart LR
 
 ## 2. The decision: two ways to run a match
 
-**Requirement** ([CLAUDE.md](../CLAUDE.md) §5). Local play, alone or with several people at one device, and online play in which the browser cannot learn future weather or rival randomness.
+**Requirement**, set by the owner. Local play, alone or with several people at one device, and online play in which the browser cannot learn future weather or rival randomness. The owner later added online play with friends (section 10).
 
 | | **On this device** | **Online** |
 |---|---|---|
-| Who plays | One person, or several taking turns | One person against three rivals |
+| Who plays | One person, or several taking turns; or nobody, to watch | One to four people, each on their own device |
 | Who runs the rules and the AI | The page | AWS Lambda |
 | Randomness | A 32-bit seed the player may see and reuse | A 256-bit key that never leaves the server |
 | Can the player look ahead? | Yes, with effort. It is their device. | No |
 | Waiting per action | None | One request |
 | Needs a connection | Only to load the page | For every action |
-| Result | Not trusted, stays on the device | Replayed, then added to the public records |
+| Result | Not trusted, stays on the device | Replayed. It joins the public records if one person played against AI, and stays private among friends. |
 
 **Why both.** A game on the player's device can never keep a secret from its owner, and a game on a server stops when the connection does. Each way covers the other's weakness.
 
@@ -216,9 +216,10 @@ flowchart LR
 |---|---|---|
 | Local match: seed, choices | Browser storage | Until the match is finished or replaced |
 | Online match: key, state, choices | Server | 48 hours after the last action |
-| Finished online match: key, choices, report | Server, never served | Kept |
+| Finished online match of one person: key, choices, report | Server, never served | Kept |
+| Finished match between friends | Server | 48 hours after the last action |
 | Records and totals | Server, public | Kept |
-| Lobby: code, map, who has joined | Server | 2 hours |
+| Lobby: code, map, who has joined | Server; browser storage keeps the code and the player's token | 2 hours |
 | Id and token of an online match | Browser storage, a different token for each player; the server keeps only hashes | Until the match is finished or replaced |
 
 ### Why online matches use a key instead of a seed
@@ -231,7 +232,7 @@ Online, every random value is an HMAC-SHA-256 of a 256-bit key and a label that 
 
 1. Replies are built field by field. A new field is private until someone adds it.
 2. The state holds no random numbers, so no view of it can leak one.
-3. Logs contain the match id, revision and duration. A test searches replies and logs for the key, the token and its hash.
+3. Logs contain the match id, revision, duration, map and number of players, but no lobby codes. A test searches replies and logs for the key, the token and its hash.
 4. Finished matches do not reveal their key either.
 
 ### Matches between friends
@@ -254,11 +255,14 @@ Online, every random value is an HMAC-SHA-256 of a 256-bit key and a label that 
 
 ```mermaid
 flowchart TD
-  A["Last action applied<br/>match over, or human out"]:::live --> B["Start again from key, setup and choices"]:::live
+  A["Last action applied<br/>match over, or no human left"]:::live --> B["Start again from key, setup and choices"]:::live
   B --> C["Replay every turn, rivals included"]:::live
   C --> D{"Same final state?"}:::live
-  D -->|yes| E["One transaction:<br/>close session, store match,<br/>recent list, totals"]:::live
+  D -->|yes| P{"One person<br/>against AI?"}:::live
+  P -->|yes| E["One transaction:<br/>close session, store match,<br/>recent list, totals"]:::live
+  P -->|"no, friends"| Q["Close session,<br/>record nothing"]:::live
   D -->|no| F["Close session, log an error,<br/>record nothing"]:::live
+  Q --> G
   E --> G["Reply with outcome and statistics"]:::live
   F --> G
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
@@ -291,13 +295,15 @@ The server ran every step itself, so this is an **integrity check**: it shows th
 | Resume a match | 73 ms | 192 ms | 237 ms |
 | Start a match, mostly on a cold function | 561 ms | 826 ms | 871 ms |
 
-In a full match played through Chrome, the page waited 55 ms at the median and 158 ms at worst for an answer. The closing request, which includes the replay, took the function 115 ms. Each action is followed by about two seconds of rival animation, so the wait should be hard to notice.
+In a full match played through Chrome, the page waited 55 ms at the median and 158 ms at worst for an answer. The closing request, which includes the replay, took the function 115 ms. Rival turns are then shown for 1.5 seconds each, so the wait should be hard to notice.
+
+After the lobby went live, 812 requests, mostly friends' browsers asking for news, took the function 4 ms at the median and 237 ms at most (M).
 
 **Stored per match** (M): about 4 to 5 KB. **On this device** there is no waiting: one action with all rival turns takes a few milliseconds.
 
-**Cost of 10,000 online matches** at Mumbai list prices, without CloudFront or credits (D): DynamoDB about $2.40, API Gateway $0.54, Lambda $0.20, together **about $3**. Local matches cost only the page load, about 150 KB compressed.
+**Cost of 10,000 online matches of one person** at Mumbai list prices, without CloudFront or credits (D): DynamoDB about $2.40, API Gateway $0.54, Lambda $0.20, together **about $3**. Local matches cost only the page load, about 150 KB compressed.
 
-**Capacity.** The API accepts 20 requests per second with bursts of 40, and 2 new matches per second with bursts of 10. At one action every 10 to 20 seconds (A), that is roughly 200 to 400 people at once (D). Requests above the limit are refused, and the page repeats them. No load test has been run.
+**Capacity.** The API accepts 20 requests per second with bursts of 40, and 2 new lobbies per second with bursts of 10. At one action every 10 to 20 seconds (A), that is roughly 200 to 400 people at once (D). Requests above the limit are refused, and the page repeats them. No load test has been run.
 
 **Matches between friends** ask more often: every 2 seconds while waiting, every 10 seconds on one's own turn. Four people produce about 1.6 requests per second, so the limit allows roughly 12 such matches at once (D). Half an hour of play is about 2,900 requests, or about one US cent (D).
 
@@ -309,7 +315,7 @@ In a full match played through Chrome, the page waited 55 ms at the median and 1
 |---|---|
 | Reply lost on the way back | The page sends the same action and revision again. The server sees it was applied and returns the same reply. |
 | Double click, or two tabs | One write wins. The other gets the same reply if the action was identical, otherwise the current view. |
-| Page reloaded | "Continue your match" on the start screen, for local and online matches |
+| Page reloaded | The start screen offers to continue the local match, continue the online match, or return to the lobby |
 | Connection or API down | The page tries three times, then says the action is not confirmed and offers "Send again". Local matches are unaffected. |
 | Two matches end at the same moment | DynamoDB may cancel one transaction. The server looks again and repeats it. Found by the live check. |
 | A player alone leaves | The session expires. Nothing is recorded. |
@@ -345,6 +351,8 @@ flowchart LR
 **Why asking every two seconds, and not a WebSocket?** Frost & Foundry does the same, it needs no new AWS service, and a turn-based game can wait two seconds. A WebSocket would show moves at once, but adds connection handling on the server. It stays an option.
 
 **Why the AI's turns need no special case in the replay:** the stand-in's choice is stored like the absent player's own. Replaying the match gives the same end without knowing who chose.
+
+---
 
 ## 11. Architectural risks
 

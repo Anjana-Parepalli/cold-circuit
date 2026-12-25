@@ -562,3 +562,9 @@ Run once at commit `6011f71`: 6,400 matches in 72 seconds. Files: `x9-bundle-202
 ## Third round of playtest changes: no new experiment
 
 The tutorial, the turn bar, the layout and the new mode name change no rule, number or AI weight, so nothing was measured. The rules stay `cc-4`, and X9 remains the latest result.
+
+## Later playtest changes and online multiplayer: no new experiment
+
+Tutorial arrows, sound effects, slower rival turns (1.5 seconds instead of 0.7), the low-fuel warning and online multiplayer change no rule, number or AI weight either. The AI that stands in for an absent friend is the existing Engineer. The rules stay `cc-4`, and X9 remains the latest result.
+
+**One exploratory look, not an experiment:** how often the low-fuel warning would show. In 120 matches with an AI in the player's seat (seeds 1 to 60), it was on in 19% of turns: 7% low, 12% out of fuel. It appeared in 94 of the matches, first in round 5.6 on average. The script and its raw output are not in the repository, so this only helped to judge the warning and supports no claim about balance.
