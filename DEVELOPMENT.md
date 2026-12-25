@@ -86,6 +86,8 @@ The owner heard sound effects being "spammed" in the tutorial and in normal matc
 
 No rule, number or AI weight changed, and no experiment was run.
 
+**Deployed** on 25 December at 21:32 IST from `dbdcba0`, site only. The live tutorial and controls pass in Chrome, the live tutorial in Firefox.
+
 **Test tool:** on a busy laptop, Playwright's WebKit sometimes delivered a click far from where the test aimed it, for example at x = 2820 in a window 1440 wide. The tutorial test failed because of this until it was found. It now repeats only such clicks and says how many there were. Safari itself has not been tried.
 
 ## M4, second round: the owner's playtest feedback
