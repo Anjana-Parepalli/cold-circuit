@@ -17,16 +17,17 @@ export interface Style {
   army: number;
   /** Share of new combat robots that should be Mortars once unlocked. */
   mortars: number;
+  /** Wishes in order. Those that do not exist under the rules in play are skipped, so older rules see their original order. */
   techOrder: TechId[];
   /** Never leaves home. Used as an experimental control for anti-turtling. */
   turtle?: boolean;
 }
 
 export const STYLES = {
-  warlord: { aggression: 1.35, economy: 0.8, defence: 0.6, tech: 0.7, harvesters: 2, army: 5, mortars: 0.2, techOrder: ["rounds", "treads", "burners", "mortar", "plating", "drills"] },
-  tycoon: { aggression: 0.85, economy: 1.35, defence: 1, tech: 1, harvesters: 3, army: 4, mortars: 0.4, techOrder: ["drills", "burners", "mortar", "rounds", "plating", "treads"] },
-  engineer: { aggression: 1, economy: 1, defence: 1, tech: 1.5, harvesters: 2, army: 4, mortars: 0.7, techOrder: ["mortar", "burners", "rounds", "treads", "drills", "plating"] },
-  turtle: { aggression: 0, economy: 1.2, defence: 1.5, tech: 1, harvesters: 2, army: 2, mortars: 0.5, techOrder: ["burners", "drills", "plating", "mortar", "rounds", "treads"], turtle: true },
+  warlord: { aggression: 1.35, economy: 0.8, defence: 0.6, tech: 0.7, harvesters: 2, army: 5, mortars: 0.2, techOrder: ["rounds", "pack", "treads", "burners", "assembly", "mortar", "walls", "winter", "longrange", "plating", "drills"] },
+  tycoon: { aggression: 0.85, economy: 1.35, defence: 1, tech: 1, harvesters: 3, army: 4, mortars: 0.4, techOrder: ["drills", "burners", "assembly", "winter", "walls", "mortar", "rounds", "longrange", "pack", "plating", "treads"] },
+  engineer: { aggression: 1, economy: 1, defence: 1, tech: 1.5, harvesters: 2, army: 4, mortars: 0.7, techOrder: ["mortar", "longrange", "burners", "rounds", "winter", "assembly", "treads", "walls", "pack", "drills", "plating"] },
+  turtle: { aggression: 0, economy: 1.2, defence: 1.5, tech: 1, harvesters: 2, army: 2, mortars: 0.5, techOrder: ["burners", "drills", "plating", "walls", "winter", "assembly", "mortar", "rounds", "treads", "longrange", "pack"], turtle: true },
 } satisfies Record<string, Style>;
 
 export type RivalName = "warlord" | "tycoon" | "engineer";
@@ -292,11 +293,11 @@ function recycleValue(x: Situation, r: Robot): number {
 
 function researchValue(x: Situation, tech: TechId): number {
   const me = x.s.factions[x.me];
-  let next = x.style.techOrder.find((t) => !me.techs.includes(t));
-  // What the style wants may need another technology first.
-  for (let first = next && x.cfg.techs[next].needs; first && !me.techs.includes(first); first = x.cfg.techs[first].needs) next = first;
+  let next = x.style.techOrder.find((t) => x.cfg.techs[t] && !me.techs.includes(t));
+  // What the style wants may need other technologies first.
+  for (let first = next; first; first = x.cfg.techs[first]!.needs?.find((t) => !me.techs.includes(t))) next = first;
   if (tech !== next || x.cyclesLeft < 12) return 0;
-  const spare = me.scrap - x.cfg.techs[tech].cost;
+  const spare = me.scrap - x.cfg.techs[tech]!.cost;
   return x.style.tech * (spare >= 25 ? 7 : 4) * (me.techs.length > 3 ? 0.6 : 1);
 }
 

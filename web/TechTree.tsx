@@ -1,22 +1,36 @@
-import { type Config, TECH_IDS, type TechId } from "../engine/config.ts";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Config, TechId } from "../engine/config.ts";
 import type { Faction } from "../engine/state.ts";
 import { TECH_EFFECT } from "./text.ts";
+import { placeTechs } from "./tree.ts";
 
 interface Props { cfg: Config; me: Faction; own: boolean; onResearch: (t: TechId) => void }
 
-/** Technologies from starters at the top to advanced ones below. The links come from the rules, not from this file. */
+const WIDE = 0.305;
+
 export function TechTree({ cfg, me, own, onResearch }: Props) {
-  const below = (t: TechId | undefined) => TECH_IDS.filter((x) => cfg.techs[x].needs === t);
-  const linked = TECH_IDS.some((t) => cfg.techs[t].needs);
-  const branch = (t: TechId): React.ReactNode => {
-    const d = cfg.techs[t], known = me.techs.includes(t), locked = !known && d.needs !== undefined && !me.techs.includes(d.needs), poor = me.scrap < d.cost, next = below(t);
-    const status = known ? "Known" : locked ? `Needs ${cfg.techs[d.needs!].name}` : `${d.cost} scrap`;
-    const inside = <><b>{d.name}</b><small>{TECH_EFFECT[t]}</small><span className="status">{status}{locked && <small>{d.cost} scrap</small>}</span></>;
-    const look = `tech ${known ? "known" : locked ? "locked" : poor ? "poor" : "open"}`;
-    return <li key={t}>
-      {own && !known ? <button type="button" className={look} aria-disabled={locked || poor} title={d.blurb} onClick={() => onResearch(t)}>{inside}</button> : <div className={look} title={d.blurb}>{inside}</div>}
-      {next.length > 0 && <><svg className={known ? "link lit" : "link"} viewBox="0 0 16 26" aria-label="leads to" role="img"><path d="M8 0v18" /><path className="tip" d="M2 16h12L8 26z" /></svg><ul>{next.map(branch)}</ul></>}
-    </li>;
-  };
-  return <section className="techtree"><h2>Technology</h2>{linked && <p className="tier">Starters lead down to advanced technologies.</p>}<ul className="roots">{below(undefined).map(branch)}</ul></section>;
+  const box = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 440, em: 16 }), places = useMemo(() => placeTechs(cfg), [cfg]);
+  useLayoutEffect(() => {
+    const read = () => setSize({ w: box.current!.clientWidth, em: parseFloat(getComputedStyle(document.documentElement).fontSize) });
+    const seen = new ResizeObserver(read);
+    seen.observe(box.current!); read();
+    return () => seen.disconnect();
+  }, []);
+  const tall = 5.9 * size.em, gap = 1.7 * size.em, top = (line: number) => line * (tall + gap), known = (t: TechId) => me.techs.includes(t), of = (t: TechId) => places.find((p) => p.t === t)!;
+  const edges = places.flatMap((p) => p.needs.map((n) => {
+    const from = of(n), lean = Math.sign(p.x - from.x), x1 = (from.x + lean * 0.08) * size.w, x2 = (p.x - lean * 0.07) * size.w, y1 = top(from.line) + tall, y2 = top(p.line) - 7, bend = lean ? (y2 - y1) * 0.6 : 0;
+    return { key: `${n}-${p.t}`, lit: known(n), x: x2, y: y2, d: `M${x1} ${y1}C${x1} ${y1 + bend} ${x2} ${y2 - bend} ${x2} ${y2}` };
+  }));
+  return <section className="techtree"><h2>Technology</h2>
+    <div className="tree" ref={box} style={{ height: top(Math.max(...places.map((p) => p.line))) + tall }}>
+      <svg width={size.w} height="100%" aria-hidden="true">{edges.sort((a, b) => Number(a.lit) - Number(b.lit)).map((e) => <g key={e.key} className={e.lit ? "link lit" : "link"}><path d={e.d} /><path className="tip" d={`M${e.x - 5.5} ${e.y - 2}h11l-5.5 9z`} /></g>)}</svg>
+      {places.map(({ t, x, line, needs }) => {
+        const d = cfg.techs[t]!, missing = needs.filter((n) => !known(n)), state = known(t) ? "known" : missing.length ? "locked" : me.scrap < d.cost ? "poor" : "open";
+        const requires = needs.length ? `Needs ${needs.map((n) => cfg.techs[n]!.name).join(" and ")}. ` : "";
+        const inside = <><b>{d.name}</b><small>{TECH_EFFECT[t]}</small><span className="status">{known(t) ? "Known" : `${d.cost} scrap${missing.length ? ", locked" : ""}`}</span></>;
+        const props = { className: `tech ${state}`, title: `${requires}${d.blurb}`, style: { left: `${(x - WIDE / 2) * 100}%`, width: `${WIDE * 100}%`, top: top(line), height: tall } };
+        return own && !known(t) ? <button key={t} type="button" {...props} aria-disabled={state !== "open"} onClick={() => onResearch(t)}>{inside}</button> : <div key={t} {...props}>{inside}</div>;
+      })}
+    </div>
+  </section>;
 }

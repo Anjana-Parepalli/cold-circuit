@@ -8,6 +8,7 @@ import { legalActions } from "../engine/rules.ts";
 import { type Action, active } from "../engine/state.ts";
 import { parseAction, sameAction } from "../match/action.ts";
 import { localSession } from "../match/local.ts";
+import { parseReplay } from "../match/replay.ts";
 import { aiAction } from "../match/match.ts";
 import { CURRENT, type Seat, type SessionError, audit, isOver, open, rebuild, rulesFor, step } from "../match/session.ts";
 import { playThrough, record } from "./helpers.ts";
@@ -143,4 +144,24 @@ test("the report counts what happened and never contains a score", () => {
   assert.equal(report.seats.reduce((n, s) => n + s.fuelExtracted + s.scrapExtracted, 0), end.map.deposits.reduce((n, d, i) => n + d.amount - end.remaining[i], 0), "every unit extracted came from a deposit");
   assert.equal(report.course.length, end.round + 1);
   assert.doesNotMatch(JSON.stringify(report), /score/i);
+});
+
+test("a match without people runs to its result, repeats exactly, and is reported", () => {
+  const start = { format: 2 as const, v: CURRENT, seed: 5, map: "basin" as const, seats: ["warlord", "tycoon", "engineer"] as Seat[], actions: [] };
+  const a = localSession(start), b = localSession(start), now = a.now();
+  assert.ok(now.over && now.view.result, "it plays on until somebody wins or nobody can");
+  assert.ok(a.opening.length > 50 && a.start!.turn === 0);
+  assert.deepEqual(b.opening, a.opening);
+  assert.ok(now.report!.seats.every((s) => s.outcome !== "undecided"));
+  assert.equal(a.now().report, now.report, "the report is made once");
+  assert.equal(typeof parseReplay(start), "string", "it is never stored as somebody's match");
+});
+
+test("matches begun under older rules still play by them", () => {
+  for (const [v, rounds] of [["cc-2", 15], ["cc-3", 15], ["cc-4", 25]] as const) {
+    const setup = { v, map: "shards" as const, seats: SOLO }, table = playThrough(setup, seeded(9));
+    assert.equal(rulesFor(setup).maxRounds, rounds);
+    assert.equal(audit(table, seeded(9)).ok, true);
+    assert.equal(typeof parseReplay({ format: 2, seed: 9, ...setup, actions: table.actions }), "object");
+  }
 });

@@ -3,13 +3,13 @@ import { distances, manhattan, neighbours, passable, pathTo } from "./grid.ts";
 import type { Chance } from "./rng.ts";
 import {
   type Action, type GameState, type PublicState, type Result, type Robot, type Site,
-  active, extractionFor, fleetSize, has, isNight, liveDeposit, occupied, pending, robotAt, siteAt, upkeep,
+  active, buildCycles, extractionFor, fleetSize, has, isNight, liveDeposit, occupied, pending, robotAt, siteAt, upkeep,
 } from "./state.ts";
 
 /** Everything that happened, in order. Drives the log and the animations; never needed to rebuild state. */
 export type GameEvent =
   | { k: "move"; f: number; unit: number; robot: RobotType; path: number[]; emergency: boolean }
-  | { k: "attack"; f: number; unit: number; robot: RobotType; from: number; to: number; victim: number; target: RobotType | "hq" | "factory"; damage: number; shielded: boolean; destroyed: boolean }
+  | { k: "attack"; f: number; unit: number; robot: RobotType; from: number; to: number; victim: number; target: RobotType | "hq" | "factory"; damage: number; shielded: boolean; destroyed: boolean; /** Scrap taken from a destroyed robot. */ salvage: number }
   | { k: "boost"; f: number; pos: number }
   | { k: "order"; f: number; site: number; pos: number; robot: RobotType }
   | { k: "construct"; f: number; pos: number }
@@ -28,7 +28,7 @@ export type GameEvent =
 // ---------------------------------------------------------------- derived capabilities
 
 export function mobility(s: PublicState, cfg: Config, r: Robot): number {
-  const m = cfg.robots[r.type].move + (has(s, r.owner, "treads") ? 1 : 0) - (s.event === "blizzard" ? cfg.blizzard.mobility : 0);
+  const m = cfg.robots[r.type].move + (has(s, r.owner, "treads") ? 1 : 0) - (s.event === "blizzard" && !has(s, r.owner, "winter") ? cfg.blizzard.mobility : 0);
   return Math.max(1, m);
 }
 
@@ -51,9 +51,9 @@ export function reachable(s: PublicState, cfg: Config, r: Robot, budget = moveBu
 }
 
 export function attackRange(s: PublicState, cfg: Config, r: Robot): [number, number] {
-  const d = cfg.robots[r.type];
-  const cut = r.type === "mortar" && s.event === "blizzard" ? cfg.blizzard.range : 0;
-  return [d.minRange, Math.max(d.minRange, d.maxRange - cut)];
+  const d = cfg.robots[r.type], mortar = r.type === "mortar";
+  const cut = mortar && s.event === "blizzard" && !has(s, r.owner, "winter") ? cfg.blizzard.range : 0;
+  return [d.minRange, Math.max(d.minRange, d.maxRange + (mortar && has(s, r.owner, "longrange") ? 1 : 0) - cut)];
 }
 
 export function inRange(s: PublicState, cfg: Config, r: Robot, target: number, from = r.pos): boolean {
@@ -66,12 +66,21 @@ export function shielded(s: PublicState, cfg: Config, owner: number, pos: number
   return s.robots.some((r) => r.owner === owner && cfg.robots[r.type].shields && manhattan(r.pos, pos, s.map.size) <= 1);
 }
 
+/** What a Raider gains from another Raider of its faction beside the tile it attacks from. */
+export function packBonus(s: PublicState, cfg: Config, r: Robot, from = r.pos): number {
+  if (r.type !== "raider" || !cfg.pack || !s.robots.some((o) => o.id !== r.id && o.owner === r.owner && o.type === "raider" && manhattan(o.pos, from, s.map.size) === 1)) return 0;
+  return cfg.pack + (has(s, r.owner, "pack") ? 1 : 0);
+}
+
+/** Damage before distance and the target's protection. */
+export const power = (s: PublicState, cfg: Config, r: Robot, from = r.pos): number => cfg.robots[r.type].damage + (has(s, r.owner, "rounds") ? 1 : 0) + packBonus(s, cfg, r, from);
+
 export function damageTo(s: PublicState, cfg: Config, attacker: Robot, target: Robot | Site, from = attacker.pos): number {
   const def = cfg.robots[attacker.type], isRobot = "type" in target;
   const dist = manhattan(from, target.pos, s.map.size);
-  let dmg = def.damage + (has(s, attacker.owner, "rounds") ? 1 : 0) - Math.max(0, dist - def.falloffFrom);
+  let dmg = power(s, cfg, attacker, from) - Math.max(0, dist - def.falloffFrom);
   if ((isRobot || cfg.shieldCoversStructures) && shielded(s, cfg, target.owner, target.pos)) dmg -= cfg.shield;
-  if (isRobot && has(s, target.owner, "plating")) dmg -= 1;
+  if (has(s, target.owner, isRobot ? "plating" : "walls")) dmg -= 1;
   return Math.max(1, dmg);
 }
 
@@ -79,7 +88,7 @@ export function damageTo(s: PublicState, cfg: Config, attacker: Robot, target: R
 
 export function canBuild(s: PublicState, cfg: Config, f: number, type: RobotType): string | null {
   const def = cfg.robots[type], me = s.factions[f];
-  if (def.needs && !me.techs.includes(def.needs)) return `${def.name} needs ${cfg.techs[def.needs].name} research`;
+  if (def.needs && !me.techs.includes(def.needs)) return `${def.name} needs ${cfg.techs[def.needs]!.name} research`;
   if (me.scrap < def.scrap) return `Needs ${def.scrap} scrap, you have ${me.scrap}`;
   if (fleetSize(s, f) + pending(s, f) >= cfg.robotCap) return `Robot limit reached (${cfg.robotCap}, including orders)`;
   return null;
@@ -144,11 +153,12 @@ export function validate(s: PublicState, cfg: Config, a: Action): string | null 
       if (cfg.recycleRefund === null) return "Robots cannot be recycled";
       return unitOf(a.unit) ? null : "Not your robot";
     case "research": {
-      if (!TECH_IDS.includes(a.tech)) return "Unknown technology";
+      const def = TECH_IDS.includes(a.tech) ? cfg.techs[a.tech] : undefined;
+      if (!def) return "Unknown technology";
       if (me.techs.includes(a.tech)) return "Already researched";
-      const first = cfg.techs[a.tech].needs;
-      if (first && !me.techs.includes(first)) return `Needs ${cfg.techs[first].name} first`;
-      return me.scrap >= cfg.techs[a.tech].cost ? null : `Needs ${cfg.techs[a.tech].cost} scrap, you have ${me.scrap}`;
+      const first = (def.needs ?? []).filter((t) => !me.techs.includes(t));
+      if (first.length) return `Needs ${first.map((t) => cfg.techs[t]!.name).join(" and ")} first`;
+      return me.scrap >= def.cost ? null : `Needs ${def.cost} scrap, you have ${me.scrap}`;
     }
     default: return "Unknown action";
   }
@@ -213,7 +223,7 @@ export function apply(prev: GameState, cfg: Config, a: Action, chance: Chance): 
     case "build": {
       const site = s.sites.find((x) => x.id === a.site)!;
       me.scrap -= cfg.robots[a.robot].scrap;
-      site.order = { type: a.robot, left: cfg.robots[a.robot].cycles };
+      site.order = { type: a.robot, left: buildCycles(s, cfg, f, a.robot) };
       events.push({ k: "order", f, site: site.id, pos: site.pos, robot: a.robot });
       break;
     }
@@ -237,7 +247,7 @@ export function apply(prev: GameState, cfg: Config, a: Action, chance: Chance): 
       break;
     }
     case "research":
-      me.scrap -= cfg.techs[a.tech].cost;
+      me.scrap -= cfg.techs[a.tech]!.cost;
       me.techs = [...me.techs, a.tech];
       events.push({ k: "research", f, tech: a.tech });
       break;
@@ -252,10 +262,11 @@ function strike(s: GameState, cfg: Config, events: GameEvent[], r: Robot, target
   const me = s.factions[r.owner], isRobot = "type" in target, damage = damageTo(s, cfg, r, target);
   me.fuel -= cfg.fuelCost.attack;
   target.hp -= damage;
-  const destroyed = target.hp <= 0;
+  const destroyed = target.hp <= 0, salvage = destroyed && isRobot ? Math.floor(cfg.robots[target.type].scrap * cfg.salvage) : 0;
+  me.scrap += salvage;
   events.push({
     k: "attack", f: r.owner, unit: r.id, robot: r.type, from: r.pos, to: target.pos, victim: target.owner,
-    target: isRobot ? target.type : target.kind, damage, destroyed,
+    target: isRobot ? target.type : target.kind, damage, destroyed, salvage,
     shielded: (isRobot || cfg.shieldCoversStructures) && shielded(s, cfg, target.owner, target.pos),
   });
   if (!destroyed) return;

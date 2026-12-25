@@ -21,6 +21,7 @@ export const ROLE: Record<RobotType, string> = {
 export const TECH_EFFECT: Record<TechId, string> = {
   mortar: "Unlocks the Mortar", rounds: "Attacks do 1 more damage", drills: "Harvesters extract 1 more", burners: "Upkeep costs 1 less fuel",
   treads: "Robots move 1 tile further", plating: "Robots take 1 less damage",
+  pack: "Paired Raiders do 1 more damage", winter: "Weather cannot hurt you", longrange: "Mortars reach 1 tile further", walls: "Structures take 1 less damage", assembly: "Orders finish 1 cycle sooner",
 };
 export const WEATHER: Record<EventId, { name: string; effect: string }> = {
   clear: { name: "Clear", effect: "No effect" },
@@ -35,14 +36,14 @@ export function describe(e: GameEvent, cfg: Config): string | null {
     case "move": return `${who(e.f)} moves a ${robot(e.robot)}${e.emergency ? " one tile without fuel" : ""}`;
     case "attack": {
       const target = e.target === "hq" ? "headquarters" : e.target === "factory" ? "factory" : robot(e.target);
-      return `${who(e.f)}'s ${robot(e.robot)} ${e.destroyed ? "destroys" : "hits"} ${who(e.victim)}'s ${target} for ${e.damage}${e.shielded ? ", shielded" : ""}`;
+      return `${who(e.f)}'s ${robot(e.robot)} ${e.destroyed ? "destroys" : "hits"} ${who(e.victim)}'s ${target} for ${e.damage}${e.shielded ? ", shielded" : ""}${e.salvage ? ` and salvages ${e.salvage} scrap` : ""}`;
     }
     case "boost": return `${who(e.f)} boosts a Harvester`;
     case "order": return `${who(e.f)} orders a ${robot(e.robot)}`;
     case "construct": return `${who(e.f)} builds a factory`;
     case "dismantle": return `${who(e.f)} dismantles a factory for ${e.refund} scrap`;
     case "recycle": return `${who(e.f)} recycles a ${robot(e.robot)} for ${e.refund} scrap`;
-    case "research": return `${who(e.f)} researches ${cfg.techs[e.tech].name}`;
+    case "research": return `${who(e.f)} researches ${cfg.techs[e.tech]!.name}`;
     case "pass": return `${who(e.f)} passes`;
     case "economy": return e.paid ? null : `${who(e.f)} cannot pay ${e.upkeep} fuel. Missed payments: ${e.starvation} of ${cfg.starvationLimit}`;
     case "depleted": return "A deposit runs dry";

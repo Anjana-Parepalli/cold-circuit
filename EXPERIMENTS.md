@@ -504,3 +504,16 @@ Run once at commit `6d0d264`: 3,200 matches in 40 seconds. Files: `x8-techtree-2
 - **H4 is wrong.** The Warlord did not lose. The Turtle did, which now has to buy Deep Drills and Ice Treads on the way to what it wants. Staying at home became slightly weaker, the direction we want.
 - Most matches end differently in detail (561 and 753 of 800) because research order changes, yet the averages stay the same.
 - These are AI players. Whether the tree makes research more interesting for a person is for the playtest to show.
+
+## X9. What do the second playtest's rule changes do?
+
+**Preregistered before the run.** The owner asked for five changes, now rules `cc-4`: 25 rounds instead of 15; Raiders with 15 health instead of 14 and 1 more damage beside another Raider of their faction; a quarter of a robot's price as scrap for destroying it; five new technologies; and rivals that know about them.
+
+- **Questions:** how do match length, ways of falling and balance between styles change with all of them together, and which change is responsible?
+- **Hypotheses:** H1: the median length grows by at most 2 rounds, because rising upkeep ends most matches before round 15 already. H2: the share of eliminations by HQ rises, because Raiders are stronger. H3: the Warlord gains most. H4: fewer than 1% of matches reach round 25. H5: rivals use Ballistics III and Rapid Assembly in at least 10% of matches, but Pack Tactics, Winter Gear and Reinforced Walls in fewer than 10%, because they rarely research more than two technologies.
+- **Runs:** `x9-bundle`: `cc-3` against `cc-4` at a mixed table and a table with one Turtle. `x9-single`: each change alone on top of `cc-3`, at the mixed table. Both use the same 50 new seeds (10000 to 10049) × 4 maps × 4 seat rotations: 8 × 800 = 6,400 matches.
+- **Fixed:** weather, maps, seats, AI weights. **Not fixed:** the rivals' research wishes, which gained the new technologies at places chosen by judgement. Older rules skip them, so the `cc-3` arm plays as before (the fingerprint test confirms this).
+- **Measures:** as in X8, plus robots destroyed per match and how often each technology is researched. Intervals by resampling whole seeds.
+- **Looked at before writing this** (exploratory, seeds 1 to 30, a table with one Turtle): rivals never reached the merged technologies with the first order of wishes, so Pack Tactics, Ballistics III, Winter Gear and Reinforced Walls were moved forward once. H1, H4 and H5 are informed by that look; the seeds of the run are untouched. The matches seen there ended by round 14.
+- **Limits known in advance:** rivals do not seek places beside other Raiders and do not value the scrap they could salvage, so they use both only by accident. A person can do better.
+- **Stopping rule:** one run each, no extension. **Kind:** confirmatory for H1 to H5, exploratory for the rest. **Use:** surprises are reported to the owner; nothing is retuned because of this run.

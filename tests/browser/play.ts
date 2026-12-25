@@ -39,7 +39,7 @@ async function perform(page: Page, s: GameState, a: Action) {
     case "construct": await choose(a.unit); await right.getByRole("button", { name: /^Build factory/ }).click(); await tile(page, a.at).click(); break;
     case "build": await (await card(a.site)).getByRole("button", { name: RELEASE.robots[a.robot].name }).click(); break;
     case "dismantle": { const c = await card(a.site); await c.getByRole("button", { name: /^Dismantle/ }).click(); await c.getByRole("button", { name: /^Yes, dismantle/ }).click(); break; }
-    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech].name}(?! ?I)`) }).click(); break;
+    case "research": await right.getByRole("button", { name: new RegExp(`^${RELEASE.techs[a.tech]!.name}(?! ?I)`) }).click(); break;
     case "pass": await right.getByRole("button", { name: "Pass this turn" }).click(); break;
   }
 }

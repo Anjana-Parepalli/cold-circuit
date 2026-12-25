@@ -9,7 +9,7 @@ import { jobsFor } from "../experiments/run.ts";
 const rand = () => seeded(3).rand("test");
 const row = (p: Partial<Row> = {}): Row => ({
   map: "basin", seed: 1, turn: 0, seats: ["turtle", "warlord", "tycoon", "engineer"], result: "victory", winner: 0, winnerPolicy: "turtle", winnerOrder: 0, rounds: 10, firstAttack: 2, firstOut: 5,
-  outs: [], home: 0, field: 0, mix: { pass: 1 }, built: {}, factories: 0, factoriesLost: 0, techs: 0, fleet: { n: 10, robots: 30, max: 4, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 1, ...p,
+  outs: [], home: 0, field: 0, mix: { pass: 1 }, built: {}, factories: 0, factoriesLost: 0, techs: 0, learned: {}, robotsLost: 0, fleet: { n: 10, robots: 30, max: 4, atCap: 0 }, shortfalls: 0, recoveries: 0, fuelByRound: [], turns: 1, ...p,
 });
 
 test("medians and quantiles are the textbook ones, and no data is null", () => {

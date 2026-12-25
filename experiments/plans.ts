@@ -1,5 +1,5 @@
 import type { PolicyName } from "../ai/policy.ts";
-import { BASELINE, CC2, type Config, RELEASE } from "../engine/config.ts";
+import { BASELINE, CC2, CC3, type Config, RELEASE } from "../engine/config.ts";
 
 export interface Cell {
   name: string; cfg: Config; seats: PolicyName[]; seeds: [number, number];
@@ -33,9 +33,23 @@ export const PLANS: Record<string, () => Cell[]> = {
   // Linked technologies: cc-3 against cc-2, with the same AI weights and research wishes.
   "x8-techtree": () => [
     everyMap(cell("mixed, cc-2", () => {}, [8000, 8050], MIXED, CC2)),
-    everyMap(cell("mixed, cc-3", () => {}, [8000, 8050], MIXED, RELEASE)),
+    everyMap(cell("mixed, cc-3", () => {}, [8000, 8050], MIXED, CC3)),
     everyMap(cell("one turtle, cc-2", () => {}, [8000, 8050], TURTLE, CC2)),
-    everyMap(cell("one turtle, cc-3", () => {}, [8000, 8050], TURTLE, RELEASE)),
+    everyMap(cell("one turtle, cc-3", () => {}, [8000, 8050], TURTLE, CC3)),
+  ],
+  // The second playtest's rule changes together: cc-4 against cc-3.
+  "x9-bundle": () => [
+    everyMap(cell("mixed, cc-3", () => {}, [10000, 10050], MIXED, CC3)),
+    everyMap(cell("mixed, cc-4", () => {}, [10000, 10050], MIXED, RELEASE)),
+    everyMap(cell("one turtle, cc-3", () => {}, [10000, 10050], TURTLE, CC3)),
+    everyMap(cell("one turtle, cc-4", () => {}, [10000, 10050], TURTLE, RELEASE)),
+  ],
+  // The same changes one at a time, on the same seeds as the first arm of x9-bundle.
+  "x9-single": () => [
+    everyMap(cell("only 25 rounds", (c) => { c.maxRounds = RELEASE.maxRounds; }, [10000, 10050], MIXED, CC3)),
+    everyMap(cell("only raiders", (c) => { c.robots.raider.hp = RELEASE.robots.raider.hp; c.pack = RELEASE.pack; }, [10000, 10050], MIXED, CC3)),
+    everyMap(cell("only salvage", (c) => { c.salvage = RELEASE.salvage; }, [10000, 10050], MIXED, CC3)),
+    everyMap(cell("only technologies", (c) => { c.techs = RELEASE.techs; }, [10000, 10050], MIXED, CC3)),
   ],
   // Randomness migration: the same rules and players, seeded against keyed.
   "k1-keyed": () => [
