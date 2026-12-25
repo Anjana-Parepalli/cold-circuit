@@ -93,7 +93,7 @@ Resources:
       Code: ../build/lambda # replaced with an S3 location by "aws cloudformation package"
       MemorySize: 1024
       Timeout: 10
-      ReservedConcurrentExecutions: 10
+      ReservedConcurrentExecutions: 40 # matches the burst the API lets through
       Environment:
         Variables:
           TABLE: !Ref Records

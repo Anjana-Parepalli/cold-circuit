@@ -1,0 +1,212 @@
+{
+ "at": "2026-12-25T11:24:16.620Z",
+ "site": "https://dk8lykm3b87vq.cloudfront.net",
+ "checks": [
+  {
+   "name": "caldera: a match starts",
+   "ok": true
+  },
+  {
+   "name": "shards: a match starts",
+   "ok": true
+  },
+  {
+   "name": "crossing: a match starts",
+   "ok": true
+  },
+  {
+   "name": "basin: a match starts",
+   "ok": true
+  },
+  {
+   "name": "caldera: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "caldera: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "caldera: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "shards: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "shards: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "shards: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "crossing: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "crossing: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "basin: 10 actions applied",
+   "ok": true
+  },
+  {
+   "name": "basin: repeated requests get the identical answer",
+   "ok": true
+  },
+  {
+   "name": "caldera: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "caldera: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "shards: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "basin: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "shards: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "caldera: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "caldera: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "crossing: resume shows the same state",
+   "ok": true
+  },
+  {
+   "name": "basin: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "shards: wrong tokens, illegal and malformed actions are refused",
+   "ok": false,
+   "got": [
+    404,
+    503,
+    404,
+    503,
+    400,
+    503,
+    503
+   ]
+  },
+  {
+   "name": "shards: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "basin: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "basin: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "basin: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "crossing: five equal requests at once apply one action",
+   "ok": true
+  },
+  {
+   "name": "crossing: an old revision is refused with the current state",
+   "ok": true
+  },
+  {
+   "name": "crossing: wrong tokens, illegal and malformed actions are refused",
+   "ok": true
+  },
+  {
+   "name": "crossing: no answer mentions a key, token, hash or seed",
+   "ok": true
+  },
+  {
+   "name": "the old route for finished matches is gone",
+   "ok": true
+  },
+  {
+   "name": "the API answers only through CloudFront",
+   "ok": true
+  },
+  {
+   "name": "nothing above touched the public statistics",
+   "ok": true
+  },
+  {
+   "name": "database: five closings at once record the match once",
+   "ok": true
+  },
+  {
+   "name": "database: the stored match passes its audit again",
+   "ok": true
+  },
+  {
+   "name": "database: a second match cannot take the same id",
+   "ok": true
+  }
+ ],
+ "latency": {
+  "records": {
+   "n": 2,
+   "medianMs": 384,
+   "p95Ms": 660,
+   "maxMs": 691
+  },
+  "create": {
+   "n": 4,
+   "medianMs": 410,
+   "p95Ms": 732,
+   "maxMs": 758
+  },
+  "act": {
+   "n": 40,
+   "medianMs": 71,
+   "p95Ms": 156,
+   "maxMs": 509
+  },
+  "repeat": {
+   "n": 16,
+   "medianMs": 107,
+   "p95Ms": 189,
+   "maxMs": 199
+  },
+  "resume": {
+   "n": 8,
+   "medianMs": 71,
+   "p95Ms": 357,
+   "maxMs": 499
+  },
+  "race": {
+   "n": 20,
+   "medianMs": 136,
+   "p95Ms": 290,
+   "maxMs": 351
+  },
+  "refuse": {
+   "n": 34,
+   "medianMs": 51,
+   "p95Ms": 212,
+   "maxMs": 258
+  }
+ },
+ "repeatedAfterRateLimit": 1
+}
