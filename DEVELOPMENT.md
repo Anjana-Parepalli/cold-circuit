@@ -22,7 +22,7 @@ Implementation handoff and decision record.
 | M3a revised architecture and methodology plan | Approved with amendments |
 | **M3b both ways to play, browser game, experiment repair, X5, deployment** | **Done. Waiting for the owner's playtest and review.** |
 | **M4 playtest fixes** | **Three rounds of owner feedback done (below).** Further AI, balance or polish work needs a new request. |
-| M5 final validation, article, submission | Not authorized |
+| M5 final validation, article, submission | Only the article draft is authorized: [DRAFT.md](DRAFT.md), with pictures in `docs/images/`. The owner edits, publishes and submits. |
 
 **Process:** `CLAUDE.md` as updated by the owner on 25 December. Only the authorized step is done, then work stops for review. PR #1 (M1 to M3b) was merged into `main` at the owner's request on 25 December, before the playtest. The owner's playtest feedback was then implemented in three rounds, as requested; nothing else of M4 is authorized.
 
