@@ -32,25 +32,29 @@ interface Line { key: number; f: number; text: string; mark: boolean }
 interface Props { session: AnySession; fresh: boolean; tutorial: boolean; onExit: (how: Exit) => void }
 
 export function Match({ session, fresh, tutorial, onExit }: Props) {
-  const { setup, map } = session, cfg = useMemo(() => rulesFor(setup), [setup]), people = setup.seats.filter((s) => s === "human").length, watching = people === 0;
+  const { setup, map } = session, cfg = useMemo(() => rulesFor(setup), [setup]), watching = !setup.seats.includes("human");
+  /** The faction played in this browser. Null when several people share it, or nobody plays. */
+  const own1 = session.kind === "online" ? session.me : null, friends = session.kind === "online" && setup.seats.filter((s) => s === "human").length > 1;
+  /** People at this device. Friends elsewhere are not among them. */
+  const people = own1 !== null ? 1 : setup.seats.filter((s) => s === "human").length;
   const [shown, setShown] = useState<{ view: TurnView; frame: Frame | null }>(() => ({ view: fresh ? session.start ?? session.opening[0]?.view ?? session.now().view : session.now().view, frame: null }));
-  const [busy, setBusy] = useState<"playing" | "sending" | null>("playing"), [viewer, setViewer] = useState(() => Math.max(0, setup.seats.indexOf("human"))), [handoff, setHandoff] = useState(false), [ended, setEnded] = useState(false);
+  const [busy, setBusy] = useState<"playing" | "sending" | null>("playing"), [viewer, setViewer] = useState(() => own1 ?? Math.max(0, setup.seats.indexOf("human"))), [handoff, setHandoff] = useState(false), [ended, setEnded] = useState(false);
   const [log, setLog] = useState<Line[]>([]), [picked, setPicked] = useState<number | null>(null), [placing, setPlacing] = useState(false), [point, setPoint] = useState<number | null>(null), [sure, setSure] = useState<string | null>(null), [rival, setRival] = useState<number | null>(null);
-  const [note, setNote] = useState<string | null>(null), [retry, setRetry] = useState<Action | null>(null), [pace, setPace] = useState(savedSpeed), [paused, setPaused] = useState(false), [card, setCard] = useState<RoundEvent | null>(null);
+  const [note, setNote] = useState<string | null>(null), [retry, setRetry] = useState<Action | null>(null), [pace, setPace] = useState(savedSpeed), [paused, setPaused] = useState(false), [card, setCard] = useState<RoundEvent | null>(null), [contact, setContact] = useState(true), [idle, setIdle] = useState<(number | null)[]>(() => (session.kind === "online" ? session.idle() : []));
   /** The tutorial's lesson, or null once it is over. */
   const [step, setStep] = useState<number | null>(tutorial ? 0 : null), lesson = step === null ? null : LESSONS[step];
   const run = useRef(0), rush = useRef(false), one = useRef(false), hold = useRef(false), lock = useRef(true), lines = useRef(0), paceNow = useRef(pace), last = useRef(-1);
   const history = useRef<{ frames: Frame[]; whole: boolean }>({ frames: [], whole: true });
   paceNow.current = pace; hold.current = paused;
 
-  const { view, frame } = shown, state: GameState = useMemo(() => ({ ...view, map }), [view, map]), mine = busy === null && !handoff && !ended && !session.now().over;
+  const { view, frame } = shown, state: GameState = useMemo(() => ({ ...view, map }), [view, map]), waits = friends && busy === null && !ended && !session.now().over && active(view) !== own1, mine = busy === null && !handoff && !ended && !session.now().over && !waits;
   useEffect(() => { const page = document.documentElement.dataset; page.time = isNight(state) ? "night" : "day"; page.weather = state.event; }, [state]);
 
   const write = (frames: Frame[]) => {
     const add = frames.flatMap((fr) => fr.events.flatMap((e): Line[] => { const text = describe(e, cfg); return text ? [{ key: lines.current++, f: "f" in e ? e.f : -1, text, mark: e.k === "round" || e.k === "eliminated" || e.k === "result" }] : []; }));
     setLog((old) => [...old, ...add]);
   };
-  const person = (f: number) => setup.seats[f] === "human";
+  const person = (f: number) => (own1 !== null ? f === own1 : setup.seats[f] === "human");
   /** Waits for one turn's time. The speed, pausing and skipping all take effect at once, also in the middle of a turn. */
   const beat = (id: number, own: boolean) => new Promise<void>((done) => {
     let spent = 0, before = performance.now();
@@ -84,12 +88,13 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
     const now = session.now(), next = active(now.view);
     // Skipped turns: only what matters. Then a sign that it is a person's turn again.
     if (!quick) sound(cuesOf(rest.flatMap((fr) => fr.events), person, true));
-    if (!quick && !watching && !now.over && frames.length > 1) sound([{ sound: "turn", gain: 1, wait: 0.05 }]);
+    if (!quick && !watching && !now.over && (friends ? next === own1 && frames.length > 0 : frames.length > 1)) sound([{ sound: "turn", gain: 1, wait: 0.05 }]);
     setShown({ view: now.view, frame: null });
     setBusy(null);
     if (now.over) { setEnded(true); return; }
-    lock.current = false;
-    setViewer(next);
+    // While a friend chooses, this browser only looks for news.
+    lock.current = friends && next !== own1;
+    if (own1 === null) setViewer(next);
     if (people > 1 && next !== last.current) setHandoff(true);
     last.current = next;
   };
@@ -99,6 +104,27 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
     history.current = { frames: [...session.opening], whole: session.kind === "local" || fresh };
     void play(session.opening, !fresh);
     return () => { run.current++; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** With friends: asks for their turns while waiting, and tells the server now and then that this player is still here. */
+  const latest = useRef(busy); latest.current = busy;
+  useEffect(() => {
+    if (!friends || session.kind !== "online") return;
+    let asking = false, before = performance.now();
+    const ask = async (now = false) => {
+      const free = latest.current === null, pause = free && lock.current ? 2000 : 10_000;
+      if (asking || session.now().over || (!now && performance.now() - before < pause)) return;
+      asking = true; before = performance.now();
+      try {
+        const frames = await session.news(free ? undefined : "sign");
+        setContact(true); setIdle(session.idle());
+        if (frames.length) { history.current.frames.push(...frames); drop(); setNote(null); void play(frames); }
+      } catch (e) { if (e instanceof SessionError && e.kind === "gone") { setNote(e.message); lock.current = true; } else setContact(false); }
+      asking = false;
+    };
+    const timer = setInterval(() => void ask(), 500), look = () => { if (!document.hidden) void ask(true); };
+    document.addEventListener("visibilitychange", look);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", look); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const drop = () => { setPicked(null); setPlacing(false); setSure(null); setPoint(null); setRival(null); };
@@ -183,10 +209,11 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
   // Brings what the lesson points at into view, also where the panes scroll or stack.
   useEffect(() => { if (mine && lesson) document.querySelector(spot ? `[data-spot="${spot}"] .${SPOTS[spot]}` : ".guide")?.scrollIntoView({ block: spot === "info" ? "start" : "center", behavior: "smooth" }); }, [mine, lesson, spot, picked, rival]);
 
-  const hint = note ?? (busy === "sending" ? "Waiting for the server" : point !== null && (mine || watching) ? tileText(point) : !mine ? ""
+  const quiet = waits ? idle[active(state)] ?? 0 : 0;
+  const hint = note ?? (!contact ? "No contact with the server. Trying again." : busy === "sending" ? "Waiting for the server" : point !== null && (mine || watching) ? tileText(point) : waits ? (quiet >= 60 ? `No contact with ${FACTIONS[active(state)]}. An AI plays for them until they return.` : quiet >= 25 ? `No contact with ${FACTIONS[active(state)]} for ${quiet} seconds. After a minute an AI plays for them.` : `Waiting for your friend to choose.${state.factions[viewer].alive ? "" : " You are out, but you can watch."}`) : !mine ? ""
     : placing ? "Pick a free tile beside the Harvester." : robot && own ? "Pick a marked tile to move there, or a marked target to attack." : robot ? "Shaded tiles are those it could hit after one move." : "Choose a glowing robot or structure, build, or research.");
   /** Who acts, in words. The bar above the map is the one place that says so. */
-  const actor = busy === "playing" ? frame?.f ?? null : mine || handoff || busy === "sending" ? viewer : null, plays = actor === null ? "" : setup.seats[actor] === "human" ? "Person" : SEATS[setup.seats[actor]].name;
+  const actor = busy === "playing" ? frame?.f ?? null : waits ? active(state) : mine || handoff || busy === "sending" ? viewer : null, plays = actor === null ? "" : setup.seats[actor] === "human" ? (friends && actor !== own1 ? "Friend" : "Person") : SEATS[setup.seats[actor]].name;
   const title = mine || busy === "sending" ? (people > 1 ? `${FACTIONS[viewer]}'s turn` : "Your turn") : handoff ? `${FACTIONS[viewer]} is next` : actor !== null ? `${FACTIONS[actor]}'s turn` : busy ? "The match begins" : "The match is over";
   const below = mine || busy === "sending" ? (people > 1 ? "Choose one action" : `You are ${FACTIONS[viewer]}`) : paused && busy ? `${plays}, paused` : watching || people > 1 || actor === viewer ? plays : [plays, `you are ${FACTIONS[viewer]}`].filter(Boolean).join(", ").replace(/^y/, "Y");
 
@@ -202,7 +229,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
           <SoundButton />
           <Rules cfg={cfg} f={subject} />
           {watching || tutorial ? <><button type="button" onClick={tutorial ? () => onExit("restart") : again}>Start over</button><button type="button" onClick={() => onExit("forget")}>Leave</button></>
-            : session.now().over ? <button type="button" onClick={() => onExit("forget")}>New match</button> : <Leave online={session.kind === "online"} onExit={onExit} />}
+            : session.now().over ? <button type="button" onClick={() => onExit("forget")}>New match</button> : <Leave online={session.kind === "online"} friends={friends} onExit={onExit} />}
         </div>
         <div className={`weather ${state.event}`}><small>Weather now</small><b>{WEATHER[state.event].name}</b> <span>{WEATHER[state.event].effect}</span></div>
         <Odds state={state} cfg={cfg} />
@@ -210,7 +237,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
       {lesson && !ended && <Coach step={step!} waiting={!mine} state={state} cfg={cfg} onNext={() => { look(viewer); setStep(step! + 1); }} onStop={() => { setStep(null); look(viewer); }} onLeave={() => onExit("forget")} />}
       {lesson && mine && <Pointers at={pointersOf(lesson)} />}
 
-      <aside className="side" aria-label="Turn order and events" inert={ended || handoff}><Factions state={state} cfg={cfg} seats={setup.seats} people={people} playing={busy === "playing" && frame ? frame.f : active(state)} shown={subject} onLook={look} /><Log lines={log} /></aside>
+      <aside className="side" aria-label="Turn order and events" inert={ended || handoff}><Factions state={state} cfg={cfg} seats={setup.seats} people={people} own={own1} playing={busy === "playing" && frame ? frame.f : active(state)} shown={subject} onLook={look} /><Log lines={log} /></aside>
 
       <aside className={`info f${subject} ${mine || watching ? "" : "off"}`} aria-label={acting ? "Your faction" : `${FACTIONS[subject]}, ${watching ? "a faction" : "a rival"}`} inert={ended || handoff}>
         {rival !== null && !watching && <div className="visiting"><span>You are looking at a rival.</span><button type="button" className={press ? "guide" : undefined} onClick={() => look(viewer)}>Back to {FACTIONS[viewer]}</button></div>}
@@ -237,7 +264,7 @@ export function Match({ session, fresh, tutorial, onExit }: Props) {
         {handoff && <div className="handoff" role="dialog" aria-label="Next player"><Emblem f={viewer} size={56} /><h2>{FACTIONS[viewer]} is next</h2><p>Pass the device to whoever plays {FACTIONS[viewer]}.</p><button type="button" className="primary" autoFocus onClick={() => setHandoff(false)}>Start turn</button></div>}
       </section>
 
-      {ended && session.now().report && <div className="veil"><Result setup={setup} report={session.now().report!} verified={session.kind === "online" ? session.verified() : null} seed={session.kind === "local" ? session.replay().seed : null}
+      {ended && session.now().report && <div className="veil"><Result setup={setup} own={own1} report={session.now().report!} verified={session.kind === "online" ? session.verified() : null} seed={session.kind === "local" ? session.replay().seed : null}
         onAgain={history.current.whole && history.current.frames.length ? again : null} onClose={() => setEnded(false)} onLeave={() => onExit("forget")} /></div>}
     </main>
   );
@@ -249,10 +276,10 @@ function Choice({ action, state, cfg, onAct, children, className = "", busy }: {
   return <button type="button" className={`choice ${className}`} aria-disabled={why !== null} title={why ?? undefined} onClick={() => onAct(action)}>{children}</button>;
 }
 
-function Factions({ state, cfg, seats, people, playing, shown, onLook }: { state: GameState; cfg: Config; seats: Seat[]; people: number; playing: number; shown: number; onLook: (f: number) => void }) {
+function Factions({ state, cfg, seats, people, own, playing, shown, onLook }: { state: GameState; cfg: Config; seats: Seat[]; people: number; own: number | null; playing: number; shown: number; onLook: (f: number) => void }) {
   return <table className="factions"><caption>Turn order</caption><thead><tr><th scope="col">Faction</th><th scope="col">Fuel</th><th scope="col">Scrap</th><th scope="col">Robots</th></tr></thead><tbody>
     {state.order.map((f) => { const me = state.factions[f]; return <tr key={f} className={`${me.alive ? (f === playing && !state.result ? "now" : "") : "out"} ${f === shown ? "shown" : ""}`} onClick={() => onLook(f)} aria-current={f === playing && me.alive ? "true" : undefined}>
-      <th scope="row"><Emblem f={f} size={18} /><button type="button" aria-pressed={f === shown} title={`Show ${FACTIONS[f]}`}>{FACTIONS[f]}<small>{seats[f] === "human" ? (people === 1 ? "You" : "Person") : SEATS[seats[f]].name}</small>{me.alive && me.starvation > 0 && <small className="missed">Missed {me.starvation} of {cfg.starvationLimit}</small>}</button></th>
+      <th scope="row"><Emblem f={f} size={18} /><button type="button" aria-pressed={f === shown} title={`Show ${FACTIONS[f]}`}>{FACTIONS[f]}<small>{seats[f] === "human" ? (own !== null ? (f === own ? "You" : "Friend") : people === 1 ? "You" : "Person") : SEATS[seats[f]].name}</small>{me.alive && me.starvation > 0 && <small className="missed">Missed {me.starvation} of {cfg.starvationLimit}</small>}</button></th>
       {me.alive ? <><td>{me.fuel}</td><td>{me.scrap}</td><td>{fleetSize(state, f)}</td></> : <td colSpan={3}>{me.out!.cause === "hq" ? `Destroyed by ${FACTIONS[me.out!.by!]}` : "Out of fuel"}</td>}
     </tr>; })}
   </tbody></table>;
@@ -303,16 +330,16 @@ function Production({ state, cfg, site, number, own, guide, picked, sure, onSure
 }
 
 /** One way out with three clear consequences. Nothing is lost before a choice is made here. */
-function Leave({ online, onExit }: { online: boolean; onExit: (how: Exit) => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+function Leave({ online, friends, onExit }: { online: boolean; friends: boolean; onExit: (how: Exit) => void }) {
+  const ref = useRef<HTMLDialogElement>(null), name = friends ? "Leave" : "Leave or restart";
   return <>
-    <button type="button" onClick={() => ref.current!.showModal()}>Leave or restart</button>
-    <dialog ref={ref} className="leave" aria-label="Leave or restart" onClick={(e) => { if (e.target === ref.current) ref.current!.close(); }}><div>
-      <h2>Leave or restart</h2>
+    <button type="button" onClick={() => ref.current!.showModal()}>{name}</button>
+    <dialog ref={ref} className="leave" aria-label={name} onClick={(e) => { if (e.target === ref.current) ref.current!.close(); }}><div>
+      <h2>{name}</h2>
       <button type="button" className="primary" autoFocus onClick={() => ref.current!.close()}>Keep playing</button>
-      <button type="button" onClick={() => onExit("keep")}>Save and leave<small>{online ? "Continue from the start screen within 48 hours of your last action." : "Continue later from the start screen on this device."}</small></button>
-      <button type="button" onClick={() => onExit("restart")}>Restart<small>{online ? "Gives up this match and starts a new online one on the same type of map." : "Back to the first turn. Same map, seats and weather. Your progress is lost."}</small></button>
-      <button type="button" className="danger" onClick={() => onExit("forget")}>Abandon without saving<small>Back to the start screen. This match cannot be continued{online ? " and does not enter the records" : ""}.</small></button>
+      <button type="button" onClick={() => onExit("keep")}>Save and leave<small>{friends ? "An AI plays for you after a minute without you. Come back from the start screen within 48 hours, if the match is still running." : online ? "Continue from the start screen within 48 hours of your last action." : "Continue later from the start screen on this device."}</small></button>
+      {!friends && <button type="button" onClick={() => onExit("restart")}>Restart<small>{online ? "Gives up this match and starts a new online one on the same type of map." : "Back to the first turn. Same map, seats and weather. Your progress is lost."}</small></button>}
+      <button type="button" className="danger" onClick={() => onExit("forget")}>Abandon without saving<small>{friends ? "Back to the start screen for good. An AI plays on for you, so your friends can finish." : <>Back to the start screen. This match cannot be continued{online ? " and does not enter the records" : ""}.</>}</small></button>
     </div></dialog>
   </>;
 }

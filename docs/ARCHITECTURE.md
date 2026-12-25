@@ -26,7 +26,7 @@ Numbers are labelled **M** (measured), **D** (derived from measurements by arith
 
 ```mermaid
 flowchart LR
-  Player(["Player, or several<br/>at one device"]):::ext
+  Player(["Players, at one device<br/>or each at their own"]):::ext
   Judges(["Hackathon judges"]):::ext
   Owner(["Owner and developer"]):::ext
   subgraph CC["Cold Circuit"]
@@ -89,7 +89,7 @@ flowchart TB
       LS["Local session<br/>rules, AI, seed"]:::live
     end
     OS["Online session<br/>sends actions, holds the view"]:::live
-    STO[("Browser storage<br/>local replay, online id and token")]:::live
+    STO[("Browser storage<br/>local replay, online id and token,<br/>lobby code and token")]:::live
     UI <-->|"MatchSession"| LS
     UI <-->|"MatchSession"| OS
     UI <--> STO
@@ -97,9 +97,9 @@ flowchart TB
   subgraph AWS["AWS, ap-south-1 (Mumbai)"]
     CF["CloudFront<br/>HTTPS, security headers"]:::live
     S3[("S3 site bucket, private")]:::live
-    GW["API Gateway HTTP API<br/>4 routes, rate limits"]:::live
+    GW["API Gateway HTTP API<br/>7 routes, rate limits"]:::live
     L["Lambda, Node.js 24, arm64, 1024 MB<br/>handler, rules, AI, keyed randomness"]:::live
-    DB[("DynamoDB, one table<br/>sessions, matches, records, totals")]:::live
+    DB[("DynamoDB, one table<br/>sessions, lobbies, matches, records, totals")]:::live
     CW["CloudWatch Logs"]:::live
     CF -->|"page files"| S3
     CF -->|"/api/*"| GW --> L
@@ -218,7 +218,8 @@ flowchart LR
 | Online match: key, state, choices | Server | 48 hours after the last action |
 | Finished online match: key, choices, report | Server, never served | Kept |
 | Records and totals | Server, public | Kept |
-| Id and token of an online match | Browser storage; the server keeps only a hash of the token | Until the match is finished or replaced |
+| Lobby: code, map, who has joined | Server | 2 hours |
+| Id and token of an online match | Browser storage, a different token for each player; the server keeps only hashes | Until the match is finished or replaced |
 
 ### Why online matches use a key instead of a seed
 
@@ -232,6 +233,13 @@ Online, every random value is an HMAC-SHA-256 of a 256-bit key and a label that 
 2. The state holds no random numbers, so no view of it can leak one.
 3. Logs contain the match id, revision and duration. A test searches replies and logs for the key, the token and its hash.
 4. Finished matches do not reveal their key either.
+
+### Matches between friends
+
+- **A lobby code lets anyone in who has it.** It has 8 random letters and digits (about 850 billion combinations), works for 2 hours at most, and is useless once the match starts. The invitation link carries it behind the `#`, which browsers do not send to servers, and the page removes it from the address bar.
+- **The code is not the key to a seat.** Each browser makes its own 256-bit token when it joins. A player can act only for their own faction, on their own turn.
+- **Nobody is identified.** There are no names, accounts or chat. Players appear as factions.
+- **Private:** these matches never enter the public records, and the server deletes them 48 hours after the last action.
 
 ### What this does not cover
 
@@ -291,6 +299,8 @@ In a full match played through Chrome, the page waited 55 ms at the median and 1
 
 **Capacity.** The API accepts 20 requests per second with bursts of 40, and 2 new matches per second with bursts of 10. At one action every 10 to 20 seconds (A), that is roughly 200 to 400 people at once (D). Requests above the limit are refused, and the page repeats them. No load test has been run.
 
+**Matches between friends** ask more often: every 2 seconds while waiting, every 10 seconds on one's own turn. Four people produce about 1.6 requests per second, so the limit allows roughly 12 such matches at once (D). Half an hour of play is about 2,900 requests, or about one US cent (D).
+
 ---
 
 ## 9. When things go wrong
@@ -302,7 +312,10 @@ In a full match played through Chrome, the page waited 55 ms at the median and 1
 | Page reloaded | "Continue your match" on the start screen, for local and online matches |
 | Connection or API down | The page tries three times, then says the action is not confirmed and offers "Send again". Local matches are unaffected. |
 | Two matches end at the same moment | DynamoDB may cancel one transaction. The server looks again and repeats it. Found by the live check. |
-| Player leaves | The session expires. Nothing is recorded. |
+| A player alone leaves | The session expires. Nothing is recorded. |
+| A friend loses contact | After 60 seconds on their turn, an AI (Engineer) plays for them. From 150 seconds without contact it does so at once. When they return, the next turn is theirs again. |
+| Everybody leaves | Nothing happens any more, since turns only move on when somebody asks. The session expires. |
+| A friend keeps the page open but does not play | The match waits. There is no turn timer. |
 | Function stops halfway | Nothing was saved, so a retry starts from the last good state |
 | New rules released during a match | The session names its rules version, which must stay in `RULESETS` |
 
@@ -310,25 +323,28 @@ In a full match played through Chrome, the page waited 55 ms at the median and 1
 
 ---
 
-## 10. Later: online multiplayer
+## 10. Online multiplayer
 
-**Not authorized.** This only shows where it would fit.
+**The owner asked for this on 25 December, after earlier versions of the specification had left it for later.** Friends meet in a lobby, and the host starts whenever they like.
 
 ```mermaid
 flowchart LR
-  UI["Interface"]:::live -->|"MatchSession"| L["Local session<br/>one or more humans"]:::live
-  UI -->|"MatchSession"| R["Online session<br/>one human"]:::live
-  UI -.->|"MatchSession"| N["Online multiplayer<br/>several humans, WebSocket"]:::proposed
-  L --> C["session.ts<br/>stops at every human seat"]:::live
-  R --> C
-  N -.-> C
+  H["Host's browser"]:::live -->|"open, settings, start"| L["Lobby<br/>code, seats, map"]:::live
+  F["Friends' browsers"]:::live -->|"join with the code"| L
+  L -->|"start: one token per person,<br/>AI in the empty seats"| M["Session<br/>the same as for one player"]:::live
+  H -->|"own action"| M
+  F -->|"own action"| M
+  M -->|"news every 2 seconds"| H
+  M -->|"news every 2 seconds"| F
+  AI["AI stand-in"]:::live -.->|"plays for whoever<br/>lost contact"| M
   classDef live fill:#dcfce7,stroke:#15803d,color:#052e16
-  classDef proposed fill:#fef3c7,stroke:#b45309,color:#451a03,stroke-dasharray:5 4
 ```
 
-The core already handles several humans, because local multiplayer needs it. Still missing: a token per seat, messages pushed to waiting players, turn timers, and rules for absent players.
+**Arrows** are requests, or what they bring back.
 
----
+**Why asking every two seconds, and not a WebSocket?** Frost & Foundry does the same, it needs no new AWS service, and a turn-based game can wait two seconds. A WebSocket would show moves at once, but adds connection handling on the server. It stays an option.
+
+**Why the AI's turns need no special case in the replay:** the stand-in's choice is stored like the absent player's own. Replaying the match gives the same end without knowing who chose.
 
 ## 11. Architectural risks
 

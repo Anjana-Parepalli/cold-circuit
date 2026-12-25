@@ -20,7 +20,7 @@ A turn-based strategy game about robots, scarcity and a very cold place. Three o
 |---|---|---|
 | **Solo** | You against two or three rivals | In your browser. Enter a seed to play the same match again. |
 | **Local multiplayer** | Several people taking turns at one device; rivals can fill the other seats | In your browser |
-| **Online** | You against three rivals | On AWS. Nobody can look ahead, and the result joins the public records. |
+| **Online multiplayer** | You and up to three friends, each on their own device. You open a private lobby and share its code or link; AI factions fill the empty seats. | On AWS. Nobody can look ahead. Matches with friends stay private; a match you start alone joins the public records. |
 | **Spectator** | Nobody: AI factions fight each other while you watch, pause or step through | In your browser |
 
 **New to the game?** "Play the tutorial" on the start screen opens a guided practice match: 14 short lessons in about three minutes, each with a pink arrow to what you should look at or click. You can skip it at any time and play the match on.
@@ -107,7 +107,7 @@ flowchart LR
 
 One set of TypeScript files holds the rules and the AI. It runs in the browser for local matches, in Lambda for online ones, and in Node.js for experiments. The interface talks to both kinds of match through one boundary, `MatchSession`, and does not know which one it has.
 
-**Online**, the browser sends one action at a time. Lambda checks it, plays the rivals, and saves the new state only if nobody else changed it in between. A finished match is replayed before it enters the records.
+**Online**, the browser sends one action at a time. Lambda checks it, plays the rivals, and saves the new state only if nobody else changed it in between. Friends' browsers ask for news every two seconds. If someone loses contact for a minute, an AI plays for them until they return. A finished match is replayed before it can enter the records.
 
 ## Technology
 
@@ -130,7 +130,7 @@ One set of TypeScript files holds the rules and the AI. It runs in the browser f
 | `cloud/` | Lambda handler, storage, secret randomness, template, deploy script, local stand-in |
 | `experiments/` | Plans, runner, metrics, analysis, live check |
 | `benchmarks/` | All raw results, and archived one-off scripts |
-| `tests/` | 96 automated tests, and `browser/`, which plays the game through clicks |
+| `tests/` | 105 automated tests, and `browser/`, which plays the game through clicks |
 | `docs/` | Architecture and system design |
 
 ## Run it
@@ -187,7 +187,7 @@ To deploy to your own AWS account, sign in with the AWS CLI and run `cloud/deplo
 ## Roadmap
 
 - **Next, once authorized:** fixes from the playtest, balance proposals, final checks, a technical article.
-- **Later:** online multiplayer, fog of war, robot customisation, stronger AI.
+- **Later:** fog of war, robot customisation, stronger AI.
 
 ## Hackathon
 

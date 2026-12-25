@@ -66,7 +66,7 @@ test("no reply or log line contains the key, the token hash, or the token after 
   logs.forEach((l) => l.mock.restore());
   assert.ok(out.length > 12);
   const text = out.join("\n");
-  for (const hidden of [secret.key, secret.tokenHash, m.token]) assert.equal(text.includes(hidden), false);
+  for (const hidden of [secret.key, ...secret.players!.filter((p) => p !== null), m.token]) assert.equal(text.includes(hidden), false);
   assert.doesNotMatch(text, /"(key|tokenHash|token_hash|rng|seed)"/);
 });
 
