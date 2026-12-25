@@ -86,6 +86,8 @@ The owner expected "Online" to be a lobby for friends, but it was one person aga
 
 **Deployed** on 25 December at 21:51 IST from `2596336`, server and site. On the live site, two separate Chrome browsers played a private match to its end (72 actions), and in Firefox an AI took over 62 seconds after a friend had closed the page, until they came back. Controls and the tutorial pass in WebKit. In 812 requests the function took 4 ms at the median, 45 ms for 95% and 237 ms at most, with no errors logged. The public records were not touched.
 
+**Tried by the owner** on the evening of 25 December, after deployment: it works. No details were recorded.
+
 No rule, number or AI weight changed, and no experiment was run.
 
 ### Documentation check against the live game
@@ -227,7 +229,7 @@ Suggested order, about 40 minutes: the tutorial, one solo match on The Basin, on
 | Are factories, Bulwarks and research worth their price? | The AI hardly uses them, so nobody knows |
 | Can you live at zero fuel without a real disadvantage? | Requested in `CLAUDE.md` §7, not tested |
 | Is the pace of rival turns right, with its sounds? Is "pass the device" annoying? | 1.5 seconds per turn is a guess |
-| Does an online match with a friend on another network work well? | Only automated browsers have tried it |
+| Is an online match with friends fun, and is the two-second delay acceptable? | The owner has tried it and it works; nothing more is known yet |
 
 ### Outstanding decisions
 
@@ -245,7 +247,7 @@ Suggested order, about 40 minutes: the tutorial, one solo match on The Basin, on
 - Fairness was measured with four factions only. Three factions use the same maps with one corner empty.
 - X6 (staying at home, by map) and X7 (living at zero fuel) have not been run and need the owner's approval. X7 needs a new test-only AI.
 - No load test, no alarm, no per-visitor limit. The current limit allows roughly 12 matches between friends at once.
-- Online multiplayer has no turn timer, and no real people on separate networks have tried it.
+- Online multiplayer has no turn timer. Beyond automated browsers, only the owner has tried it.
 
 ### Decisions already made by the owner (`CLAUDE.md` §4)
 
