@@ -42,6 +42,8 @@ Implementation handoff and decision record.
 
 **Checks:** 87 of 87 tests; on this laptop, whole matches through clicks in Chrome (solo, local multiplayer, online, spectator, controls), Firefox (solo, spectator, controls) and WebKit (local multiplayer, spectator, controls); the tutorial in all three browsers, at laptop and phone sizes. **Not tested:** Safari itself, a physical phone, and whether a new player really understands the game after the tutorial.
 
+**Deployed** on 25 December from commit `0c1072c` (site only; the server code is unchanged since `599e401`), as the owner approved. **On the live site:** tutorial in Chrome, Firefox and WebKit, solo in Chrome, local multiplayer and spectator in WebKit, controls in Firefox.
+
 ## M4, second round: the owner's playtest feedback
 
 | Request | Done |
