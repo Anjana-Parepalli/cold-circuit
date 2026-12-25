@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TECH_IDS } from "../engine/config.ts";
-import { apply, damageTo, IllegalAction, legalActions, mobility, reachable, validate, type GameEvent } from "../engine/rules.ts";
-import { type Action, type GameState, active, observe, upkeep } from "../engine/state.ts";
-import { at, calm, cfg, put, scene } from "./helpers.ts";
+import { damageTo, IllegalAction, legalActions, mobility, reachable, validate, type GameEvent } from "../engine/rules.ts";
+import { type Action, type GameState, active, upkeep } from "../engine/state.ts";
+import { apply, at, calm, cfg, put, scene } from "./helpers.ts";
 
 const C = cfg({ events: calm });
 const OPEN = ["0.......1", ".........", ".........", ".........", "2........"];
@@ -359,8 +359,6 @@ test("events: seeded, reproducible, and more likely at night", () => {
   assert.deepEqual(second, first);
 });
 
-test("observe hides the random word and nothing else", () => {
-  const s = scene(OPEN, C), o = observe(s);
-  assert.equal("rng" in o, false);
-  assert.deepEqual(Object.keys(o).sort(), Object.keys(s).filter((k) => k !== "rng").sort());
+test("the state carries no source of randomness", () => {
+  assert.deepEqual(Object.keys(scene(OPEN, C)).sort(), ["cycle", "event", "factions", "map", "nextId", "order", "remaining", "result", "robots", "round", "sites", "slot", "turn"]);
 });

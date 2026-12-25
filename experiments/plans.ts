@@ -1,7 +1,13 @@
 import type { PolicyName } from "../ai/policy.ts";
 import { BASELINE, type Config, RELEASE } from "../engine/config.ts";
 
-export interface Cell { name: string; cfg: Config; seats: PolicyName[]; seeds: [number, number] }
+export interface Cell {
+  name: string; cfg: Config; seats: PolicyName[]; seeds: [number, number];
+  /** "every" plays each seed on all four maps. Without it the map is the seed modulo 4, as in X1 to X4. */
+  maps?: "every";
+  /** "keyed" draws randomness the way the server does, from a key made of the seed. */
+  chance?: "keyed";
+}
 export type Patch = (c: Config) => void;
 
 const MIXED: PolicyName[] = ["warlord", "tycoon", "engineer", "engineer"];
@@ -12,7 +18,23 @@ export function cell(name: string, patch: Patch, seeds: [number, number] = [1000
 }
 const fuel = (home: number, passive: number, start = 40): Patch => (c) => { c.deposits.homeFuel = home; c.passive.fuel = passive; c.start.fuel = start; };
 
+const noFactories: Patch = (c) => { c.factory.cap = 0; };
+const everyMap = (c: Cell): Cell => ({ ...c, maps: "every" });
+const TURTLE: PolicyName[] = ["turtle", "warlord", "tycoon", "engineer"];
+
 export const PLANS: Record<string, () => Cell[]> = {
+  // Factory ablation. The "off" cells exist for this measurement only; no released rules switch factories off.
+  "x5-factories": () => [
+    everyMap(cell("mixed, factories on", () => {}, [6000, 6050], MIXED, RELEASE)),
+    everyMap(cell("mixed, factories off", noFactories, [6000, 6050], MIXED, RELEASE)),
+    everyMap(cell("one turtle, factories on", () => {}, [6000, 6050], TURTLE, RELEASE)),
+    everyMap(cell("one turtle, factories off", noFactories, [6000, 6050], TURTLE, RELEASE)),
+  ],
+  // Randomness migration: the same rules and players, seeded against keyed.
+  "k1-keyed": () => [
+    everyMap(cell("seeded", () => {}, [7000, 7050], MIXED, RELEASE)),
+    everyMap({ ...cell("keyed", () => {}, [7000, 7050], MIXED, RELEASE), chance: "keyed" }),
+  ],
   "x1-economy": () => [
     cell("baseline", () => {}),
     cell("home fuel 100", fuel(100, 3)),

@@ -1,7 +1,7 @@
 import type { Config, EventId, RobotType, TechId } from "./config.ts";
 import { type GameMap, SNOW, distances, neighbours } from "./grid.ts";
 import { type MapName, generateMap } from "./maps.ts";
-import { randFrom, shuffle, stream } from "./rng.ts";
+import { type Chance, shuffle } from "./rng.ts";
 
 export interface Faction {
   id: number;
@@ -36,12 +36,11 @@ export interface GameState {
   /** Actions taken so far in the match. */
   turn: number;
   event: EventId;
-  rng: number;
   nextId: number;
   result: Result | null;
 }
-/** What players and policies may see: everything except the word that decides future events. */
-export type PublicState = Omit<GameState, "rng">;
+/** What players and policies may see. The state holds no randomness, so today that is all of it; fog of war would narrow it here. */
+export type PublicState = GameState;
 
 export type Action =
   | { t: "move"; unit: number; to: number }
@@ -53,11 +52,6 @@ export type Action =
   | { t: "recycle"; unit: number }
   | { t: "research"; tech: TechId }
   | { t: "pass" };
-
-export function observe(state: GameState): PublicState {
-  const { rng: _hidden, ...open } = state;
-  return open;
-}
 
 export const active = (s: PublicState): number => s.order[s.slot];
 export const isNight = (s: PublicState): boolean => s.round % 2 === 0;
@@ -97,7 +91,7 @@ export function forecast(s: PublicState, cfg: Config, f: number): { fuel: number
   return { fuel, scrap, upkeep: upkeep(s, cfg, f) };
 }
 
-export interface MatchSetup { cfg: Config; seed: number; map: MapName | GameMap }
+export interface MatchSetup { cfg: Config; chance: Chance; map: MapName | GameMap }
 
 /** Starting tiles: Harvester beside the HQ towards its home fuel, everyone else two steps out towards the middle. */
 function startTiles(map: GameMap, seat: number, count: number, taken: Set<number>): number[] {
@@ -117,8 +111,8 @@ function startTiles(map: GameMap, seat: number, count: number, taken: Set<number
   return out;
 }
 
-export function newMatch({ cfg, seed, map: spec }: MatchSetup): GameState {
-  const map = typeof spec === "string" ? generateMap(spec, seed, cfg) : spec;
+export function newMatch({ cfg, chance, map: spec }: MatchSetup): GameState {
+  const map = typeof spec === "string" ? generateMap(spec, chance, cfg) : spec;
   const n = map.hqs.length, taken = new Set<number>(map.hqs);
   let nextId = 1;
   const sites: Site[] = map.hqs.map((pos, owner) => ({ id: nextId++, owner, kind: "hq", pos, hp: cfg.hqHp, order: null }));
@@ -134,7 +128,7 @@ export function newMatch({ cfg, seed, map: spec }: MatchSetup): GameState {
     map, sites, robots, nextId,
     remaining: map.deposits.map((d) => d.amount),
     factions: map.hqs.map((_, id) => ({ id, alive: true, fuel: cfg.start.fuel, scrap: cfg.start.scrap, techs: [], starvation: 0, out: null })),
-    order: shuffle(map.hqs.map((_, i) => i), randFrom(stream(seed, "order"))),
-    slot: 0, round: 1, cycle: 0, turn: 0, event: "clear", rng: stream(seed, "events"), result: null,
+    order: shuffle(map.hqs.map((_, i) => i), chance.rand("order")),
+    slot: 0, round: 1, cycle: 0, turn: 0, event: "clear", result: null,
   };
 }

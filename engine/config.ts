@@ -55,7 +55,7 @@ export interface Config {
 export const ROBOT_TYPES: RobotType[] = ["harvester", "raider", "mortar", "bulwark"];
 export const TECH_IDS: TechId[] = ["mortar", "treads", "drills", "rounds", "plating", "burners"];
 
-/** The baseline approved in CLAUDE.md §10. Kept unchanged as the reference point for experiments. */
+/** Rules cc-1: the first approved baseline, plus the recycling refund added after experiment X1. Kept unchanged as a reference point. */
 export const BASELINE: Config = {
   version: "cc-1",
   size: 15,
@@ -95,7 +95,7 @@ export const BASELINE: Config = {
   deposits: { homeFuel: 60, homeScrap: 60, fieldFuel: 80, fieldScrap: 60, fieldFuelCount: 4, fieldScrapCount: 3 },
 };
 
-/** The released rules: the baseline with the numbers chosen by experiment X3 (EXPERIMENTS.md). */
+/** Rules cc-2: the current experimental configuration (experiment X3, owner decision D1). Not final balance. */
 export const RELEASE: Config = {
   ...BASELINE,
   version: "cc-2",

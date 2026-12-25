@@ -1,6 +1,6 @@
 import { type Config, type EventId, ROBOT_TYPES, type RobotType, TECH_IDS, type TechId } from "./config.ts";
 import { distances, manhattan, neighbours, passable, pathTo } from "./grid.ts";
-import { nextWord, unit } from "./rng.ts";
+import type { Chance } from "./rng.ts";
 import {
   type Action, type GameState, type PublicState, type Result, type Robot, type Site,
   active, extractionFor, fleetSize, has, isNight, liveDeposit, occupied, pending, robotAt, siteAt, upkeep,
@@ -192,7 +192,7 @@ function copy(s: GameState): GameState {
 }
 
 /** Applies one action for the active faction and resolves everything up to the next decision. The input is never changed. */
-export function apply(prev: GameState, cfg: Config, a: Action): { state: GameState; events: GameEvent[] } {
+export function apply(prev: GameState, cfg: Config, a: Action, chance: Chance): { state: GameState; events: GameEvent[] } {
   const why = validate(prev, cfg, a);
   if (why) throw new IllegalAction(why);
   const s = copy(prev), events: GameEvent[] = [], f = active(s), me = s.factions[f];
@@ -242,7 +242,7 @@ export function apply(prev: GameState, cfg: Config, a: Action): { state: GameSta
     case "pass": events.push({ k: "pass", f }); break;
   }
   s.turn++;
-  if (!checkVictory(s, events)) advance(s, cfg, events);
+  if (!checkVictory(s, events)) advance(s, cfg, events, chance);
   return { state: s, events };
 }
 
@@ -289,7 +289,7 @@ function checkVictory(s: GameState, events: GameEvent[]): boolean {
 }
 
 /** Hands the turn to the next survivor, closing the cycle and the round when they are complete. */
-function advance(s: GameState, cfg: Config, events: GameEvent[]): void {
+function advance(s: GameState, cfg: Config, events: GameEvent[], chance: Chance): void {
   const nextAlive = (from: number) => { let i = from; while (i < s.order.length && !s.factions[s.order[i]].alive) i++; return i; };
   s.slot = nextAlive(s.slot + 1);
   if (s.slot < s.order.length) return;
@@ -301,13 +301,12 @@ function advance(s: GameState, cfg: Config, events: GameEvent[]): void {
   if (s.round >= cfg.maxRounds) { finish(s, events, { kind: "stalemate", reason: "round limit" }); return; }
   s.cycle = 0;
   s.round++;
-  s.event = drawEvent(s, cfg);
+  s.event = drawEvent(s, cfg, chance);
   events.push({ k: "round", round: s.round, night: isNight(s), event: s.event });
 }
 
-function drawEvent(s: GameState, cfg: Config): EventId {
-  s.rng = nextWord(s.rng);
-  const u = unit(s.rng), odds = isNight(s) ? cfg.events.night : cfg.events.day;
+function drawEvent(s: GameState, cfg: Config, chance: Chance): EventId {
+  const u = chance.weather(s.round), odds = isNight(s) ? cfg.events.night : cfg.events.day;
   return u < odds.blizzard ? "blizzard" : u < odds.blizzard + odds.coldsnap ? "coldsnap" : "clear";
 }
 

@@ -28,6 +28,23 @@ export function randFrom(word: number): Rand {
   return () => { w = nextWord(w); return unit(w); };
 }
 
+/**
+ * Where a match's randomness comes from. Every set of labels names its own stream, so no consumer shifts another.
+ * Seeded matches use `seeded`; matches run by the server use a secret key (cloud/keyed.ts).
+ */
+export interface Chance {
+  rand(...labels: (string | number)[]): Rand;
+  /** The single draw that decides the weather of a round, from round 2 on. */
+  weather(round: number): number;
+}
+
+/** Repeatable and not secret: anyone holding the seed can compute everything. Used locally, in tests and in experiments. */
+export const seeded = (seed: number): Chance => ({
+  rand: (...labels) => randFrom(stream(seed, ...labels)),
+  // Step round - 1 of the "events" stream, exactly as every experiment since X1 drew it.
+  weather: (round) => unit((stream(seed, "events") + Math.imul(round - 1, 0x6d2b79f5)) >>> 0),
+});
+
 export function shuffle<T>(items: readonly T[], rand: Rand): T[] {
   const a = items.slice();
   for (let i = a.length - 1; i > 0; i--) {

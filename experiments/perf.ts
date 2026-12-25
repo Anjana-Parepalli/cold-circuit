@@ -2,13 +2,15 @@
 import { writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { gzipSync } from "node:zlib";
-import type { PolicyName, RivalName } from "../ai/policy.ts";
+import type { PolicyName } from "../ai/policy.ts";
 import { RELEASE } from "../engine/config.ts";
 import { MAP_NAMES, generateMap } from "../engine/maps.ts";
 import { apply, legalActions } from "../engine/rules.ts";
+import { seeded } from "../engine/rng.ts";
 import { type Action, active, newMatch } from "../engine/state.ts";
 import { aiAction, autoplay } from "../match/match.ts";
-import { type Replay, policyFor, verify } from "../match/replay.ts";
+import { type Replay, verify } from "../match/replay.ts";
+import type { Seat } from "../match/session.ts";
 
 const stats = (v: number[]) => {
   const a = v.slice().sort((x, y) => x - y), q = (p: number) => +a[Math.min(a.length - 1, Math.floor(p * a.length))].toFixed(4);
@@ -20,26 +22,26 @@ const legal: number[] = [], applied: number[] = [], branching: number[] = [], st
 const decide: Record<string, number[]> = { warlord: [], tycoon: [], engineer: [] };
 const seats: PolicyName[] = ["warlord", "tycoon", "engineer", "engineer"];
 
-for (let warm = 0; warm < 8; warm++) autoplay({ cfg: RELEASE, seed: warm, map: MAP_NAMES[warm % 4] }, seats);
+for (let warm = 0; warm < 8; warm++) autoplay({ cfg: RELEASE, chance: seeded(warm), map: MAP_NAMES[warm % 4] }, seats);
 
 for (let seed = 9000; seed < 9040; seed++) {
-  const map = MAP_NAMES[seed % 4], seat = seed % 4, rivals: RivalName[] = ["warlord", "tycoon", "engineer"];
-  timed(mapMs, () => generateMap(map, seed, RELEASE));
-  const replay: Replay = { v: RELEASE.version, seed, map, seat, rivals, actions: [] };
-  let s = newMatch({ cfg: RELEASE, seed, map });
+  const map = MAP_NAMES[seed % 4], seat = seed % 4, chance = seeded(seed), cast: Seat[] = (["warlord", "tycoon", "engineer"] as Seat[]).toSpliced(seat, 0, "human");
+  timed(mapMs, () => generateMap(map, chance, RELEASE));
+  const replay: Replay = { format: 2, v: RELEASE.version, seed, map, seats: cast, actions: [] };
+  let s = newMatch({ cfg: RELEASE, chance, map });
   while (!s.result && s.factions[seat].alive) {
-    const mine = active(s) === seat, policy = mine ? "engineer" : policyFor(replay, active(s));
+    const who = cast[active(s)], mine = who === "human", policy = mine ? "engineer" : who;
     branching.push(timed(legal, () => legalActions(s, RELEASE)).length);
-    const a: Action = timed(decide[policy], () => aiAction(s, RELEASE, seed, policy));
+    const a: Action = timed(decide[policy], () => aiAction(s, RELEASE, chance, policy));
     if (mine) replay.actions.push(a);
-    s = timed(applied, () => apply(s, RELEASE, a)).state;
+    s = timed(applied, () => apply(s, RELEASE, a, chance)).state;
     stateBytes.push(JSON.stringify(s).length);
   }
   const wire = JSON.stringify(replay);
   replayBytes.push(wire.length);
   replayGzip.push(gzipSync(wire).length);
   timed(verifyMs, () => verify(replay));
-  timed(matchMs, () => autoplay({ cfg: RELEASE, seed, map }, seats));
+  timed(matchMs, () => autoplay({ cfg: RELEASE, chance, map }, seats));
 }
 const out = {
   experiment: "E11 engine performance", at: new Date().toISOString(), node: process.version, cpu: cpus()[0].model, rules: RELEASE.version, seeds: [9000, 9040],

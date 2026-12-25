@@ -334,3 +334,42 @@ The improvement is real for these AI players. Its size is uncertain.
 | E12b | Session latency and simultaneous players | Against the deployed service | At an approved deployment |
 
 Larger sweeps wait until a person has played.
+
+---
+
+# M3b, 25 December 2026
+
+**Method changes since X4** (approved as S4): the runner now refuses uncommitted code, requires every worker to finish and every match to come back exactly once, and records the full commit, lockfile, machine and command. Metrics moved to `experiments/metrics.ts` with tests on made-up rows. All ten problems from the audit are addressed. Randomness in the engine became replaceable; 290 of 290 sampled X3 and X4 matches still come out the same (`experiments/reproduce.ts`).
+
+## X5. What do factories change? (paired ablation)
+
+Status: **preregistered before the run.** The rows below "Results" were added afterwards.
+
+**Question:** with the AI players we have, what difference does it make that factories exist?
+
+**Why it can say only so much:** X4 showed that the AI rarely builds factories, because its fixed weights rarely favour them. X5 measures what factories change *for these AI players*. It cannot show what a factory is worth to a person.
+
+**Hypotheses:**
+- H1: factories change few matches. Fewer than 10% of pairs end differently (other winner, length or number of turns).
+- H2: median match length differs by less than 1 round.
+- H3: no AI style's share of wins changes by a clear amount: every 95% interval of the difference includes 0.
+
+**Arms:** `cc-2` as released, against `cc-2` with a factory limit of 0. The second exists only for this measurement. Nothing else differs: same AI code, seeds, maps, seat rotations, weather and other rules, with the seeded generator used since X1. A match can differ in more than its factories, because the AI spends random numbers on every factory option it weighs.
+
+**Design:** plan `x5-factories`. Seeds 6000 to 6049, never used before. Every seed on every map, with four seat rotations. Two tables: mixed (Warlord, Tycoon, two Engineers) and one Turtle with one of each style. 800 matches per arm and table, 3,200 in all.
+
+**Measures:** match length, causes of elimination, extraction and share from contested deposits, unpaid cycles and recoveries, robots built, factory use, fleet size, wins per style. Win rates are given both as a share of decided matches and of all matches.
+
+**Uncertainty:** 95% percentile bootstrap over the 50 seeds, 1,000 resamples. Differences are paired by seed. Overall and per map.
+
+**Stopping rule:** one run. **Decision rule:** none. The result is descriptive and changes no rule without the owner's approval. With about 20 measures on 5 map groupings and 2 tables, some intervals will miss 0 by chance; single cases are not findings.
+
+## K1. Does the new secret randomness play the same game?
+
+Status: **preregistered before the run.** Separate from balance: the rules and players are identical, only the source of random numbers changes.
+
+**Question:** online matches draw randomness with HMAC-SHA-256 from a secret key. Do they have the same statistical character as seeded matches?
+
+**Hypotheses:** H1: median length differs by at most 1 round. H2: the intervals of the difference for stalemates, HQ share and wins per style include 0.
+
+**Design:** plan `k1-keyed`. Seeds 7000 to 7049, every seed on every map, four rotations, 800 matches per arm. The arms share labels, not random numbers, so they play *different* maps and matches; pairing gives no extra precision here. **Stopping rule:** one run. That weather keeps its published odds is a unit test (`tests/session.test.ts`).

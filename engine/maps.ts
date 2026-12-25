@@ -1,12 +1,12 @@
 import type { Config } from "./config.ts";
 import { type Deposit, type GameMap, MOUNTAIN, SNOW, type Terrain, VOID, WATER, distances, manhattan, neighbours, xOf, yOf } from "./grid.ts";
-import { type Rand, randFrom, shuffle, stream } from "./rng.ts";
+import { type Chance, type Rand, shuffle } from "./rng.ts";
 
 export type MapName = "basin" | "caldera" | "crossing" | "shards";
 export const MAP_NAMES: MapName[] = ["basin", "caldera", "crossing", "shards"];
 export const MAP_INFO: Record<MapName, { title: string; blurb: string }> = {
   basin: { title: "The Basin", blurb: "Open snowfield with scattered peaks. Rivals can come from anywhere." },
-  caldera: { title: "Caldera", blurb: "A ring around a frozen-over lake. Two neighbours, and no way through the middle." },
+  caldera: { title: "Caldera", blurb: "A ring around a lake of open water. Two neighbours, and no way through the middle." },
   crossing: { title: "The Crossing", blurb: "Four headlands that meet at one contested hub." },
   shards: { title: "Shards", blurb: "A broken coast of inlets and narrow necks. Blockades matter." },
 };
@@ -167,10 +167,10 @@ function placeDeposits(map: GameMap, land: number[], cfg: Config, rand: Rand): D
   return out;
 }
 
-/** Deterministic: the same name, seed and configuration always produce the same accepted map. */
-export function generateMap(name: MapName, seed: number, cfg: Config): GameMap {
+/** Deterministic: the same name, source of chance and configuration always produce the same accepted map. */
+export function generateMap(name: MapName, chance: Chance, cfg: Config): GameMap {
   for (let attempt = 0; attempt < 4000; attempt++) {
-    const rand = randFrom(stream(seed, "map", name, cfg.size, cfg.factions, attempt));
+    const rand = chance.rand("map", name, cfg.size, cfg.factions, attempt);
     const map: GameMap = { name, size: cfg.size, terrain: footprint(name, cfg.size, rand), hqs: [], deposits: [] };
     const land = largestLandmass(map);
     if (land.length < cfg.size * cfg.size * 0.38) continue;
@@ -182,5 +182,5 @@ export function generateMap(name: MapName, seed: number, cfg: Config): GameMap {
     map.deposits = deposits;
     if (checkMap(map).ok) return map;
   }
-  throw new Error(`No valid ${name} map for seed ${seed}`);
+  throw new Error(`No valid ${name} map found`);
 }
